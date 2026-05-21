@@ -1,0 +1,104 @@
+﻿import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import '../models/user.dart';
+import '../utils/constants.dart';
+
+class AuthService {
+  static const _tokenKey = 'forge_auth_token';
+  static const _userKey = 'forge_auth_user';
+
+  String? _token;
+  AppUser? _user;
+
+  String? get token => _token;
+  AppUser? get currentUser => _user;
+  bool get isAuthenticated => _token != null && _user != null;
+
+  Future<void> loadSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    _token = prefs.getString(_tokenKey);
+    final userJson = prefs.getString(_userKey);
+    if (userJson != null) {
+      try {
+        _user = AppUser.fromJson(jsonDecode(userJson) as Map<String, dynamic>);
+      } catch (_) {
+        _user = null;
+        await prefs.remove(_userKey);
+      }
+    }
+  }
+
+  Future<AppUser> register({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    final res = await http.post(
+      Uri.parse('${AppConstants.apiBaseUrl}/api/auth/register'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'name': name, 'email': email, 'password': password}),
+    );
+    return _handleAuth(res);
+  }
+
+  Future<AppUser> login({required String email, required String password}) async {
+    final res = await http.post(
+      Uri.parse('${AppConstants.apiBaseUrl}/api/auth/login'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'email': email, 'password': password}),
+    );
+    return _handleAuth(res);
+  }
+
+  Future<AppUser> _handleAuth(http.Response res) async {
+    final body = _decodeBody(res);
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      final token = body['token'] as String?;
+      final userMap = body['user'] as Map<String, dynamic>?;
+      if (token == null || userMap == null) {
+        throw AuthException('Malformed server response.');
+      }
+      _token = token;
+      _user = AppUser.fromJson(userMap);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_tokenKey, token);
+      await prefs.setString(_userKey, jsonEncode(userMap));
+      return _user!;
+    }
+    throw AuthException(body['error']?.toString() ?? 'Authentication failed.');
+  }
+
+  Future<void> logout() async {
+    _token = null;
+    _user = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_tokenKey);
+    await prefs.remove(_userKey);
+  }
+
+  Map<String, String> authHeaders({bool json = true}) {
+    return {
+      if (json) 'Content-Type': 'application/json',
+      if (_token != null) 'Authorization': 'Bearer $_token',
+    };
+  }
+
+  Map<String, dynamic> _decodeBody(http.Response res) {
+    if (res.body.isEmpty) return {};
+    try {
+      final decoded = jsonDecode(res.body);
+      if (decoded is Map<String, dynamic>) return decoded;
+      return {};
+    } catch (_) {
+      return {'error': 'Invalid server response (${res.statusCode}).'};
+    }
+  }
+}
+
+class AuthException implements Exception {
+  final String message;
+  AuthException(this.message);
+  @override
+  String toString() => message;
+}

@@ -1,0 +1,114 @@
+﻿import 'package:flutter/material.dart';
+import 'furniture_product.dart';
+
+class ColorSwatchEntry {
+  final String name;
+  final String hex;
+  const ColorSwatchEntry({required this.name, required this.hex});
+
+  factory ColorSwatchEntry.fromJson(Map<String, dynamic> json) => ColorSwatchEntry(
+        name: json['name']?.toString() ?? '',
+        hex: json['hex']?.toString() ?? '#000000',
+      );
+
+  Map<String, dynamic> toJson() => {'name': name, 'hex': hex};
+
+  Color get color {
+    final s = hex.replaceAll('#', '');
+    final value = int.tryParse(s, radix: 16) ?? 0;
+    return Color(0xFF000000 | value);
+  }
+}
+
+class RoomDimensions {
+  final double lengthM;
+  final double widthM;
+  final double heightM;
+  const RoomDimensions({required this.lengthM, required this.widthM, required this.heightM});
+
+  factory RoomDimensions.fromJson(Map<String, dynamic> json) => RoomDimensions(
+        lengthM: (json['lengthM'] as num?)?.toDouble() ?? 0,
+        widthM: (json['widthM'] as num?)?.toDouble() ?? 0,
+        heightM: (json['heightM'] as num?)?.toDouble() ?? 0,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'lengthM': lengthM,
+        'widthM': widthM,
+        'heightM': heightM,
+      };
+}
+
+class DesignReport {
+  final String? id;
+  final String title;
+  final String roomType;
+  final String style;
+  final String description;
+  final RoomDimensions dimensions;
+  final String? roomPhotoUrl;
+  final String vlmAnalysis;
+  final List<String> layoutRecommendations;
+  final List<ColorSwatchEntry> colorPalette;
+  final List<String> decorationIdeas;
+  final List<FurnitureProduct> furniture;
+  final DateTime? createdAt;
+
+  const DesignReport({
+    this.id,
+    required this.title,
+    required this.roomType,
+    required this.style,
+    required this.description,
+    required this.dimensions,
+    this.roomPhotoUrl,
+    required this.vlmAnalysis,
+    required this.layoutRecommendations,
+    required this.colorPalette,
+    required this.decorationIdeas,
+    required this.furniture,
+    this.createdAt,
+  });
+
+  factory DesignReport.fromJson(Map<String, dynamic> json) => DesignReport(
+        id: (json['_id'] ?? json['id'])?.toString(),
+        title: json['title']?.toString() ?? 'Untitled Design',
+        roomType: json['roomType']?.toString() ?? '',
+        style: json['style']?.toString() ?? '',
+        description: json['description']?.toString() ?? '',
+        dimensions: RoomDimensions.fromJson(
+            Map<String, dynamic>.from(json['dimensions'] ?? {})),
+        roomPhotoUrl: json['roomPhotoUrl']?.toString(),
+        vlmAnalysis: json['vlmAnalysis']?.toString() ?? '',
+        layoutRecommendations: List<String>.from(
+            (json['layoutRecommendations'] ?? []).map((e) => e.toString())),
+        colorPalette: List<Map<String, dynamic>>.from(
+                (json['colorPalette'] ?? []).map((e) => Map<String, dynamic>.from(e)))
+            .map(ColorSwatchEntry.fromJson)
+            .toList(),
+        decorationIdeas: List<String>.from(
+            (json['decorationIdeas'] ?? []).map((e) => e.toString())),
+        furniture: List<Map<String, dynamic>>.from(
+                (json['furniture'] ?? []).map((e) => Map<String, dynamic>.from(e)))
+            .map(FurnitureProduct.fromJson)
+            .toList(),
+        createdAt: json['createdAt'] != null
+            ? DateTime.tryParse(json['createdAt'].toString())
+            : null,
+      );
+
+  Map<String, dynamic> toJson() => {
+        if (id != null) '_id': id,
+        'title': title,
+        'roomType': roomType,
+        'style': style,
+        'description': description,
+        'dimensions': dimensions.toJson(),
+        'roomPhotoUrl': roomPhotoUrl,
+        'vlmAnalysis': vlmAnalysis,
+        'layoutRecommendations': layoutRecommendations,
+        'colorPalette': colorPalette.map((e) => e.toJson()).toList(),
+        'decorationIdeas': decorationIdeas,
+        'furniture': furniture.map((e) => e.toJson()).toList(),
+      };
+}
