@@ -114,20 +114,21 @@ class _SplashScreenState extends State<SplashScreen>
                       children: [
                         Text(
                           'FORGEROOM',
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.cinzel(
                             color: ForgeColors.forgeCream,
-                            fontSize: 26,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 7,
+                            fontSize: 28,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 5,
                           ),
                         ),
                         const SizedBox(height: 10),
                         Text(
                           'Design your space, your way.',
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.fraunces(
                             color: ForgeColors.forgeSlate,
-                            fontSize: 13,
-                            letterSpacing: 0.4,
+                            fontSize: 14,
+                            fontStyle: FontStyle.italic,
+                            letterSpacing: 0.3,
                           ),
                         ),
                       ],

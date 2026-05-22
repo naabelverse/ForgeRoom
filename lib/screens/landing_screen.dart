@@ -280,11 +280,11 @@ class _BrandWordmarkState extends State<_BrandWordmark>
                   padding: const EdgeInsets.symmetric(horizontal: 2),
                   child: Text(
                     _text[i],
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.cinzel(
                       color: ForgeColors.forgeCream,
-                      fontSize: 30,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 6,
+                      fontSize: 32,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 4,
                       shadows: [
                         Shadow(
                           color: Colors.black.withValues(alpha: 0.45),
@@ -314,21 +314,23 @@ class _Headline extends StatelessWidget {
         Text(
           'Your AI Interior Design\nAssistant',
           textAlign: TextAlign.center,
-          style: GoogleFonts.inter(
+          style: GoogleFonts.fraunces(
             color: ForgeColors.forgeCream,
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-            height: 1.25,
+            fontSize: 26,
+            fontWeight: FontWeight.w600,
+            height: 1.2,
+            letterSpacing: -0.2,
           ),
         ),
         const SizedBox(height: 12),
         Text(
           'Transform your living space with architectural precision and creative AI intelligence.',
           textAlign: TextAlign.center,
-          style: GoogleFonts.inter(
-            color: Colors.white.withValues(alpha: 0.78),
-            fontSize: 14,
-            height: 1.45,
+          style: GoogleFonts.fraunces(
+            color: Colors.white.withValues(alpha: 0.8),
+            fontSize: 14.5,
+            fontStyle: FontStyle.italic,
+            height: 1.5,
           ),
         ),
       ],
