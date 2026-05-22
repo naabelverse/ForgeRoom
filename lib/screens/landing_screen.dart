@@ -83,7 +83,7 @@ class _ParallaxBackground extends StatefulWidget {
 class _ParallaxBackgroundState extends State<_ParallaxBackground>
     with SingleTickerProviderStateMixin {
   static const _remoteUrl =
-      'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=80';
+      'https://plus.unsplash.com/premium_photo-1661926818635-3d413932f2a9?fm=jpg&q=80&w=1400&auto=format&fit=crop';
 
   late final AnimationController _c = AnimationController(
     vsync: this,
