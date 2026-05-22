@@ -6,6 +6,7 @@ class AuthNotifier extends ChangeNotifier {
   final AuthService service;
 
   bool get isAuthenticated => service.isAuthenticated;
+  String? get userName => service.currentUser?.name;
 
   Future<void> login(String email, String password) async {
     await service.login(email: email, password: password);

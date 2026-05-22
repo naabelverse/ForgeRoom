@@ -51,6 +51,7 @@ class DesignFlowProvider extends ChangeNotifier {
   }
   void setStyle(String s) { style = s; notifyListeners(); }
   void setRoomType(String s) { roomType = s; notifyListeners(); }
+  void viewReport(DesignReport r) { report = r; notifyListeners(); }
 
   void reset() {
     roomPhoto = null;
