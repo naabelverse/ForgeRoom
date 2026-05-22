@@ -347,16 +347,21 @@ class _GetStartedButton extends StatefulWidget {
 }
 
 class _GetStartedButtonState extends State<_GetStartedButton>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   bool _pressed = false;
   late final AnimationController _breath = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 2200),
+    duration: const Duration(milliseconds: 2400),
   )..repeat(reverse: true);
+  late final AnimationController _shimmer = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2800),
+  )..repeat();
 
   @override
   void dispose() {
     _breath.dispose();
+    _shimmer.dispose();
     super.dispose();
   }
 
@@ -368,58 +373,123 @@ class _GetStartedButtonState extends State<_GetStartedButton>
       onTapUp: (_) => setState(() => _pressed = false),
       onTap: widget.onTap,
       child: AnimatedBuilder(
-        animation: _breath,
-        builder: (_, child) {
-          final t = Curves.easeInOut.transform(_breath.value);
-          final breathScale = 1.0 + t * 0.018;
+        animation: Listenable.merge([_breath, _shimmer]),
+        builder: (_, __) {
+          final tBreath = Curves.easeInOut.transform(_breath.value);
+          final tShimmer = _shimmer.value;
+          final breathScale = 1.0 + tBreath * 0.015;
           final pressScale = _pressed ? 0.97 : 1.0;
-          final glowOpacity = 0.35 + t * 0.25;
-          final glowBlur = 22.0 + t * 12.0;
+          final glowOpacity = 0.28 + tBreath * 0.20;
+          final glowBlur = 26.0 + tBreath * 14.0;
           return Transform.scale(
             scale: breathScale * pressScale,
             child: Container(
-              height: 56,
+              height: 58,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(40),
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFFF59A5C), Color(0xFFE87A3A)],
-                ),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFFE87A3A).withValues(alpha: glowOpacity),
+                    color: ForgeColors.forgeAmber.withValues(alpha: glowOpacity),
                     blurRadius: glowBlur,
-                    spreadRadius: 1,
-                    offset: const Offset(0, 8),
+                    spreadRadius: 2,
+                    offset: const Offset(0, 14),
+                  ),
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.32),
+                    blurRadius: 8,
+                    offset: const Offset(0, 4),
                   ),
                 ],
               ),
-              child: child,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(40),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Container(
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Color(0xFFE0A45F),
+                            ForgeColors.forgeAmber,
+                            ForgeColors.forgeRust,
+                          ],
+                          stops: [0.0, 0.5, 1.0],
+                        ),
+                      ),
+                    ),
+                    Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.center,
+                          colors: [
+                            Colors.white.withValues(alpha: 0.18),
+                            Colors.transparent,
+                          ],
+                        ),
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment(-1.6 + tShimmer * 3.2, 0),
+                      child: FractionallySizedBox(
+                        widthFactor: 0.35,
+                        heightFactor: 1.6,
+                        child: Transform.rotate(
+                          angle: -0.42,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.centerLeft,
+                                end: Alignment.centerRight,
+                                colors: [
+                                  Colors.transparent,
+                                  Colors.white.withValues(alpha: 0.22),
+                                  Colors.transparent,
+                                ],
+                                stops: const [0.0, 0.5, 1.0],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.auto_awesome,
+                          color: ForgeColors.forgeCream,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          'Get Started',
+                          style: GoogleFonts.inter(
+                            color: ForgeColors.forgeCream,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          color: ForgeColors.forgeCream,
+                          size: 22,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
             ),
           );
         },
-        child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                'Get Started',
-                style: GoogleFonts.inter(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: Colors.white,
-                size: 22,
-              ),
-            ],
-          ),
-        ),
-      );
+      ),
+    );
   }
 }
 
