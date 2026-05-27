@@ -918,7 +918,7 @@ class _GoogleButton extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Text(
-              'Continue with Google',
+              'Google',
               style: GoogleFonts.inter(
                 color: ForgeColors.forgeBlack,
                 fontSize: 14,

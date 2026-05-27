@@ -16,6 +16,11 @@ backend/.env
 backend/node_modules/
 ruvector.db
 
+# Local MongoDB data directory
+.mongo-data/
+# Stray Windows temp-path log accidentally captured in repo
+C*UsersnaabeAppDataLocalTempmongo-fail.log
+
 ios/
 macos/
 windows/

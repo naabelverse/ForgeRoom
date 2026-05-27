@@ -69,6 +69,50 @@ class AuthService {
     throw AuthException(body['error']?.toString() ?? 'Authentication failed.');
   }
 
+  Future<void> requestPasswordOtp({required String email}) async {
+    final res = await http.post(
+      Uri.parse(
+          '${AppConstants.apiBaseUrl}/api/auth/forgot-password/request-otp'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'email': email}),
+    );
+    final body = _decodeBody(res);
+    if (res.statusCode >= 200 && res.statusCode < 300) return;
+    throw AuthException(
+        body['error']?.toString() ?? 'Could not send verification code.');
+  }
+
+  Future<void> verifyPasswordOtp({
+    required String email,
+    required String code,
+  }) async {
+    final res = await http.post(
+      Uri.parse(
+          '${AppConstants.apiBaseUrl}/api/auth/forgot-password/verify-otp'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'email': email, 'code': code}),
+    );
+    final body = _decodeBody(res);
+    if (res.statusCode >= 200 && res.statusCode < 300) return;
+    throw AuthException(
+        body['error']?.toString() ?? 'Code verification failed.');
+  }
+
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String password,
+  }) async {
+    final res = await http.post(
+      Uri.parse('${AppConstants.apiBaseUrl}/api/auth/reset-password'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'email': email, 'code': code, 'password': password}),
+    );
+    final body = _decodeBody(res);
+    if (res.statusCode >= 200 && res.statusCode < 300) return;
+    throw AuthException(body['error']?.toString() ?? 'Password reset failed.');
+  }
+
   Future<void> logout() async {
     _token = null;
     _user = null;

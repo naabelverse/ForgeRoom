@@ -1,8 +1,17 @@
 const express = require('express');
 const User = require('../models/User');
+const Otp = require('../models/Otp');
 const { authRequired, signToken } = require('../middleware/auth');
+const { sendOtpEmail } = require('../utils/mailer');
 
 const router = express.Router();
+
+const OTP_TTL_MS = 5 * 60 * 1000;
+const MAX_OTP_ATTEMPTS = 5;
+
+function generateOtpCode() {
+  return String(Math.floor(100000 + Math.random() * 900000));
+}
 
 router.post('/register', async (req, res, next) => {
   try {
@@ -39,6 +48,116 @@ router.post('/login', async (req, res, next) => {
 
     const token = signToken(user._id);
     res.json({ token, user });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/forgot-password/request-otp', async (req, res, next) => {
+  try {
+    const { email } = req.body || {};
+    if (!email) return res.status(400).json({ error: 'email is required' });
+    const normalized = email.toLowerCase().trim();
+
+    const user = await User.findOne({ email: normalized });
+    if (!user) {
+      return res.status(404).json({ error: 'No account found for that email' });
+    }
+
+    await Otp.deleteMany({ email: normalized });
+
+    const code = generateOtpCode();
+    const codeHash = await Otp.hashCode(code);
+    await Otp.create({
+      email: normalized,
+      codeHash,
+      expiresAt: new Date(Date.now() + OTP_TTL_MS),
+    });
+
+    try {
+      await sendOtpEmail(normalized, code);
+    } catch (mailErr) {
+      console.error('[mailer] failed to send OTP:', mailErr.message);
+      await Otp.deleteMany({ email: normalized });
+      return res.status(500).json({
+        error:
+          'Could not send the verification email. Please make sure email is configured and try again.',
+      });
+    }
+
+    res.json({ ok: true, expiresInSeconds: OTP_TTL_MS / 1000 });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/forgot-password/verify-otp', async (req, res, next) => {
+  try {
+    const { email, code } = req.body || {};
+    if (!email || !code) {
+      return res.status(400).json({ error: 'email and code are required' });
+    }
+    const normalized = email.toLowerCase().trim();
+
+    const otp = await Otp.findOne({ email: normalized }).sort({ createdAt: -1 });
+    if (!otp) {
+      return res.status(400).json({ error: 'No active code. Request a new one.' });
+    }
+    if (otp.expiresAt.getTime() < Date.now()) {
+      await Otp.deleteMany({ email: normalized });
+      return res.status(400).json({ error: 'Code expired. Request a new one.' });
+    }
+    if (otp.attempts >= MAX_OTP_ATTEMPTS) {
+      await Otp.deleteMany({ email: normalized });
+      return res.status(400).json({ error: 'Too many attempts. Request a new code.' });
+    }
+
+    const ok = await otp.verifyCode(String(code).trim());
+    if (!ok) {
+      otp.attempts += 1;
+      await otp.save();
+      return res.status(400).json({ error: 'Incorrect code. Try again.' });
+    }
+
+    otp.verified = true;
+    await otp.save();
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/reset-password', async (req, res, next) => {
+  try {
+    const { email, code, password } = req.body || {};
+    if (!email || !code || !password) {
+      return res.status(400).json({ error: 'email, code, and password are required' });
+    }
+    if (password.length < 8) {
+      return res.status(400).json({ error: 'Password must be at least 8 characters' });
+    }
+    const normalized = email.toLowerCase().trim();
+
+    const otp = await Otp.findOne({ email: normalized }).sort({ createdAt: -1 });
+    if (!otp || !otp.verified) {
+      return res.status(400).json({ error: 'Please verify the code first.' });
+    }
+    if (otp.expiresAt.getTime() < Date.now()) {
+      await Otp.deleteMany({ email: normalized });
+      return res.status(400).json({ error: 'Code expired. Request a new one.' });
+    }
+    const matches = await otp.verifyCode(String(code).trim());
+    if (!matches) {
+      return res.status(400).json({ error: 'Code does not match. Verify again.' });
+    }
+
+    const user = await User.findOne({ email: normalized });
+    if (!user) return res.status(404).json({ error: 'No account found for that email' });
+
+    user.passwordHash = await User.hashPassword(password);
+    await user.save();
+    await Otp.deleteMany({ email: normalized });
+    res.json({ ok: true });
   } catch (err) {
     next(err);
   }

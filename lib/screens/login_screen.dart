@@ -5,6 +5,7 @@ import '../providers/auth_notifier.dart';
 import '../services/auth_service.dart';
 import '../utils/forge_animations.dart';
 import '../utils/theme.dart';
+import 'forgot_password_screen.dart';
 import 'home_screen.dart';
 import 'landing_screen.dart';
 import 'register_screen.dart';
@@ -110,7 +111,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       Positioned(
                         left: 28,
                         right: 28,
-                        bottom: 72,
+                        bottom: 60,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -203,7 +204,14 @@ class _LoginScreenState extends State<LoginScreen> {
                             error: _error,
                             onTogglePassword: () =>
                                 setState(() => _showPassword = !_showPassword),
-                            onForgot: () => _comingSoon('Password reset'),
+                            onForgot: () => Navigator.push(
+                              context,
+                              ForgeAnimations.fadeThrough(
+                                ForgotPasswordScreen(
+                                  initialEmail: _email.text.trim(),
+                                ),
+                              ),
+                            ),
                             onSubmit: _submit,
                             onGoogle: () => _comingSoon('Google'),
                             onRegister: () => Navigator.push(
@@ -903,7 +911,7 @@ class _GoogleButton extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Text(
-              'Continue with Google',
+              'Google',
               style: GoogleFonts.inter(
                 color: ForgeColors.forgeBlack,
                 fontSize: 14,

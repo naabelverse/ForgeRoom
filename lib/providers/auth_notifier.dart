@@ -22,6 +22,25 @@ class AuthNotifier extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> requestPasswordOtp({required String email}) async {
+    await service.requestPasswordOtp(email: email);
+  }
+
+  Future<void> verifyPasswordOtp({
+    required String email,
+    required String code,
+  }) async {
+    await service.verifyPasswordOtp(email: email, code: code);
+  }
+
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String password,
+  }) async {
+    await service.resetPassword(email: email, code: code, password: password);
+  }
+
   Future<void> logout() async {
     await service.logout();
     notifyListeners();

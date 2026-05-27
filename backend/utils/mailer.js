@@ -1,0 +1,42 @@
+const nodemailer = require('nodemailer');
+
+let transporter = null;
+
+function getTransporter() {
+  if (transporter) return transporter;
+  const user = process.env.GMAIL_USER;
+  const pass = process.env.GMAIL_APP_PASSWORD;
+  if (!user || !pass) {
+    throw new Error(
+      'Email is not configured. Set GMAIL_USER and GMAIL_APP_PASSWORD in backend/.env'
+    );
+  }
+  transporter = nodemailer.createTransport({
+    service: 'gmail',
+    auth: { user, pass },
+  });
+  return transporter;
+}
+
+async function sendOtpEmail(to, code) {
+  const from = process.env.GMAIL_USER;
+  const tx = getTransporter();
+  await tx.sendMail({
+    from: `"ForgeRoom" <${from}>`,
+    to,
+    subject: 'Your ForgeRoom password reset code',
+    text: `Your ForgeRoom password reset code is ${code}. It expires in 5 minutes. If you didn't request this, you can ignore this email.`,
+    html: `
+      <div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;padding:32px;color:#101010;">
+        <h2 style="margin:0 0 12px;font-family:'Playfair Display',Georgia,serif;color:#101010;">Reset your password</h2>
+        <p style="color:#555;font-size:14px;line-height:1.5;">Use the code below to reset your ForgeRoom password. It expires in 5 minutes.</p>
+        <div style="margin:24px 0;padding:18px;border-radius:12px;background:#FAF0E6;text-align:center;">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:32px;font-weight:700;letter-spacing:8px;color:#D18B43;">${code}</div>
+        </div>
+        <p style="color:#888;font-size:12px;line-height:1.5;">If you didn't request this, you can safely ignore this email.</p>
+      </div>
+    `,
+  });
+}
+
+module.exports = { sendOtpEmail };
