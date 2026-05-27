@@ -55,11 +55,11 @@ class _SplashScreenState extends State<SplashScreen>
     );
 
     _logoController.forward();
-    Future.delayed(const Duration(milliseconds: 350), () {
+    Future.delayed(const Duration(milliseconds: 380), () {
       if (mounted) _textController.forward();
     });
 
-    Future.delayed(const Duration(milliseconds: 1800), _route);
+    Future.delayed(const Duration(milliseconds: 1700), _route);
   }
 
   @override

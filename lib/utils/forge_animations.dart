@@ -6,10 +6,15 @@ class ForgeAnimations {
   static Route<T> fadeThrough<T>(Widget page) {
     return PageRouteBuilder<T>(
       pageBuilder: (_, __, ___) => page,
-      transitionDuration: const Duration(milliseconds: 320),
+      transitionDuration: const Duration(milliseconds: 520),
+      reverseTransitionDuration: const Duration(milliseconds: 320),
       transitionsBuilder: (_, animation, __, child) {
-        final fade = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
-        return FadeTransition(opacity: fade, child: child);
+        final fade = CurvedAnimation(parent: animation, curve: Curves.easeInOutCubic);
+        final scale = Tween<double>(begin: 1.02, end: 1.0).animate(fade);
+        return FadeTransition(
+          opacity: fade,
+          child: ScaleTransition(scale: scale, child: child),
+        );
       },
     );
   }

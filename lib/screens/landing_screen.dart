@@ -83,7 +83,7 @@ class _ParallaxBackground extends StatefulWidget {
 class _ParallaxBackgroundState extends State<_ParallaxBackground>
     with SingleTickerProviderStateMixin {
   static const _remoteUrl =
-      'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?fm=jpg&q=80&w=1400&auto=format&fit=crop';
+      'https://images.unsplash.com/photo-1774812184032-8f55b7e18af8?fm=jpg&q=85&w=1600&auto=format&fit=crop';
 
   late final AnimationController _c = AnimationController(
     vsync: this,
@@ -194,19 +194,38 @@ class _AmbientFallback extends StatelessWidget {
 class _ScrimOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Colors.black.withValues(alpha: 0.35),
-            Colors.black.withValues(alpha: 0.45),
-            Colors.black.withValues(alpha: 0.78),
-          ],
-          stops: const [0.0, 0.45, 1.0],
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.black.withValues(alpha: 0.55),
+                Colors.black.withValues(alpha: 0.40),
+                Colors.black.withValues(alpha: 0.55),
+                Colors.black.withValues(alpha: 0.88),
+              ],
+              stops: const [0.0, 0.30, 0.60, 1.0],
+            ),
+          ),
         ),
-      ),
+        Container(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: const Alignment(0, -0.35),
+              radius: 0.9,
+              colors: [
+                Colors.black.withValues(alpha: 0.45),
+                Colors.black.withValues(alpha: 0.0),
+              ],
+              stops: const [0.0, 1.0],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -287,9 +306,14 @@ class _BrandWordmarkState extends State<_BrandWordmark>
                       letterSpacing: 4,
                       shadows: [
                         Shadow(
-                          color: Colors.black.withValues(alpha: 0.45),
-                          blurRadius: 14,
+                          color: Colors.black.withValues(alpha: 0.85),
+                          blurRadius: 22,
                           offset: const Offset(0, 2),
+                        ),
+                        Shadow(
+                          color: Colors.black.withValues(alpha: 0.6),
+                          blurRadius: 6,
+                          offset: const Offset(0, 1),
                         ),
                       ],
                     ),
@@ -320,6 +344,13 @@ class _Headline extends StatelessWidget {
             fontWeight: FontWeight.w600,
             height: 1.2,
             letterSpacing: -0.2,
+            shadows: [
+              Shadow(
+                color: Colors.black.withValues(alpha: 0.75),
+                blurRadius: 16,
+                offset: const Offset(0, 2),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 12),
@@ -327,10 +358,17 @@ class _Headline extends StatelessWidget {
           'Transform your living space with architectural precision and creative AI intelligence.',
           textAlign: TextAlign.center,
           style: GoogleFonts.fraunces(
-            color: Colors.white.withValues(alpha: 0.8),
+            color: Colors.white.withValues(alpha: 0.92),
             fontSize: 14.5,
             fontStyle: FontStyle.italic,
             height: 1.5,
+            shadows: [
+              Shadow(
+                color: Colors.black.withValues(alpha: 0.7),
+                blurRadius: 12,
+                offset: const Offset(0, 1),
+              ),
+            ],
           ),
         ),
       ],

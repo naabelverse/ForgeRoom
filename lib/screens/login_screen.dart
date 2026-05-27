@@ -66,45 +66,159 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    final heroHeight = (size.height * 0.5).clamp(320.0, 460.0);
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F1EA),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.zero,
-          child: Form(
-            key: _form,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _HeroHeader(
-                  onBack: () => Navigator.pushReplacement(
-                    context,
-                    ForgeAnimations.fadeThrough(const LandingScreen()),
+      backgroundColor: Colors.white,
+      body: SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: size.height),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                height: heroHeight - 28,
+                child: OverflowBox(
+                  minHeight: 0,
+                  maxHeight: heroHeight,
+                  alignment: Alignment.topCenter,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image.network(
+                        'https://images.unsplash.com/photo-1618220179428-22790b461013?fm=jpg&q=85&w=1600&auto=format&fit=crop',
+                        fit: BoxFit.cover,
+                        alignment: Alignment.center,
+                        errorBuilder: (_, __, ___) =>
+                            Container(color: ForgeColors.forgeBlack),
+                      ),
+                      Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.black.withValues(alpha: 0.55),
+                              Colors.black.withValues(alpha: 0.10),
+                              Colors.black.withValues(alpha: 0.55),
+                              Colors.black.withValues(alpha: 0.85),
+                            ],
+                            stops: const [0.0, 0.40, 0.70, 1.0],
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        left: 28,
+                        right: 28,
+                        bottom: 72,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Welcome back.',
+                              style: GoogleFonts.playfairDisplay(
+                                color: Colors.white,
+                                fontSize: 36,
+                                fontWeight: FontWeight.w600,
+                                height: 1.05,
+                                letterSpacing: -0.3,
+                                shadows: [
+                                  Shadow(
+                                    color: Colors.black.withValues(alpha: 0.55),
+                                    blurRadius: 14,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'Sign in to continue your design journey.',
+                              style: GoogleFonts.fraunces(
+                                color: ForgeColors.forgeCream
+                                    .withValues(alpha: 0.92),
+                                fontSize: 13.5,
+                                fontStyle: FontStyle.italic,
+                                fontWeight: FontWeight.w400,
+                                letterSpacing: 0.1,
+                                shadows: [
+                                  Shadow(
+                                    color: Colors.black.withValues(alpha: 0.55),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 1),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 22),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 22),
-                  child: ForgeAnimations.fadeInUp(_FormCard(
-                    email: _email,
-                    password: _password,
-                    showPassword: _showPassword,
-                    busy: _busy,
-                    error: _error,
-                    onTogglePassword: () =>
-                        setState(() => _showPassword = !_showPassword),
-                    onForgot: () => _comingSoon('Password reset'),
-                    onSubmit: _submit,
-                    onGoogle: () => _comingSoon('Google'),
-                    onRegister: () => Navigator.push(
-                      context,
-                      ForgeAnimations.fadeThrough(const RegisterScreen()),
-                    ),
-                  )),
+              ),
+              Container(
+                constraints: BoxConstraints(
+                  minHeight: size.height - heroHeight + 28,
                 ),
-                const SizedBox(height: 28),
-              ],
-            ),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.only(
+                    topLeft: Radius.circular(28),
+                    topRight: Radius.circular(28),
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Color(0x40000000),
+                      blurRadius: 24,
+                      offset: Offset(0, -6),
+                    ),
+                  ],
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 10, 24, 18),
+                  child: ForgeAnimations.fadeInUp(
+                    Form(
+                      key: _form,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Center(
+                            child: Container(
+                              width: 44,
+                              height: 4,
+                              decoration: BoxDecoration(
+                                color: ForgeColors.forgeBorder
+                                    .withValues(alpha: 0.9),
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          _FormCard(
+                            email: _email,
+                            password: _password,
+                            showPassword: _showPassword,
+                            busy: _busy,
+                            error: _error,
+                            onTogglePassword: () =>
+                                setState(() => _showPassword = !_showPassword),
+                            onForgot: () => _comingSoon('Password reset'),
+                            onSubmit: _submit,
+                            onGoogle: () => _comingSoon('Google'),
+                            onRegister: () => Navigator.push(
+                              context,
+                              ForgeAnimations.fadeThrough(
+                                  const RegisterScreen()),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -112,93 +226,152 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-class _HeroHeader extends StatelessWidget {
-  const _HeroHeader({required this.onBack});
-  final VoidCallback onBack;
+class _CircleIconButton extends StatelessWidget {
+  const _CircleIconButton({required this.icon, required this.onTap});
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 42,
+        height: 42,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: Colors.white.withValues(alpha: 0.14),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.25),
+          ),
+        ),
+        child: Icon(icon, color: Colors.white, size: 20),
+      ),
+    );
+  }
+}
+
+class _CompassBadge extends StatelessWidget {
+  const _CompassBadge();
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 230,
-      margin: const EdgeInsets.fromLTRB(14, 14, 14, 0),
-      clipBehavior: Clip.antiAlias,
+      width: 64,
+      height: 64,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
+        shape: BoxShape.circle,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFFE0A45F),
+            ForgeColors.forgeAmber,
+            ForgeColors.forgeRust,
+          ],
+        ),
+        border: Border.all(color: Colors.white, width: 3),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.18),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
+            color: ForgeColors.forgeAmber.withValues(alpha: 0.45),
+            blurRadius: 22,
+            spreadRadius: 1,
+            offset: const Offset(0, 8),
+          ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.25),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Image.network(
-            'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?fm=jpg&q=80&w=1400&auto=format&fit=crop',
-            fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => Container(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFF2A2620), Color(0xFF0E0B09)],
-                ),
-              ),
-            ),
-          ),
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.black.withValues(alpha: 0.18),
-                  Colors.black.withValues(alpha: 0.6),
-                ],
-              ),
-            ),
-          ),
-          Positioned(
-            top: 10,
-            left: 6,
-            child: IconButton(
-              icon: const Icon(Icons.arrow_back, color: Colors.white),
-              onPressed: onBack,
-              tooltip: 'Back',
-            ),
-          ),
-          Positioned(
-            left: 22,
-            right: 22,
-            bottom: 20,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Welcome back',
-                  style: GoogleFonts.playfairDisplay(
-                    color: Colors.white,
-                    fontSize: 30,
-                    fontWeight: FontWeight.w700,
-                    height: 1.1,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Sign in to continue your design journey.',
-                  style: GoogleFonts.fraunces(
-                    color: Colors.white.withValues(alpha: 0.85),
-                    fontSize: 14,
-                    fontStyle: FontStyle.italic,
-                  ),
-                ),
+      child: const Icon(
+        Icons.architecture,
+        color: Colors.white,
+        size: 28,
+      ),
+    );
+  }
+}
+
+class _FooterRule extends StatelessWidget {
+  const _FooterRule();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Container(
+          width: 60,
+          height: 1,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                Colors.transparent,
+                ForgeColors.forgeRust.withValues(alpha: 0.45),
               ],
             ),
           ),
-        ],
-      ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Icon(
+            Icons.diamond_outlined,
+            size: 9,
+            color: ForgeColors.forgeRust.withValues(alpha: 0.55),
+          ),
+        ),
+        Container(
+          width: 60,
+          height: 1,
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                ForgeColors.forgeRust.withValues(alpha: 0.45),
+                Colors.transparent,
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _GlowFrame extends StatelessWidget {
+  const _GlowFrame({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          left: -40,
+          right: -40,
+          top: -30,
+          bottom: -30,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(0, -0.4),
+                  radius: 0.9,
+                  colors: [
+                    ForgeColors.forgeAmber.withValues(alpha: 0.22),
+                    ForgeColors.forgeRust.withValues(alpha: 0.06),
+                    Colors.transparent,
+                  ],
+                  stops: const [0.0, 0.45, 1.0],
+                ),
+              ),
+            ),
+          ),
+        ),
+        child,
+      ],
     );
   }
 }
@@ -231,15 +404,13 @@ class _FormCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(22, 26, 22, 26),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
+      padding: EdgeInsets.zero,
+      decoration: const BoxDecoration(
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
+            color: Colors.transparent,
+            blurRadius: 0,
+            offset: Offset(0, 0),
           ),
         ],
       ),
@@ -253,8 +424,14 @@ class _FormCard extends StatelessWidget {
             hint: 'name@example.com',
             keyboardType: TextInputType.emailAddress,
             prefixIcon: Icons.mail_outline,
-            validator: (v) =>
-                (v == null || !v.contains('@')) ? 'Enter a valid email' : null,
+            validator: (v) {
+              final value = v?.trim() ?? '';
+              if (value.isEmpty) return 'Enter your email';
+              final ok = RegExp(
+                r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$',
+              ).hasMatch(value);
+              return ok ? null : 'Enter a valid email (e.g. name@example.com)';
+            },
           ),
           const SizedBox(height: 18),
           Row(
@@ -287,8 +464,7 @@ class _FormCard extends StatelessWidget {
                 color: ForgeColors.forgeSlate,
               ),
             ),
-            validator: (v) =>
-                (v == null || v.length < 8) ? 'At least 8 characters' : null,
+            validator: _validateStrongPassword,
           ),
           if (error != null) ...[
             const SizedBox(height: 14),
@@ -358,6 +534,19 @@ class _FormCard extends StatelessWidget {
   }
 }
 
+String? _validateStrongPassword(String? v) {
+  final value = v ?? '';
+  if (value.isEmpty) return 'Enter a password';
+  if (value.length < 8) return 'At least 8 characters';
+  if (!RegExp(r'[A-Z]').hasMatch(value)) return 'Add an uppercase letter';
+  if (!RegExp(r'[a-z]').hasMatch(value)) return 'Add a lowercase letter';
+  if (!RegExp(r'\d').hasMatch(value)) return 'Add a number';
+  if (!RegExp(r'[^A-Za-z0-9]').hasMatch(value)) {
+    return 'Add a special character';
+  }
+  return null;
+}
+
 class _FieldLabel extends StatelessWidget {
   const _FieldLabel({required this.label});
   final String label;
@@ -402,53 +591,62 @@ class _StyledField extends StatelessWidget {
       obscureText: obscure,
       keyboardType: keyboardType,
       validator: validator,
-      style: GoogleFonts.inter(
+      style: GoogleFonts.jetBrainsMono(
         color: ForgeColors.forgeBlack,
         fontSize: 14,
+        fontWeight: FontWeight.w500,
       ),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: GoogleFonts.inter(
-          color: ForgeColors.forgeSlate.withValues(alpha: 0.7),
+        hintStyle: GoogleFonts.jetBrainsMono(
+          color: ForgeColors.forgeSlate.withValues(alpha: 0.55),
           fontSize: 14,
         ),
         prefixIcon: prefixIcon != null
-            ? Icon(prefixIcon, size: 18, color: ForgeColors.forgeSlate)
+            ? Padding(
+                padding: const EdgeInsets.only(left: 14, right: 10),
+                child: Icon(
+                  prefixIcon,
+                  size: 18,
+                  color: ForgeColors.forgeRust.withValues(alpha: 0.75),
+                ),
+              )
             : null,
+        prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
         suffixIcon: suffix == null
             ? null
             : Padding(
-                padding: const EdgeInsets.only(right: 12),
+                padding: const EdgeInsets.only(right: 14),
                 child: suffix,
               ),
         suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
         filled: true,
-        fillColor: const Color(0xFFF7F3EC),
+        fillColor: const Color(0xFFFAF0E6),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
-          vertical: 14,
+          vertical: 16,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(
-            color: ForgeColors.forgeBorder.withValues(alpha: 0.6),
+            color: ForgeColors.forgeBorder.withValues(alpha: 0.5),
           ),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(
-            color: ForgeColors.forgeBorder.withValues(alpha: 0.6),
+            color: ForgeColors.forgeBorder.withValues(alpha: 0.5),
           ),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(
             color: ForgeColors.forgeAmber,
             width: 1.6,
           ),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(
             color: ForgeColors.forgeError,
             width: 1.2,
@@ -608,25 +806,56 @@ class _OrDivider extends StatelessWidget {
         Expanded(
           child: Container(
             height: 1,
-            color: ForgeColors.forgeBorder.withValues(alpha: 0.8),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  Colors.transparent,
+                  ForgeColors.forgeBorder.withValues(alpha: 0.9),
+                ],
+              ),
+            ),
           ),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(
-            'OR CONTINUE WITH',
-            style: GoogleFonts.inter(
-              color: ForgeColors.forgeSlate,
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 1.2,
-            ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.diamond_outlined,
+                size: 10,
+                color: ForgeColors.forgeAmber.withValues(alpha: 0.75),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'OR CONTINUE WITH',
+                style: GoogleFonts.inter(
+                  color: ForgeColors.forgeSlate,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 1.4,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                Icons.diamond_outlined,
+                size: 10,
+                color: ForgeColors.forgeAmber.withValues(alpha: 0.75),
+              ),
+            ],
           ),
         ),
         Expanded(
           child: Container(
             height: 1,
-            color: ForgeColors.forgeBorder.withValues(alpha: 0.8),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  ForgeColors.forgeBorder.withValues(alpha: 0.9),
+                  Colors.transparent,
+                ],
+              ),
+            ),
           ),
         ),
       ],
@@ -643,38 +872,33 @@ class _GoogleButton extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        height: 50,
+        height: 52,
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: ForgeColors.forgeBorder),
+          color: const Color(0xFFFAF0E6),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: ForgeColors.forgeBorder.withValues(alpha: 0.85),
+            width: 1.2,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.06),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
+            Image.asset(
+              'assets/images/google_logo.png',
               width: 20,
               height: 20,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: SweepGradient(
-                  colors: [
-                    Color(0xFF4285F4),
-                    Color(0xFF34A853),
-                    Color(0xFFFBBC05),
-                    Color(0xFFEA4335),
-                    Color(0xFF4285F4),
-                  ],
-                ),
-              ),
-              child: const Text(
-                'G',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 12,
-                ),
+              errorBuilder: (_, __, ___) => const Icon(
+                Icons.g_mobiledata,
+                size: 24,
+                color: Color(0xFF4285F4),
               ),
             ),
             const SizedBox(width: 12),
