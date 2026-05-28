@@ -25,3 +25,6 @@ ios/
 macos/
 windows/
 linux/
+
+# External tooling drop — not part of this project
+pixel-agents/
