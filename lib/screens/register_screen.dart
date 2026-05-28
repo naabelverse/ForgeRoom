@@ -91,6 +91,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           (accessToken == null || accessToken.isEmpty)) {
         throw AuthException('Google did not return a credential.');
       }
+      if (!mounted) return;
       await context
           .read<AuthNotifier>()
           .loginWithGoogle(idToken: idToken, accessToken: accessToken);
@@ -1577,7 +1578,7 @@ class _OrnamentDivider extends StatelessWidget {
 }
 
 class _AmberButtonLoader extends StatefulWidget {
-  const _AmberButtonLoader({super.key});
+  const _AmberButtonLoader();
   @override
   State<_AmberButtonLoader> createState() => _AmberButtonLoaderState();
 }

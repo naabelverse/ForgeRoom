@@ -80,6 +80,7 @@ class _LoginScreenState extends State<LoginScreen> {
           (accessToken == null || accessToken.isEmpty)) {
         throw AuthException('Google did not return a credential.');
       }
+      if (!mounted) return;
       await context
           .read<AuthNotifier>()
           .loginWithGoogle(idToken: idToken, accessToken: accessToken);
