@@ -2,12 +2,17 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_notifier.dart';
 import '../services/auth_service.dart';
 import '../utils/forge_animations.dart';
 import '../utils/theme.dart';
 import 'home_screen.dart';
+
+final GoogleSignIn _googleSignIn = GoogleSignIn(
+  scopes: const ['email', 'profile', 'openid'],
+);
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -68,14 +73,40 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
-  void _comingSoon(String label) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$label sign-in coming soon'),
-        backgroundColor: ForgeColors.forgeBlack,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+  Future<void> _signInWithGoogle() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final account = await _googleSignIn.signIn();
+      if (account == null) {
+        if (mounted) setState(() => _busy = false);
+        return;
+      }
+      final auth = await account.authentication;
+      final idToken = auth.idToken;
+      final accessToken = auth.accessToken;
+      if ((idToken == null || idToken.isEmpty) &&
+          (accessToken == null || accessToken.isEmpty)) {
+        throw AuthException('Google did not return a credential.');
+      }
+      await context
+          .read<AuthNotifier>()
+          .loginWithGoogle(idToken: idToken, accessToken: accessToken);
+      if (!mounted) return;
+      Navigator.pushAndRemoveUntil(
+        context,
+        ForgeAnimations.fadeThrough(const HomeScreen()),
+        (_) => false,
+      );
+    } on AuthException catch (e) {
+      setState(() => _error = e.message);
+    } catch (_) {
+      setState(() => _error = 'Google sign-in failed. Please try again.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _handleToggleTerms(bool? v) async {
@@ -247,7 +278,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             onTapPrivacy: () =>
                                 _openTermsDialog(_TermsSection.privacy),
                             onSubmit: _submit,
-                            onGoogle: () => _comingSoon('Google'),
+                            onGoogle: _busy ? () {} : _signInWithGoogle,
                             onBackToLogin: () => Navigator.pop(context),
                           ),
                         ],
@@ -702,14 +733,7 @@ class _AmberCtaButtonState extends State<_AmberCtaButton>
                     ),
                     Center(
                       child: widget.busy
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.4,
-                                color: Colors.white,
-                              ),
-                            )
+                          ? const _AmberButtonLoader()
                           : Text(
                               widget.label,
                               style: GoogleFonts.inter(
@@ -1548,6 +1572,65 @@ class _OrnamentDivider extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _AmberButtonLoader extends StatefulWidget {
+  const _AmberButtonLoader({super.key});
+  @override
+  State<_AmberButtonLoader> createState() => _AmberButtonLoaderState();
+}
+
+class _AmberButtonLoaderState extends State<_AmberButtonLoader>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1050),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (_, __) {
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(3, (i) {
+            final phase = ((_ctrl.value + i * 0.18) % 1.0);
+            final t = (1 - (phase * 2 - 1).abs()).clamp(0.0, 1.0);
+            final eased = Curves.easeInOut.transform(t);
+            final scale = 0.6 + 0.55 * eased;
+            final opacity = 0.45 + 0.55 * eased;
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Transform.scale(
+                scale: scale,
+                child: Container(
+                  width: 9,
+                  height: 9,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: ForgeColors.forgeCream.withValues(alpha: opacity),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.white.withValues(alpha: opacity * 0.5),
+                        blurRadius: 6,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }),
+        );
+      },
     );
   }
 }

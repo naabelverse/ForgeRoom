@@ -1,10 +1,15 @@
 const express = require('express');
+const { OAuth2Client } = require('google-auth-library');
 const User = require('../models/User');
 const Otp = require('../models/Otp');
 const { authRequired, signToken } = require('../middleware/auth');
 const { sendOtpEmail } = require('../utils/mailer');
 
 const router = express.Router();
+
+const googleClient = process.env.GOOGLE_CLIENT_ID
+  ? new OAuth2Client(process.env.GOOGLE_CLIENT_ID)
+  : null;
 
 const OTP_TTL_MS = 5 * 60 * 1000;
 const MAX_OTP_ATTEMPTS = 5;
@@ -158,6 +163,76 @@ router.post('/reset-password', async (req, res, next) => {
     await user.save();
     await Otp.deleteMany({ email: normalized });
     res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/google', async (req, res, next) => {
+  try {
+    if (!googleClient) {
+      return res.status(500).json({ error: 'Google sign-in not configured on server' });
+    }
+    const { idToken, accessToken } = req.body || {};
+    if (!idToken && !accessToken) {
+      return res.status(400).json({ error: 'idToken or accessToken is required' });
+    }
+
+    let payload = null;
+
+    if (idToken) {
+      try {
+        const ticket = await googleClient.verifyIdToken({
+          idToken,
+          audience: process.env.GOOGLE_CLIENT_ID,
+        });
+        payload = ticket.getPayload();
+      } catch (_) {
+        return res.status(401).json({ error: 'Invalid Google ID token' });
+      }
+    } else {
+      // Access-token path (Flutter web returns only access_token from the implicit flow).
+      // Verify by fetching userinfo from Google with the bearer token.
+      let resp;
+      try {
+        resp = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        });
+      } catch (_) {
+        return res.status(401).json({ error: 'Could not verify Google access token' });
+      }
+      if (!resp.ok) {
+        return res.status(401).json({ error: 'Invalid Google access token' });
+      }
+      payload = await resp.json();
+    }
+
+    if (!payload || !payload.email) {
+      return res.status(401).json({ error: 'Google account email missing' });
+    }
+    // The userinfo endpoint returns `email_verified` as boolean or "true" string; treat truthy as verified.
+    const emailVerified =
+      payload.email_verified === true || payload.email_verified === 'true';
+    if (!emailVerified) {
+      return res.status(401).json({ error: 'Google account email not verified' });
+    }
+
+    const email = String(payload.email).toLowerCase().trim();
+    const googleId = payload.sub;
+    const name = payload.name || email.split('@')[0];
+    const avatarUrl = payload.picture || null;
+
+    let user = await User.findOne({ $or: [{ googleId }, { email }] });
+    if (!user) {
+      user = await User.create({ name, email, googleId, avatarUrl });
+    } else if (!user.googleId) {
+      user.googleId = googleId;
+      if (!user.avatarUrl && avatarUrl) user.avatarUrl = avatarUrl;
+      await user.save();
+    }
+
+    const token = signToken(user._id);
+    res.json({ token, user });
   } catch (err) {
     next(err);
   }

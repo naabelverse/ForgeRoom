@@ -13,6 +13,11 @@ class AuthNotifier extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> loginWithGoogle({String? idToken, String? accessToken}) async {
+    await service.loginWithGoogle(idToken: idToken, accessToken: accessToken);
+    notifyListeners();
+  }
+
   Future<void> register({
     required String name,
     required String email,

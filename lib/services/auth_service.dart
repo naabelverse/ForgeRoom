@@ -51,6 +51,23 @@ class AuthService {
     return _handleAuth(res);
   }
 
+  Future<AppUser> loginWithGoogle({String? idToken, String? accessToken}) async {
+    final body = <String, String>{};
+    if (idToken != null && idToken.isNotEmpty) body['idToken'] = idToken;
+    if (accessToken != null && accessToken.isNotEmpty) {
+      body['accessToken'] = accessToken;
+    }
+    if (body.isEmpty) {
+      throw AuthException('Missing Google credentials.');
+    }
+    final res = await http.post(
+      Uri.parse('${AppConstants.apiBaseUrl}/api/auth/google'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode(body),
+    );
+    return _handleAuth(res);
+  }
+
   Future<AppUser> _handleAuth(http.Response res) async {
     final body = _decodeBody(res);
     if (res.statusCode >= 200 && res.statusCode < 300) {

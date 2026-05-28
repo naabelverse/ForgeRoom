@@ -12,7 +12,9 @@ const userSchema = new mongoose.Schema(
       trim: true,
       match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Invalid email'],
     },
-    passwordHash: { type: String, required: true },
+    passwordHash: { type: String, default: null },
+    googleId: { type: String, default: null, index: true, sparse: true },
+    avatarUrl: { type: String, default: null },
   },
   { timestamps: true }
 );
@@ -22,6 +24,7 @@ userSchema.statics.hashPassword = function (plain) {
 };
 
 userSchema.methods.verifyPassword = function (plain) {
+  if (!this.passwordHash) return Promise.resolve(false);
   return bcrypt.compare(plain, this.passwordHash);
 };
 

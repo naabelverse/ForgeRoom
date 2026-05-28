@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_notifier.dart';
 import '../services/auth_service.dart';
@@ -7,8 +8,11 @@ import '../utils/forge_animations.dart';
 import '../utils/theme.dart';
 import 'forgot_password_screen.dart';
 import 'home_screen.dart';
-import 'landing_screen.dart';
 import 'register_screen.dart';
+
+final GoogleSignIn _googleSignIn = GoogleSignIn(
+  scopes: const ['email', 'profile', 'openid'],
+);
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -55,14 +59,45 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void _comingSoon(String label) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$label sign-in coming soon'),
-        backgroundColor: ForgeColors.forgeBlack,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+  Future<void> _signInWithGoogle() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final account = await _googleSignIn.signIn();
+      if (account == null) {
+        if (mounted) setState(() => _busy = false);
+        return;
+      }
+      final auth = await account.authentication;
+      final idToken = auth.idToken;
+      final accessToken = auth.accessToken;
+      // ignore: avoid_print
+      print(
+          '[google_sign_in] got tokens — idToken? ${idToken != null && idToken.isNotEmpty}  accessToken? ${accessToken != null && accessToken.isNotEmpty}');
+      if ((idToken == null || idToken.isEmpty) &&
+          (accessToken == null || accessToken.isEmpty)) {
+        throw AuthException('Google did not return a credential.');
+      }
+      await context
+          .read<AuthNotifier>()
+          .loginWithGoogle(idToken: idToken, accessToken: accessToken);
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        ForgeAnimations.fadeThrough(const HomeScreen()),
+      );
+    } on AuthException catch (e) {
+      setState(() => _error = e.message);
+    } catch (e, s) {
+      // Surface the raw error during integration so we can diagnose web flow.
+      // ignore: avoid_print
+      print('[google_sign_in] error: $e\n$s');
+      setState(() => _error = 'Google sign-in failed: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
@@ -213,7 +248,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             ),
                             onSubmit: _submit,
-                            onGoogle: () => _comingSoon('Google'),
+                            onGoogle: _busy ? () {} : _signInWithGoogle,
                             onRegister: () => Navigator.push(
                               context,
                               ForgeAnimations.fadeThrough(
@@ -230,156 +265,6 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _CircleIconButton extends StatelessWidget {
-  const _CircleIconButton({required this.icon, required this.onTap});
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 42,
-        height: 42,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: Colors.white.withValues(alpha: 0.14),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.25),
-          ),
-        ),
-        child: Icon(icon, color: Colors.white, size: 20),
-      ),
-    );
-  }
-}
-
-class _CompassBadge extends StatelessWidget {
-  const _CompassBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 64,
-      height: 64,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFFE0A45F),
-            ForgeColors.forgeAmber,
-            ForgeColors.forgeRust,
-          ],
-        ),
-        border: Border.all(color: Colors.white, width: 3),
-        boxShadow: [
-          BoxShadow(
-            color: ForgeColors.forgeAmber.withValues(alpha: 0.45),
-            blurRadius: 22,
-            spreadRadius: 1,
-            offset: const Offset(0, 8),
-          ),
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.25),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: const Icon(
-        Icons.architecture,
-        color: Colors.white,
-        size: 28,
-      ),
-    );
-  }
-}
-
-class _FooterRule extends StatelessWidget {
-  const _FooterRule();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Container(
-          width: 60,
-          height: 1,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                Colors.transparent,
-                ForgeColors.forgeRust.withValues(alpha: 0.45),
-              ],
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: Icon(
-            Icons.diamond_outlined,
-            size: 9,
-            color: ForgeColors.forgeRust.withValues(alpha: 0.55),
-          ),
-        ),
-        Container(
-          width: 60,
-          height: 1,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                ForgeColors.forgeRust.withValues(alpha: 0.45),
-                Colors.transparent,
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _GlowFrame extends StatelessWidget {
-  const _GlowFrame({required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned(
-          left: -40,
-          right: -40,
-          top: -30,
-          bottom: -30,
-          child: IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(0, -0.4),
-                  radius: 0.9,
-                  colors: [
-                    ForgeColors.forgeAmber.withValues(alpha: 0.22),
-                    ForgeColors.forgeRust.withValues(alpha: 0.06),
-                    Colors.transparent,
-                  ],
-                  stops: const [0.0, 0.45, 1.0],
-                ),
-              ),
-            ),
-          ),
-        ),
-        child,
-      ],
     );
   }
 }
@@ -774,24 +659,33 @@ class _AmberLoginButtonState extends State<_AmberLoginButton>
                       ),
                     ),
                     Center(
-                      child: widget.busy
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.4,
-                                color: Colors.white,
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 220),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeInCubic,
+                        transitionBuilder: (child, anim) => FadeTransition(
+                          opacity: anim,
+                          child: ScaleTransition(
+                            scale: Tween<double>(begin: 0.92, end: 1.0)
+                                .animate(anim),
+                            child: child,
+                          ),
+                        ),
+                        child: widget.busy
+                            ? const _AmberButtonLoader(
+                                key: ValueKey('loader'),
+                              )
+                            : Text(
+                                widget.label,
+                                key: const ValueKey('label'),
+                                style: GoogleFonts.inter(
+                                  color: ForgeColors.forgeCream,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.5,
+                                ),
                               ),
-                            )
-                          : Text(
-                              widget.label,
-                              style: GoogleFonts.inter(
-                                color: ForgeColors.forgeCream,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
+                      ),
                     ),
                   ],
                 ),
@@ -921,6 +815,65 @@ class _GoogleButton extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _AmberButtonLoader extends StatefulWidget {
+  const _AmberButtonLoader({super.key});
+  @override
+  State<_AmberButtonLoader> createState() => _AmberButtonLoaderState();
+}
+
+class _AmberButtonLoaderState extends State<_AmberButtonLoader>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1050),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (_, __) {
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: List.generate(3, (i) {
+            final phase = ((_ctrl.value + i * 0.18) % 1.0);
+            final t = (1 - (phase * 2 - 1).abs()).clamp(0.0, 1.0);
+            final eased = Curves.easeInOut.transform(t);
+            final scale = 0.6 + 0.55 * eased;
+            final opacity = 0.45 + 0.55 * eased;
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Transform.scale(
+                scale: scale,
+                child: Container(
+                  width: 9,
+                  height: 9,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: ForgeColors.forgeCream.withValues(alpha: opacity),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.white.withValues(alpha: opacity * 0.5),
+                        blurRadius: 6,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }),
+        );
+      },
     );
   }
 }
