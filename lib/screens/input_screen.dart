@@ -65,7 +65,7 @@ class _InputScreenState extends State<InputScreen> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          ForgeAnimations.fadeInUp(SectionHeader(
+          ForgeAnimations.fadeInUp(const SectionHeader(
             title: 'Tell us about your room',
             subtitle: 'Photo, description, dimensions, style.',
           )),

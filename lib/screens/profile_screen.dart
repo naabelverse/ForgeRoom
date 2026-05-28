@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import '../providers/auth_notifier.dart';
 import '../utils/forge_animations.dart';
 import '../utils/theme.dart';
-import '../widgets/forge_button.dart';
 import '../widgets/forge_card.dart';
 import '../widgets/section_header.dart';
 import 'login_screen.dart';
