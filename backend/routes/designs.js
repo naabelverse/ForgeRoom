@@ -14,6 +14,17 @@ router.get('/', async (req, res, next) => {
   }
 });
 
+router.get('/favourites', async (req, res, next) => {
+  try {
+    const designs = await Design.find({ userId: req.userId, isFavourite: true })
+      .sort({ createdAt: -1 })
+      .lean();
+    res.json({ designs });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.get('/:id', async (req, res, next) => {
   try {
     const design = await Design.findOne({ _id: req.params.id, userId: req.userId }).lean();
@@ -39,6 +50,18 @@ router.delete('/:id', async (req, res, next) => {
     const result = await Design.deleteOne({ _id: req.params.id, userId: req.userId });
     if (result.deletedCount === 0) return res.status(404).json({ error: 'Design not found' });
     res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch('/:id/favourite', async (req, res, next) => {
+  try {
+    const design = await Design.findOne({ _id: req.params.id, userId: req.userId });
+    if (!design) return res.status(404).json({ error: 'Design not found' });
+    design.isFavourite = !design.isFavourite;
+    await design.save();
+    res.json({ design: design.toObject() });
   } catch (err) {
     next(err);
   }

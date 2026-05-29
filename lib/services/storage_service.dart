@@ -1,4 +1,5 @@
 ﻿import 'dart:convert';
+import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import '../models/design_report.dart';
 import '../utils/constants.dart';
@@ -22,6 +23,22 @@ class StorageService {
         .toList();
   }
 
+  /// Uploads raw image bytes to the backend image store and returns the public
+  /// URL the file is served from. Returns null on failure (caller stays graceful).
+  Future<String?> uploadImage(Uint8List bytes,
+      {String contentType = 'image/png'}) async {
+    final headers = _auth.authHeaders(json: false);
+    headers['Content-Type'] = contentType;
+    final res = await http.post(
+      Uri.parse('${AppConstants.apiBaseUrl}/api/images'),
+      headers: headers,
+      body: bytes,
+    );
+    if (res.statusCode != 201) throw _err(res);
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    return body['url']?.toString();
+  }
+
   Future<DesignReport> saveDesign(DesignReport report) async {
     final res = await http.post(
       Uri.parse('${AppConstants.apiBaseUrl}/api/designs'),
@@ -29,6 +46,31 @@ class StorageService {
       body: jsonEncode(report.toJson()),
     );
     if (res.statusCode != 201) throw _err(res);
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    return DesignReport.fromJson(body['design'] as Map<String, dynamic>);
+  }
+
+  Future<List<DesignReport>> getFavourites() async {
+    final res = await http.get(
+      Uri.parse('${AppConstants.apiBaseUrl}/api/designs/favourites'),
+      headers: _auth.authHeaders(json: false),
+    );
+    if (res.statusCode != 200) throw _err(res);
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    final designs = (body['designs'] as List?) ?? [];
+    return designs
+        .whereType<Map<String, dynamic>>()
+        .map(DesignReport.fromJson)
+        .toList();
+  }
+
+  /// Flips the favourite flag server-side and returns the updated design.
+  Future<DesignReport> toggleFavourite(String reportId) async {
+    final res = await http.patch(
+      Uri.parse('${AppConstants.apiBaseUrl}/api/designs/$reportId/favourite'),
+      headers: _auth.authHeaders(json: false),
+    );
+    if (res.statusCode != 200) throw _err(res);
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     return DesignReport.fromJson(body['design'] as Map<String, dynamic>);
   }

@@ -17,6 +17,8 @@ class LoadingScreen extends StatelessWidget {
         return 'Generating your design plan…';
       case DesignFlowStage.fetchingProducts:
         return 'Finding matching furniture…';
+      case DesignFlowStage.renderingImage:
+        return 'Rendering your room…';
       case DesignFlowStage.done:
         return 'Done.';
       case DesignFlowStage.error:

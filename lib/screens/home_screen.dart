@@ -8,7 +8,7 @@ import '../providers/design_flow_provider.dart';
 import '../utils/forge_animations.dart';
 import '../utils/theme.dart';
 import '../widgets/forge_bottom_nav.dart';
-import '../widgets/particle_field.dart';
+import 'explore_screen.dart';
 import 'history_screen.dart';
 import 'input_screen.dart';
 import 'profile_screen.dart';
@@ -23,27 +23,143 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _tab = 0;
 
+  // One scroll controller per scrollable tab, keyed by tab index. Index 2 (the
+  // design "+" tab) has no scrollable feed, so it is intentionally absent. Held
+  // here in the shell so re-tapping the active tab can scroll its feed to top.
+  final Map<int, ScrollController> _scrollControllers = {
+    0: ScrollController(),
+    1: ScrollController(),
+    3: ScrollController(),
+    4: ScrollController(),
+  };
+
+  @override
+  void dispose() {
+    for (final c in _scrollControllers.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _setTab(int i) => setState(() => _tab = i);
+
+  /// Bottom-nav tap handler. Re-tapping the already-active tab scrolls its feed
+  /// back to the top; tapping any other tab switches to it as normal.
+  void _onNavTap(int i) {
+    if (i != _tab) {
+      _setTab(i);
+      return;
+    }
+    // Re-tapping the already-active tab. The design "+" tab (index 2) shows an
+    // X while active — treat that as "close design" and return Home. Every
+    // other tab scrolls its feed back to the top.
+    if (i == 2) {
+      _closeDesign();
+      return;
+    }
+    final controller = _scrollControllers[i];
+    if (controller != null && controller.hasClients) {
+      controller.animateTo(
+        0,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    }
+  }
+
+  /// Closes the Design page and returns to Home (tab 0), discarding any in-flight
+  /// design input. Prompts first when there is unsaved work to lose; switching
+  /// to tab 0 also makes Home the active item in the bottom nav.
+  Future<void> _closeDesign() async {
+    final flow = context.read<DesignFlowProvider>();
+    if (flow.hasUnsavedInput) {
+      final leave = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: Text(
+            'Leave this design?',
+            style: GoogleFonts.playfairDisplay(
+              color: ForgeColors.forgeBlack,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          content: Text(
+            'Your progress will be lost if you leave now.',
+            style: GoogleFonts.fraunces(
+              color: ForgeColors.forgeSlate,
+              fontStyle: FontStyle.italic,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(
+                'Keep editing',
+                style: GoogleFonts.inter(color: ForgeColors.forgeBlack),
+              ),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(
+                'Leave',
+                style: GoogleFonts.inter(
+                  color: ForgeColors.forgeError,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+      if (leave != true) return;
+    }
+    if (!mounted) return;
+    flow.reset();
+    _setTab(0);
+  }
+
   @override
   Widget build(BuildContext context) {
     final pages = [
-      _HomeFeed(onSwitchTab: (i) => setState(() => _tab = i)),
+      _HomeFeed(
+        onSwitchTab: _setTab,
+        scrollController: _scrollControllers[0],
+      ),
+      ExploreScreen(
+        scrollController: _scrollControllers[1],
+        onStartDesign: ({String? style, String? roomType}) {
+          final flow = context.read<DesignFlowProvider>();
+          if (style != null) flow.setStyle(style);
+          if (roomType != null) flow.setRoomType(roomType);
+          _setTab(2);
+        },
+      ),
       const InputScreen(),
-      const HistoryScreen(),
-      const ProfileScreen(),
+      HistoryScreen(
+        onStartDesign: () => _setTab(2),
+        scrollController: _scrollControllers[3],
+      ),
+      ProfileScreen(scrollController: _scrollControllers[4]),
     ];
     return Scaffold(
+      backgroundColor: ForgeColors.forgeSurface,
       body: SafeArea(child: pages[_tab]),
       bottomNavigationBar: ForgeBottomNav(
         currentIndex: _tab,
-        onTap: (i) => setState(() => _tab = i),
+        onTap: _onNavTap,
       ),
     );
   }
 }
 
 class _HomeFeed extends StatefulWidget {
-  const _HomeFeed({required this.onSwitchTab});
+  const _HomeFeed({required this.onSwitchTab, this.scrollController});
   final void Function(int) onSwitchTab;
+  final ScrollController? scrollController;
 
   @override
   State<_HomeFeed> createState() => _HomeFeedState();
@@ -71,371 +187,951 @@ class _HomeFeedState extends State<_HomeFeed> {
     return full.trim().split(' ').first;
   }
 
+  String _initials(String? full) {
+    if (full == null || full.trim().isEmpty) return 'U';
+    final parts = full.trim().split(RegExp(r'\s+'));
+    if (parts.length == 1) return parts.first.characters.first.toUpperCase();
+    return (parts.first.characters.first + parts.last.characters.first)
+        .toUpperCase();
+  }
+
+  void _goToDesign() => widget.onSwitchTab(2);
+  void _goToExplore() => widget.onSwitchTab(1);
+
   @override
   Widget build(BuildContext context) {
-    final name = _firstName(context.watch<AuthNotifier>().userName);
+    final auth = context.watch<AuthNotifier>();
+    final name = _firstName(auth.userName);
+    final initials = _initials(auth.userName);
     final history = context.watch<DesignFlowProvider>().history;
 
-    return Stack(
+    return ListView(
+      controller: widget.scrollController,
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
       children: [
-        const Positioned.fill(
-          child: IgnorePointer(
-            child: ParticleField(
-              count: 22,
-              color: ForgeColors.forgeAmber,
-              maxRadius: 1.6,
-              speed: 0.4,
+        _GreetingRow(
+          greeting: _greeting(),
+          name: name,
+          initials: initials,
+          onProfile: () => widget.onSwitchTab(4),
+        ),
+        const SizedBox(height: 18),
+        _HeroCard(onTap: _goToDesign),
+        const SizedBox(height: 28),
+        _HowItWorks(onTap: _goToDesign),
+        const SizedBox(height: 28),
+        _StyleMoods(onExploreAll: _goToExplore),
+        const SizedBox(height: 26),
+        _RecentDesigns(
+          history: history,
+          onSeeAll: () => widget.onSwitchTab(3),
+        ),
+      ],
+    );
+  }
+}
+
+class _GreetingRow extends StatelessWidget {
+  const _GreetingRow({
+    required this.greeting,
+    required this.name,
+    required this.initials,
+    required this.onProfile,
+  });
+  final String greeting;
+  final String name;
+  final String initials;
+  final VoidCallback onProfile;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        _AvatarChip(initials: initials, onTap: onProfile),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                greeting,
+                style: GoogleFonts.inter(
+                  color: ForgeColors.forgeSlate,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: 0.2,
+                  height: 1.1,
+                ),
+              ),
+              Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.fraunces(
+                  color: ForgeColors.forgeBlack,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w600,
+                  height: 1.15,
+                  letterSpacing: -0.3,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        _BellButton(onTap: () => _showNotificationsSheet(context)),
+      ],
+    );
+  }
+}
+
+void _showNotificationsSheet(BuildContext context) {
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: Colors.white,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (ctx) {
+      return SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: ForgeColors.forgeBorder,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: ForgeColors.forgeAmber.withValues(alpha: 0.14),
+                    ),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      Icons.notifications_none_rounded,
+                      color: ForgeColors.forgeRust,
+                      size: 18,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Notifications',
+                      style: GoogleFonts.fraunces(
+                        color: ForgeColors.forgeBlack,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    style: TextButton.styleFrom(
+                      foregroundColor: ForgeColors.forgeSlate,
+                      textStyle: GoogleFonts.inter(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    child: const Text('Close'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 28,
+                  horizontal: 18,
+                ),
+                decoration: BoxDecoration(
+                  color: ForgeColors.forgeSurface,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: ForgeColors.forgeBorder),
+                ),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.white,
+                      ),
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        Icons.check_rounded,
+                        color: ForgeColors.forgeRust,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      "You're all caught up",
+                      style: GoogleFonts.fraunces(
+                        color: ForgeColors.forgeBlack,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      "We'll ping you when a design finishes or new inspiration drops.",
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.inter(
+                        color: ForgeColors.forgeSlate,
+                        fontSize: 12.5,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class _AvatarChip extends StatelessWidget {
+  const _AvatarChip({required this.initials, required this.onTap});
+  final String initials;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Open profile',
+      button: true,
+      child: Material(
+        color: Colors.transparent,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: ForgeColors.forgeAmber.withValues(alpha: 0.16),
+              border: Border.all(color: ForgeColors.forgeBorder),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              initials,
+              style: GoogleFonts.fraunces(
+                color: ForgeColors.forgeRust,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.2,
+              ),
             ),
           ),
         ),
-        ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          children: [
-            ForgeAnimations.fadeInUp(
-              _GreetingBlock(greeting: _greeting(), name: name),
+      ),
+    );
+  }
+}
+
+class _BellButton extends StatelessWidget {
+  const _BellButton({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Open notifications',
+      button: true,
+      child: Material(
+        color: Colors.transparent,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white,
+              border: Border.all(color: ForgeColors.forgeBorder),
             ),
-            const SizedBox(height: 18),
-            ForgeAnimations.fadeInUp(
-              delay: const Duration(milliseconds: 80),
-              _HeroCta(
-                onTap: () => Navigator.push(
-                  context,
-                  ForgeAnimations.fadeThrough(const InputScreen()),
+            alignment: Alignment.center,
+            child: const Icon(
+              Icons.notifications_none_rounded,
+              color: ForgeColors.forgeBlack,
+              size: 22,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroCard extends StatelessWidget {
+  const _HeroCard({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(24),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(24),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: Container(
+            height: 240,
+            decoration: BoxDecoration(
+              boxShadow: [
+                BoxShadow(
+                  color: ForgeColors.forgeBlack.withValues(alpha: 0.10),
+                  blurRadius: 22,
+                  offset: const Offset(0, 12),
+                ),
+              ],
+            ),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.asset(
+                  'assets/images/hero_collage_1.jpg',
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFFEFE7D6), Color(0xFFD8C9B4)],
+                      ),
+                    ),
+                  ),
+                ),
+                Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withValues(alpha: 0.05),
+                        Colors.black.withValues(alpha: 0.55),
+                      ],
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: ForgeColors.forgeRust,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.auto_awesome,
+                              size: 13,
+                              color: Colors.white,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              'AI Designer',
+                              style: GoogleFonts.inter(
+                                color: Colors.white,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.3,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        'Design your\nperfect room.',
+                        style: GoogleFonts.playfairDisplay(
+                          color: Colors.white,
+                          fontSize: 30,
+                          fontWeight: FontWeight.w600,
+                          height: 1.05,
+                          letterSpacing: -0.5,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 11,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'Start new design',
+                              style: GoogleFonts.inter(
+                                color: ForgeColors.forgeBlack,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const Icon(
+                              Icons.arrow_forward_rounded,
+                              color: ForgeColors.forgeBlack,
+                              size: 16,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HowItWorks extends StatelessWidget {
+  const _HowItWorks({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'How it works',
+          style: GoogleFonts.fraunces(
+            color: ForgeColors.forgeBlack,
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.3,
+          ),
+        ),
+        const SizedBox(height: 12),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _StepCard(
+                  step: '1',
+                  icon: Icons.photo_camera_outlined,
+                  label: 'Snap your\nroom',
+                  onTap: onTap,
                 ),
               ),
-            ),
-            const SizedBox(height: 18),
-            ForgeAnimations.fadeInUp(
-              delay: const Duration(milliseconds: 140),
-              _QuickStats(history: history),
-            ),
-            const SizedBox(height: 28),
-            ForgeAnimations.fadeInUp(
-              delay: const Duration(milliseconds: 200),
-              _RecentDesignsSection(
-                history: history,
-                onSwitchTab: widget.onSwitchTab,
+              const _ChevronDivider(),
+              Expanded(
+                child: _StepCard(
+                  step: '2',
+                  icon: Icons.tune_rounded,
+                  label: 'Set your\nstyle',
+                  onTap: onTap,
+                ),
               ),
-            ),
-            const SizedBox(height: 28),
-            ForgeAnimations.fadeInUp(
-              delay: const Duration(milliseconds: 260),
-              const _StyleInspirationSection(),
-            ),
-            const SizedBox(height: 28),
-            ForgeAnimations.fadeInUp(
-              delay: const Duration(milliseconds: 320),
-              const _HowItWorks(),
-            ),
+              const _ChevronDivider(),
+              Expanded(
+                child: _StepCard(
+                  step: '3',
+                  icon: Icons.auto_awesome,
+                  label: 'Get your\ndesign',
+                  onTap: onTap,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _StepCard extends StatelessWidget {
+  const _StepCard({
+    required this.step,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+  final String step;
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: ForgeColors.forgeBorder),
+          ),
+          child: Stack(
+            children: [
+              Positioned(
+                top: 0,
+                right: 0,
+                child: Container(
+                  width: 20,
+                  height: 20,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: ForgeColors.forgeSurface,
+                    border: Border.all(color: ForgeColors.forgeBorder),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    step,
+                    style: GoogleFonts.inter(
+                      color: ForgeColors.forgeSlate,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: ForgeColors.forgeAmber.withValues(alpha: 0.14),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(icon, color: ForgeColors.forgeRust, size: 18),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    label,
+                    style: GoogleFonts.inter(
+                      color: ForgeColors.forgeBlack,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      height: 1.25,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ChevronDivider extends StatelessWidget {
+  const _ChevronDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return const SizedBox(
+      width: 16,
+      child: Center(
+        child: Icon(
+          Icons.chevron_right_rounded,
+          color: ForgeColors.forgeSlate,
+          size: 18,
+        ),
+      ),
+    );
+  }
+}
+
+class _Mood {
+  const _Mood({
+    required this.title,
+    required this.subtitle,
+    required this.image,
+  });
+  final String title;
+  final String subtitle;
+  final String image;
+}
+
+class _StyleMoods extends StatefulWidget {
+  const _StyleMoods({required this.onExploreAll});
+  final VoidCallback onExploreAll;
+
+  @override
+  State<_StyleMoods> createState() => _StyleMoodsState();
+}
+
+class _StyleMoodsState extends State<_StyleMoods> {
+  int _selected = 0;
+
+  static const _moods = <_Mood>[
+    _Mood(
+      title: 'Japandi',
+      subtitle: 'Calm & minimal',
+      image: 'assets/images/landing_bg.jpg',
+    ),
+    _Mood(
+      title: 'Boho',
+      subtitle: 'Warm & textured',
+      image: 'assets/images/hero_collage_1.jpg',
+    ),
+    _Mood(
+      title: 'Scandi',
+      subtitle: 'Bright & airy',
+      image: 'assets/images/hero_collage_2.jpg',
+    ),
+    _Mood(
+      title: 'Modern',
+      subtitle: 'Bold & clean',
+      image: 'assets/images/hero_collage_3.jpg',
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SectionHeader(
+          title: 'Style moods',
+          actionLabel: 'Explore all',
+          onAction: widget.onExploreAll,
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(child: _buildCard(0)),
+            const SizedBox(width: 12),
+            Expanded(child: _buildCard(1)),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(child: _buildCard(2)),
+            const SizedBox(width: 12),
+            Expanded(child: _buildCard(3)),
           ],
         ),
       ],
     );
   }
-}
 
-class _GreetingBlock extends StatelessWidget {
-  const _GreetingBlock({required this.greeting, required this.name});
-  final String greeting;
-  final String name;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          '$greeting,',
-          style: GoogleFonts.inter(
-            color: ForgeColors.forgeSlate,
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            letterSpacing: 0.4,
-          ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          name,
-          style: GoogleFonts.playfairDisplay(
-            color: ForgeColors.forgeBlack,
-            fontSize: 32,
-            fontWeight: FontWeight.w700,
-            height: 1.1,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'Ready to design your space?',
-          style: GoogleFonts.inter(
-            color: ForgeColors.forgeSlate,
-            fontSize: 14,
-          ),
-        ),
-      ],
+  Widget _buildCard(int index) {
+    return _MoodCard(
+      mood: _moods[index],
+      selected: _selected == index,
+      onTap: () => setState(() => _selected = index),
     );
   }
 }
 
-class _HeroCta extends StatefulWidget {
-  const _HeroCta({required this.onTap});
+class _MoodCard extends StatelessWidget {
+  const _MoodCard({
+    required this.mood,
+    required this.selected,
+    required this.onTap,
+  });
+  final _Mood mood;
+  final bool selected;
   final VoidCallback onTap;
 
   @override
-  State<_HeroCta> createState() => _HeroCtaState();
-}
-
-class _HeroCtaState extends State<_HeroCta>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2400),
-  )..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: widget.onTap,
-      child: AnimatedBuilder(
-        animation: _c,
-        builder: (_, __) {
-          final t = Curves.easeInOut.transform(_c.value);
-          return Container(
-            padding: const EdgeInsets.all(2),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Color.lerp(
-                    const Color(0xFFF59A5C),
-                    const Color(0xFFE87A3A),
-                    t,
-                  )!,
-                  Color.lerp(
-                    const Color(0xFFE87A3A),
-                    ForgeColors.forgeBlack,
-                    t,
-                  )!,
-                ],
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFFE87A3A).withValues(
-                    alpha: 0.18 + t * 0.18,
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: SizedBox(
+            height: 138,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Image.asset(
+                  mood.image,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => Container(
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xFFEFE7D6), Color(0xFFD8C9B4)],
+                      ),
+                    ),
                   ),
-                  blurRadius: 26 + t * 14,
-                  offset: const Offset(0, 12),
+                ),
+                Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.transparent,
+                        Colors.black.withValues(alpha: 0.65),
+                      ],
+                      stops: const [0.45, 1.0],
+                    ),
+                  ),
+                ),
+                if (selected)
+                  const Positioned(
+                    top: 8,
+                    right: 8,
+                    child: _MoodCheckBadge(),
+                  ),
+                Positioned(
+                  left: 12,
+                  right: 12,
+                  bottom: 10,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        mood.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.fraunces(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        mood.subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.inter(
+                          color: Colors.white.withValues(alpha: 0.8),
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: 0.1,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 18,
-                vertical: 20,
-              ),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Color(0xFF1A1714),
-                    Color(0xFF0E0B09),
-                  ],
-                ),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      gradient: const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [Color(0xFFF59A5C), Color(0xFFE87A3A)],
-                      ),
-                    ),
-                    child: const Icon(
-                      Icons.auto_awesome,
-                      color: Colors.white,
-                      size: 26,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Start a new design',
-                          style: GoogleFonts.inter(
-                            color: ForgeColors.forgeCream,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Snap a photo, describe your space, get a plan.',
-                          style: GoogleFonts.inter(
-                            color: Colors.white.withValues(alpha: 0.65),
-                            fontSize: 12.5,
-                            height: 1.35,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Icon(
-                    Icons.arrow_forward_rounded,
-                    color: ForgeColors.forgeAmber,
-                    size: 22,
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
+          ),
+        ),
       ),
     );
   }
 }
 
-class _QuickStats extends StatelessWidget {
-  const _QuickStats({required this.history});
-  final List<DesignReport> history;
-
-  @override
-  Widget build(BuildContext context) {
-    final total = history.length;
-    final uniqueRooms =
-        history.map((d) => d.roomType).where((r) => r.isNotEmpty).toSet().length;
-    final uniqueStyles =
-        history.map((d) => d.style).where((s) => s.isNotEmpty).toSet().length;
-
-    return Row(
-      children: [
-        Expanded(
-          child: _StatTile(
-            icon: Icons.dashboard_customize_outlined,
-            value: '$total',
-            label: total == 1 ? 'Design' : 'Designs',
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _StatTile(
-            icon: Icons.weekend_outlined,
-            value: '$uniqueRooms',
-            label: uniqueRooms == 1 ? 'Room type' : 'Room types',
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _StatTile(
-            icon: Icons.palette_outlined,
-            value: '$uniqueStyles',
-            label: uniqueStyles == 1 ? 'Style' : 'Styles',
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _StatTile extends StatelessWidget {
-  const _StatTile({
-    required this.icon,
-    required this.value,
-    required this.label,
-  });
-  final IconData icon;
-  final String value;
-  final String label;
+class _MoodCheckBadge extends StatelessWidget {
+  const _MoodCheckBadge();
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+      width: 24,
+      height: 24,
       decoration: BoxDecoration(
+        shape: BoxShape.circle,
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: ForgeColors.forgeBorder),
-      ),
-      child: Column(
-        children: [
-          Icon(icon, color: ForgeColors.forgeAmber, size: 20),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            style: GoogleFonts.playfairDisplay(
-              color: ForgeColors.forgeBlack,
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: GoogleFonts.inter(
-              color: ForgeColors.forgeSlate,
-              fontSize: 11,
-            ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.15),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
           ),
         ],
+      ),
+      alignment: Alignment.center,
+      child: const Icon(
+        Icons.check_rounded,
+        color: ForgeColors.forgeRust,
+        size: 14,
       ),
     );
   }
 }
 
-class _RecentDesignsSection extends StatelessWidget {
-  const _RecentDesignsSection({
-    required this.history,
-    required this.onSwitchTab,
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({
+    required this.title,
+    this.actionLabel,
+    this.onAction,
   });
-  final List<DesignReport> history;
-  final void Function(int) onSwitchTab;
+  final String title;
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
-    if (history.isEmpty) {
-      return const _SectionHeader(
-        title: 'Recent designs',
-        subtitle: 'Your saved spaces will appear here.',
-        action: null,
-      );
-    }
-    final recent = history.take(6).toList();
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            style: GoogleFonts.fraunces(
+              color: ForgeColors.forgeBlack,
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -0.3,
+            ),
+          ),
+        ),
+        if (actionLabel != null)
+          InkWell(
+            onTap: onAction,
+            borderRadius: BorderRadius.circular(999),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+              child: Text(
+                actionLabel!,
+                style: GoogleFonts.inter(
+                  color: ForgeColors.forgeRust,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _RecentDesigns extends StatelessWidget {
+  const _RecentDesigns({required this.history, required this.onSeeAll});
+  final List<DesignReport> history;
+  final VoidCallback onSeeAll;
+
+  @override
+  Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _SectionHeader(
           title: 'Recent designs',
-          subtitle: null,
-          action: 'View all',
-          onAction: () => onSwitchTab(2),
+          actionLabel: history.isEmpty ? null : 'See all',
+          onAction: history.isEmpty ? null : onSeeAll,
         ),
         const SizedBox(height: 12),
-        SizedBox(
-          height: 178,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: recent.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 12),
-            itemBuilder: (_, i) => _RecentCard(report: recent[i]),
+        if (history.isEmpty)
+          const _RecentEmpty()
+        else
+          SizedBox(
+            height: 196,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: history.take(6).length,
+              separatorBuilder: (_, __) => const SizedBox(width: 12),
+              itemBuilder: (_, i) => _RecentCard(report: history[i]),
+            ),
           ),
-        ),
       ],
+    );
+  }
+}
+
+class _RecentEmpty extends StatelessWidget {
+  const _RecentEmpty();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: ForgeColors.forgeBorder),
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: ForgeColors.forgeAmber.withValues(alpha: 0.14),
+            ),
+            alignment: Alignment.center,
+            child: const Icon(
+              Icons.dashboard_outlined,
+              color: ForgeColors.forgeRust,
+              size: 22,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'Nothing saved yet',
+            style: GoogleFonts.playfairDisplay(
+              color: ForgeColors.forgeBlack,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Your saved spaces will appear here.',
+            style: GoogleFonts.fraunces(
+              color: ForgeColors.forgeSlate,
+              fontSize: 12.5,
+              fontStyle: FontStyle.italic,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -451,340 +1147,122 @@ class _RecentCard extends StatelessWidget {
         .map((c) => c.color)
         .toList(growable: false);
 
-    return GestureDetector(
-      onTap: () {
-        context.read<DesignFlowProvider>().viewReport(report);
-        Navigator.push(
-          context,
-          ForgeAnimations.fadeThrough(const ReportScreen()),
-        );
-      },
-      child: Container(
-        width: 200,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: ForgeColors.forgeBorder),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              height: 86,
-              decoration: BoxDecoration(
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(16),
-                ),
-                gradient: paletteColors.length >= 2
-                    ? LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: paletteColors,
-                      )
-                    : const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [Color(0xFF2A2620), Color(0xFF0E0B09)],
-                      ),
-              ),
-              child: Align(
-                alignment: Alignment.topRight,
-                child: Padding(
-                  padding: const EdgeInsets.all(8),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.55),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      report.roomType.isEmpty ? 'Room' : report.roomType,
-                      style: GoogleFonts.inter(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    report.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.inter(
-                      color: ForgeColors.forgeBlack,
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                      height: 1.25,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    report.style,
-                    style: GoogleFonts.inter(
-                      color: ForgeColors.forgeSlate,
-                      fontSize: 11.5,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StyleInspirationSection extends StatelessWidget {
-  const _StyleInspirationSection();
-
-  static const _styles = [
-    ('Minimalist', Color(0xFFE8E2D6), Color(0xFF7C7468)),
-    ('Japandi', Color(0xFFD8C9B4), Color(0xFF5C4F3F)),
-    ('Industrial', Color(0xFF4A4640), Color(0xFFC8B89E)),
-    ('Scandinavian', Color(0xFFF3EEE6), Color(0xFF6B6258)),
-    ('Bohemian', Color(0xFFB87A4C), Color(0xFFEFD8B8)),
-    ('Modern', Color(0xFF1F1C18), Color(0xFFE4C99A)),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const _SectionHeader(
-          title: 'Style inspiration',
-          subtitle: 'Tap to start a design in that style.',
-          action: null,
-        ),
-        const SizedBox(height: 12),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: _styles.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            childAspectRatio: 0.92,
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () {
+          context.read<DesignFlowProvider>().viewReport(report);
+          Navigator.push(
+            context,
+            ForgeAnimations.fadeThrough(const ReportScreen()),
+          );
+        },
+        child: Container(
+          width: 210,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: ForgeColors.forgeBorder),
           ),
-          itemBuilder: (context, i) {
-            final (name, bg, fg) = _styles[i];
-            return GestureDetector(
-              onTap: () {
-                context.read<DesignFlowProvider>().setStyle(name);
-                Navigator.push(
-                  context,
-                  ForgeAnimations.fadeThrough(const InputScreen()),
-                );
-              },
-              child: Container(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                height: 96,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [bg, Color.lerp(bg, fg, 0.35)!],
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(16),
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.06),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+                  gradient: paletteColors.length >= 2
+                      ? LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: paletteColors,
+                        )
+                      : const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Color(0xFFEFE7D6),
+                            Color(0xFFD8C9B4),
+                          ],
+                        ),
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Container(
-                        width: 28,
-                        height: 28,
-                        decoration: BoxDecoration(
-                          color: fg.withValues(alpha: 0.18),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: fg.withValues(alpha: 0.35)),
-                        ),
-                        child: Icon(
-                          Icons.style_outlined,
-                          color: fg,
-                          size: 14,
-                        ),
+                child: Align(
+                  alignment: Alignment.topRight,
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
                       ),
-                      Text(
-                        name,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.9),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        report.roomType.isEmpty ? 'Room' : report.roomType,
                         style: GoogleFonts.inter(
-                          color: fg,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
+                          color: ForgeColors.forgeBlack,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-      ],
-    );
-  }
-}
-
-class _HowItWorks extends StatelessWidget {
-  const _HowItWorks();
-
-  static const _steps = [
-    ('Photo your room', 'We analyze the space with a vision model.'),
-    ('Describe & measure', 'Add dimensions, style, and what you need.'),
-    ('Get a plan', 'Layout, palette, decoration ideas, real products.'),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const _SectionHeader(
-          title: 'How ForgeRoom works',
-          subtitle: null,
-          action: null,
-        ),
-        const SizedBox(height: 12),
-        ...List.generate(_steps.length, (i) {
-          final (title, desc) = _steps[i];
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: ForgeColors.forgeBorder),
-              ),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 16,
-                    backgroundColor: ForgeColors.forgeBlack,
-                    child: Text(
-                      '${i + 1}',
-                      style: const TextStyle(
-                        color: ForgeColors.forgeCream,
-                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      report.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.playfairDisplay(
+                        color: ForgeColors.forgeBlack,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        height: 1.25,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
                       children: [
-                        Text(
-                          title,
-                          style: GoogleFonts.inter(
-                            color: ForgeColors.forgeBlack,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: const BoxDecoration(
+                            color: ForgeColors.forgeAmber,
+                            shape: BoxShape.circle,
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          desc,
-                          style: GoogleFonts.inter(
-                            color: ForgeColors.forgeSlate,
-                            fontSize: 12.5,
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            report.style.isEmpty ? 'Custom' : report.style,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.fraunces(
+                              color: ForgeColors.forgeSlate,
+                              fontSize: 11.5,
+                              fontStyle: FontStyle.italic,
+                            ),
                           ),
                         ),
                       ],
                     ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        }),
-      ],
-    );
-  }
-}
-
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({
-    required this.title,
-    required this.subtitle,
-    required this.action,
-    this.onAction,
-  });
-  final String title;
-  final String? subtitle;
-  final String? action;
-  final VoidCallback? onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: GoogleFonts.playfairDisplay(
-                  color: ForgeColors.forgeBlack,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
+                  ],
                 ),
               ),
-              if (subtitle != null) ...[
-                const SizedBox(height: 2),
-                Text(
-                  subtitle!,
-                  style: GoogleFonts.inter(
-                    color: ForgeColors.forgeSlate,
-                    fontSize: 12.5,
-                  ),
-                ),
-              ],
             ],
           ),
         ),
-        if (action != null)
-          GestureDetector(
-            onTap: onAction,
-            child: Text(
-              action!,
-              style: GoogleFonts.inter(
-                color: ForgeColors.forgeAmber,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-      ],
+      ),
     );
   }
 }

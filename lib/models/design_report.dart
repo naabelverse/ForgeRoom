@@ -47,12 +47,14 @@ class DesignReport {
   final String description;
   final RoomDimensions dimensions;
   final String? roomPhotoUrl;
+  final String? generatedImageUrl;
   final String vlmAnalysis;
   final List<String> layoutRecommendations;
   final List<ColorSwatchEntry> colorPalette;
   final List<String> decorationIdeas;
   final List<FurnitureProduct> furniture;
   final DateTime? createdAt;
+  final bool isFavourite;
 
   const DesignReport({
     this.id,
@@ -62,13 +64,34 @@ class DesignReport {
     required this.description,
     required this.dimensions,
     this.roomPhotoUrl,
+    this.generatedImageUrl,
     required this.vlmAnalysis,
     required this.layoutRecommendations,
     required this.colorPalette,
     required this.decorationIdeas,
     required this.furniture,
     this.createdAt,
+    this.isFavourite = false,
   });
+
+  DesignReport copyWith({bool? isFavourite, String? generatedImageUrl}) =>
+      DesignReport(
+        id: id,
+        title: title,
+        roomType: roomType,
+        style: style,
+        description: description,
+        dimensions: dimensions,
+        roomPhotoUrl: roomPhotoUrl,
+        generatedImageUrl: generatedImageUrl ?? this.generatedImageUrl,
+        vlmAnalysis: vlmAnalysis,
+        layoutRecommendations: layoutRecommendations,
+        colorPalette: colorPalette,
+        decorationIdeas: decorationIdeas,
+        furniture: furniture,
+        createdAt: createdAt,
+        isFavourite: isFavourite ?? this.isFavourite,
+      );
 
   factory DesignReport.fromJson(Map<String, dynamic> json) => DesignReport(
         id: (json['_id'] ?? json['id'])?.toString(),
@@ -79,6 +102,7 @@ class DesignReport {
         dimensions: RoomDimensions.fromJson(
             Map<String, dynamic>.from(json['dimensions'] ?? {})),
         roomPhotoUrl: json['roomPhotoUrl']?.toString(),
+        generatedImageUrl: json['generatedImageUrl']?.toString(),
         vlmAnalysis: json['vlmAnalysis']?.toString() ?? '',
         layoutRecommendations: List<String>.from(
             (json['layoutRecommendations'] ?? []).map((e) => e.toString())),
@@ -95,6 +119,7 @@ class DesignReport {
         createdAt: json['createdAt'] != null
             ? DateTime.tryParse(json['createdAt'].toString())
             : null,
+        isFavourite: json['isFavourite'] == true,
       );
 
   Map<String, dynamic> toJson() => {
@@ -105,10 +130,12 @@ class DesignReport {
         'description': description,
         'dimensions': dimensions.toJson(),
         'roomPhotoUrl': roomPhotoUrl,
+        'generatedImageUrl': generatedImageUrl,
         'vlmAnalysis': vlmAnalysis,
         'layoutRecommendations': layoutRecommendations,
         'colorPalette': colorPalette.map((e) => e.toJson()).toList(),
         'decorationIdeas': decorationIdeas,
         'furniture': furniture.map((e) => e.toJson()).toList(),
+        'isFavourite': isFavourite,
       };
 }

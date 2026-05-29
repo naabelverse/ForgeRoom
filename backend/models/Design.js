@@ -32,11 +32,13 @@ const designSchema = new mongoose.Schema(
       heightM: Number,
     },
     roomPhotoUrl: String,
+    generatedImageUrl: String,
     vlmAnalysis: String,
     layoutRecommendations: [String],
     colorPalette: [colorPaletteSchema],
     decorationIdeas: [String],
     furniture: [furnitureItemSchema],
+    isFavourite: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

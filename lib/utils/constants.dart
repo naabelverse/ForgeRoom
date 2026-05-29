@@ -13,6 +13,7 @@ class AppConstants {
 
   static const String vlmModel = 'gpt-4o';
   static const String llmModel = 'claude-sonnet-4-6';
+  static const String imageModel = 'gpt-image-1';
 
   static const List<String> designStyles = [
     'Minimalist',
