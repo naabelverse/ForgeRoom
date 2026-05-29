@@ -4,16 +4,17 @@ import '../utils/theme.dart';
 
 /// Page-level editorial header used on Home / Design / History / Profile.
 ///
-/// Layout: small italic eyebrow + large Playfair title (optional trailing widget).
+/// Layout: optional small italic eyebrow + large Fraunces title (matching the
+/// home page's display font), with an optional trailing widget.
 class EditorialPageHeader extends StatelessWidget {
   const EditorialPageHeader({
     super.key,
-    required this.eyebrow,
+    this.eyebrow,
     required this.title,
     this.trailing,
   });
 
-  final String eyebrow;
+  final String? eyebrow;
   final String title;
   final Widget? trailing;
 
@@ -26,24 +27,26 @@ class EditorialPageHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                eyebrow,
-                style: GoogleFonts.fraunces(
-                  color: ForgeColors.forgeSlate,
-                  fontSize: 13,
-                  fontStyle: FontStyle.italic,
-                  letterSpacing: 0.3,
+              if (eyebrow != null) ...[
+                Text(
+                  eyebrow!,
+                  style: GoogleFonts.fraunces(
+                    color: ForgeColors.forgeSlate,
+                    fontSize: 13,
+                    fontStyle: FontStyle.italic,
+                    letterSpacing: 0.3,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 4),
+                const SizedBox(height: 4),
+              ],
               Text(
                 title,
-                style: GoogleFonts.playfairDisplay(
+                style: GoogleFonts.dmSerifDisplay(
                   color: ForgeColors.forgeBlack,
                   fontSize: 30,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w400,
                   height: 1.05,
-                  letterSpacing: -0.5,
+                  letterSpacing: -0.3,
                 ),
               ),
             ],

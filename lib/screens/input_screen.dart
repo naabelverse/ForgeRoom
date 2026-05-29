@@ -68,7 +68,6 @@ class _InputScreenState extends State<InputScreen> {
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
           children: [
             ForgeAnimations.fadeInUp(const EditorialPageHeader(
-              eyebrow: 'New design',
               title: 'Tell us about\nyour room.',
             )),
             const SizedBox(height: 20),

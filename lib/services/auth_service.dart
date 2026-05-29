@@ -1,4 +1,5 @@
 ﻿import 'dart:convert';
+import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user.dart';
@@ -128,6 +129,62 @@ class AuthService {
     final body = _decodeBody(res);
     if (res.statusCode >= 200 && res.statusCode < 300) return;
     throw AuthException(body['error']?.toString() ?? 'Password reset failed.');
+  }
+
+  /// Updates the signed-in user's profile (currently just the display name).
+  /// On success the cached user + persisted session are refreshed so the rest
+  /// of the app reflects the new name immediately.
+  /// Uploads raw avatar bytes to the shared image store and returns the public
+  /// URL the image is served from.
+  Future<String> uploadAvatar(
+    Uint8List bytes, {
+    String contentType = 'image/jpeg',
+  }) async {
+    if (_token == null) {
+      throw AuthException('You must be signed in to upload an image.');
+    }
+    final headers = authHeaders(json: false);
+    headers['Content-Type'] = contentType;
+    final res = await http.post(
+      Uri.parse('${AppConstants.apiBaseUrl}/api/images'),
+      headers: headers,
+      body: bytes,
+    );
+    final body = _decodeBody(res);
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      final url = body['url']?.toString();
+      if (url == null || url.isEmpty) {
+        throw AuthException('Malformed server response.');
+      }
+      return url;
+    }
+    throw AuthException(body['error']?.toString() ?? 'Could not upload image.');
+  }
+
+  Future<AppUser> updateProfile({required String name, String? avatarUrl}) async {
+    if (_token == null) {
+      throw AuthException('You must be signed in to edit your profile.');
+    }
+    final res = await http.patch(
+      Uri.parse('${AppConstants.apiBaseUrl}/api/auth/me'),
+      headers: authHeaders(),
+      body: jsonEncode({
+        'name': name,
+        if (avatarUrl != null) 'avatarUrl': avatarUrl,
+      }),
+    );
+    final body = _decodeBody(res);
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      final userMap = body['user'] as Map<String, dynamic>?;
+      if (userMap == null) {
+        throw AuthException('Malformed server response.');
+      }
+      _user = AppUser.fromJson(userMap);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_userKey, jsonEncode(userMap));
+      return _user!;
+    }
+    throw AuthException(body['error']?.toString() ?? 'Could not update profile.');
   }
 
   Future<void> logout() async {

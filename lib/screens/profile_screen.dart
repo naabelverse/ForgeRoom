@@ -1,11 +1,16 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_notifier.dart';
 import '../providers/design_flow_provider.dart';
 import '../utils/forge_animations.dart';
 import '../utils/theme.dart';
+import '../utils/validators.dart';
 import '../widgets/editorial_header.dart';
+import '../widgets/profile_avatar.dart';
 import 'login_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -69,14 +74,6 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  String _initials(String? full) {
-    if (full == null || full.trim().isEmpty) return 'U';
-    final parts = full.trim().split(RegExp(r'\s+'));
-    if (parts.length == 1) return parts.first.characters.first.toUpperCase();
-    return (parts.first.characters.first + parts.last.characters.first)
-        .toUpperCase();
-  }
-
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthNotifier>();
@@ -91,17 +88,21 @@ class ProfileScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
           children: [
             ForgeAnimations.fadeInUp(const EditorialPageHeader(
-              eyebrow: 'Your account',
               title: 'Profile',
             )),
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
             ForgeAnimations.fadeInUp(
               delay: const Duration(milliseconds: 80),
               _ProfileCard(
                 name: user?.name ?? 'Guest',
                 email: user?.email ?? '',
-                initials: _initials(user?.name),
-                onEdit: () => _comingSoon(context, 'Edit profile'),
+                avatarUrl: user?.avatarUrl,
+                onEdit: () => _editProfile(
+                  context,
+                  user?.name ?? '',
+                  user?.avatarUrl,
+                  user?.isGoogleUser ?? false,
+                ),
               ),
             ),
             const SizedBox(height: 14),
@@ -227,6 +228,27 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _editProfile(
+    BuildContext context,
+    String currentName,
+    String? currentAvatarUrl,
+    bool isGoogleUser,
+  ) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => _EditProfileSheet(
+        initialName: currentName,
+        initialAvatarUrl: currentAvatarUrl,
+        isGoogleUser: isGoogleUser,
+      ),
+    );
+  }
+
   void _comingSoon(BuildContext context, String label) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -252,13 +274,13 @@ class _ProfileCard extends StatelessWidget {
   const _ProfileCard({
     required this.name,
     required this.email,
-    required this.initials,
     required this.onEdit,
+    this.avatarUrl,
   });
   final String name;
   final String email;
-  final String initials;
   final VoidCallback onEdit;
+  final String? avatarUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -277,28 +299,16 @@ class _ProfileCard extends StatelessWidget {
         ],
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Avatar — matches home page _AvatarChip styling (amber tint + rust
-          // initials in Fraunces) so the two screens read as one product.
-          Container(
-            width: 62,
-            height: 62,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: ForgeColors.forgeAmber.withValues(alpha: 0.16),
-              border: Border.all(color: ForgeColors.forgeBorder),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              initials,
-              style: GoogleFonts.fraunces(
-                color: ForgeColors.forgeRust,
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.2,
-              ),
-            ),
+          // Avatar — Google photo / custom upload when present, otherwise the
+          // shared initials avatar. Same widget the home screen uses, so the
+          // two screens read as one product.
+          ProfileAvatar(
+            size: 62,
+            name: name,
+            avatarUrl: avatarUrl,
+            border: Border.all(color: ForgeColors.forgeBorder),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -326,40 +336,6 @@ class _ProfileCard extends StatelessWidget {
                     fontSize: 12.5,
                   ),
                 ),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: ForgeColors.forgeAmber.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: ForgeColors.forgeAmber.withValues(alpha: 0.35),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.verified_outlined,
-                        size: 10,
-                        color: ForgeColors.forgeRust,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Member',
-                        style: GoogleFonts.inter(
-                          color: ForgeColors.forgeRust,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.3,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
               ],
             ),
           ),
@@ -382,23 +358,52 @@ class _EditButton extends StatelessWidget {
       button: true,
       child: Material(
         color: Colors.transparent,
-        shape: const CircleBorder(),
+        borderRadius: BorderRadius.circular(999),
         child: InkWell(
-          customBorder: const CircleBorder(),
+          borderRadius: BorderRadius.circular(999),
           onTap: onTap,
           child: Container(
-            width: 34,
-            height: 34,
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
             decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: ForgeColors.forgeAmber.withValues(alpha: 0.16),
-              border: Border.all(color: ForgeColors.forgeBorder),
+              borderRadius: BorderRadius.circular(999),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  ForgeColors.forgeAmber.withValues(alpha: 0.22),
+                  ForgeColors.forgeAmber.withValues(alpha: 0.10),
+                ],
+              ),
+              border: Border.all(
+                color: ForgeColors.forgeAmber.withValues(alpha: 0.40),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: ForgeColors.forgeAmber.withValues(alpha: 0.12),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ],
             ),
-            alignment: Alignment.center,
-            child: const Icon(
-              Icons.edit_outlined,
-              color: ForgeColors.forgeRust,
-              size: 16,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.edit_outlined,
+                  color: ForgeColors.forgeRust,
+                  size: 15,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'Edit',
+                  style: GoogleFonts.inter(
+                    color: ForgeColors.forgeRust,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.2,
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -632,6 +637,611 @@ class _MenuItem extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Bottom sheet for editing the signed-in user's display name. Saves through
+/// [AuthNotifier.updateProfile], which syncs to the server and refreshes the
+/// cached session so the home greeting and profile card update immediately.
+class _EditProfileSheet extends StatefulWidget {
+  const _EditProfileSheet({
+    required this.initialName,
+    this.initialAvatarUrl,
+    this.isGoogleUser = false,
+  });
+  final String initialName;
+  final String? initialAvatarUrl;
+
+  /// Google accounts sync their photo from Google, so the "Change photo" action
+  /// informs the user rather than opening the device gallery.
+  final bool isGoogleUser;
+
+  @override
+  State<_EditProfileSheet> createState() => _EditProfileSheetState();
+}
+
+class _EditProfileSheetState extends State<_EditProfileSheet> {
+  late final TextEditingController _name =
+      TextEditingController(text: widget.initialName);
+  final _picker = ImagePicker();
+  bool _saving = false;
+
+  // Inline validation error for the name field, mirroring registration. Null
+  // means the current value is valid.
+  String? _nameError;
+
+  // Newly chosen photo, held until the user saves. Null means "keep current".
+  Uint8List? _pickedBytes;
+  String _pickedContentType = 'image/jpeg';
+
+  @override
+  void initState() {
+    super.initState();
+    // Re-validate, refresh the Save button's enabled state, and update the
+    // initials preview as the user edits their name.
+    _name.addListener(_onNameChanged);
+  }
+
+  void _onNameChanged() {
+    setState(() => _nameError = _validateName(_name.text));
+  }
+
+  /// Name validation depends on the sign-in method. Google accounts are exempt
+  /// from the strict registration rule — their only requirement is a non-empty
+  /// name (single-word names like "Madonna" are allowed). Email/password
+  /// accounts reuse the exact registration rule.
+  String? _validateName(String? v) {
+    if (widget.isGoogleUser) {
+      return (v == null || v.trim().isEmpty) ? 'Enter your name' : null;
+    }
+    return validateFullName(v);
+  }
+
+  /// Whether Save should be enabled: the name must be valid, and something must
+  /// have actually changed (a new name, or a freshly picked photo).
+  bool get _canSave {
+    if (_saving) return false;
+    if (_validateName(_name.text) != null) return false;
+    final nameChanged = _name.text.trim() != widget.initialName.trim();
+    return nameChanged || _pickedBytes != null;
+  }
+
+  @override
+  void dispose() {
+    _name.removeListener(_onNameChanged);
+    _name.dispose();
+    super.dispose();
+  }
+
+  /// Entry point for the "Change photo" action. Google accounts have their
+  /// photo synced from Google, so we explain that instead of opening the
+  /// gallery; email/password accounts get the normal picker.
+  void _onChangePhoto() {
+    if (_saving) return;
+    if (widget.isGoogleUser) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        _snack('Photo is synced from your Google account'),
+      );
+      return;
+    }
+    _choosePhotoSource();
+  }
+
+  /// Lets the user choose where the new photo comes from — the device camera
+  /// or the photo library — then hands off to [_pickFrom].
+  Future<void> _choosePhotoSource() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 10),
+            Container(
+              width: 38,
+              height: 4,
+              decoration: BoxDecoration(
+                color: ForgeColors.forgeBorder,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 8),
+            _PhotoSourceTile(
+              icon: Icons.photo_camera_outlined,
+              label: 'Take a photo',
+              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+            ),
+            _PhotoSourceTile(
+              icon: Icons.photo_library_outlined,
+              label: 'Choose from gallery',
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (source == null) return;
+    await _pickFrom(source);
+  }
+
+  Future<void> _pickFrom(ImageSource source) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final x = await _picker.pickImage(
+        source: source,
+        maxWidth: 800,
+        imageQuality: 85,
+      );
+      if (x == null) return;
+      final bytes = await x.readAsBytes();
+      if (!mounted) return;
+      setState(() {
+        _pickedBytes = bytes;
+        _pickedContentType =
+            x.path.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+      });
+    } catch (_) {
+      messenger.showSnackBar(
+        _snack('Could not open photo', isError: true),
+      );
+    }
+  }
+
+  Future<void> _save() async {
+    // Guard against a stale tap; the button is normally disabled when invalid.
+    if (!_canSave) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final name = _name.text.trim();
+    setState(() => _saving = true);
+    try {
+      await context.read<AuthNotifier>().updateProfile(
+            name: name,
+            avatarBytes: _pickedBytes,
+            avatarContentType: _pickedContentType,
+          );
+      navigator.pop();
+      messenger.showSnackBar(_snack('Profile updated'));
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      messenger.showSnackBar(
+        _snack('Something went wrong. Please try again.', isError: true),
+      );
+    }
+  }
+
+  SnackBar _snack(String message, {bool isError = false}) {
+    return SnackBar(
+      backgroundColor: isError ? ForgeColors.forgeError : ForgeColors.forgeBlack,
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      content: Text(
+        message,
+        style: GoogleFonts.inter(color: ForgeColors.forgeCream, fontSize: 13),
+      ),
+      duration: const Duration(seconds: 2),
+    );
+  }
+
+  Widget _avatarPreview() {
+    if (_pickedBytes != null) {
+      return Image.memory(_pickedBytes!, width: 92, height: 92, fit: BoxFit.cover);
+    }
+    final url = widget.initialAvatarUrl;
+    if (url != null && url.isNotEmpty) {
+      return Image.network(
+        url,
+        width: 92,
+        height: 92,
+        fit: BoxFit.cover,
+        errorBuilder: (_, __, ___) => _avatarFallback(),
+      );
+    }
+    return _avatarFallback();
+  }
+
+  Widget _avatarFallback() {
+    // Email/password users with no photo: show the generated initials avatar,
+    // reflecting the name currently in the field so it updates as they type.
+    return Container(
+      width: 92,
+      height: 92,
+      color: ProfileAvatar.initialsBackground,
+      alignment: Alignment.center,
+      child: Text(
+        initialsFromName(_name.text),
+        style: GoogleFonts.fraunces(
+          color: ProfileAvatar.initialsForeground,
+          fontSize: 36,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.2,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(20, 14, 20, 20 + bottomInset),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 38,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: ForgeColors.forgeBorder,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: ForgeColors.forgeAmber.withValues(alpha: 0.14),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.edit_outlined,
+                    color: ForgeColors.forgeRust,
+                    size: 18,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Edit profile',
+                    style: GoogleFonts.dmSerifDisplay(
+                      color: ForgeColors.forgeBlack,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w400,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 22),
+            Center(
+              child: GestureDetector(
+                onTap: _saving ? null : _onChangePhoto,
+                child: Container(
+                  width: 92,
+                  height: 92,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: ForgeColors.forgeAmber.withValues(alpha: 0.16),
+                    border: Border.all(
+                      color: ForgeColors.forgeAmber.withValues(alpha: 0.30),
+                      width: 1.5,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: ForgeColors.forgeAmber.withValues(alpha: 0.22),
+                        blurRadius: 18,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  alignment: Alignment.center,
+                  clipBehavior: Clip.antiAlias,
+                  child: _avatarPreview(),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Center(
+              child: Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(999),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(999),
+                  onTap: _saving ? null : _onChangePhoto,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      color: ForgeColors.forgeAmber.withValues(alpha: 0.10),
+                      border: Border.all(
+                        color: ForgeColors.forgeAmber.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.photo_camera_outlined,
+                          color: ForgeColors.forgeRust,
+                          size: 15,
+                        ),
+                        const SizedBox(width: 7),
+                        Text(
+                          'Change photo',
+                          style: GoogleFonts.inter(
+                            color: ForgeColors.forgeRust,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'NAME',
+              style: GoogleFonts.inter(
+                color: ForgeColors.forgeSlate,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 1.2,
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _name,
+              autofocus: true,
+              enabled: !_saving,
+              textCapitalization: TextCapitalization.words,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _save(),
+              style: GoogleFonts.inter(
+                fontSize: 15,
+                color: ForgeColors.forgeBlack,
+              ),
+              decoration: InputDecoration(
+                hintText: 'Your name',
+                hintStyle: GoogleFonts.inter(
+                  color: ForgeColors.forgeSlate,
+                  fontSize: 15,
+                ),
+                errorText: _nameError,
+                errorStyle: GoogleFonts.inter(
+                  color: ForgeColors.forgeError,
+                  fontSize: 12,
+                ),
+                prefixIcon: const Icon(
+                  Icons.person_outline_rounded,
+                  color: ForgeColors.forgeSlate,
+                  size: 19,
+                ),
+                prefixIconConstraints: const BoxConstraints(
+                  minWidth: 44,
+                  minHeight: 44,
+                ),
+                filled: true,
+                fillColor: ForgeColors.forgeSurface,
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 14,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: ForgeColors.forgeBorder),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: ForgeColors.forgeBorder),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide:
+                      const BorderSide(color: ForgeColors.forgeAmber, width: 1.5),
+                ),
+                errorBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide:
+                      const BorderSide(color: ForgeColors.forgeError, width: 1.2),
+                ),
+                focusedErrorBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide:
+                      const BorderSide(color: ForgeColors.forgeError, width: 1.5),
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+            Row(
+              children: [
+                // Cancel — quiet secondary action that recedes.
+                Expanded(
+                  child: Material(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(999),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(999),
+                      onTap: _saving ? null : () => Navigator.pop(context),
+                      child: Container(
+                        height: 54,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999),
+                          color: ForgeColors.forgeSurface,
+                          border: Border.all(
+                            color: ForgeColors.forgeBorder,
+                            width: 1.4,
+                          ),
+                        ),
+                        child: Text(
+                          'Cancel',
+                          style: GoogleFonts.inter(
+                            color: _saving
+                                ? ForgeColors.forgeBorder
+                                : ForgeColors.forgeSlate,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                // Save — warm gradient primary with a soft glow. Greys out when
+                // the name is invalid or nothing has changed; shows a spinner
+                // while the update is in flight.
+                Expanded(
+                  child: _SaveButton(
+                    enabled: _canSave,
+                    saving: _saving,
+                    onTap: _save,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Primary "Save" action for the Edit Profile sheet. Renders three states:
+/// the warm amber→rust gradient when actionable, a spinner over that gradient
+/// while saving, and a flat greyed-out pill when disabled (invalid name or no
+/// changes yet).
+class _SaveButton extends StatelessWidget {
+  const _SaveButton({
+    required this.enabled,
+    required this.saving,
+    required this.onTap,
+  });
+
+  final bool enabled;
+  final bool saving;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    // Keep the gradient + glow while saving, even though tapping is disabled.
+    final active = enabled || saving;
+    return Semantics(
+      label: 'Save profile',
+      button: true,
+      enabled: enabled,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: enabled ? onTap : null,
+          child: Container(
+            height: 54,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              gradient: active
+                  ? const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [ForgeColors.forgeAmber, ForgeColors.forgeRust],
+                    )
+                  : null,
+              color: active ? null : ForgeColors.forgeBorder.withValues(alpha: 0.6),
+              boxShadow: active
+                  ? [
+                      BoxShadow(
+                        color: ForgeColors.forgeRust.withValues(alpha: 0.32),
+                        blurRadius: 18,
+                        offset: const Offset(0, 8),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: saving
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: ForgeColors.forgeCream,
+                    ),
+                  )
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.check_rounded,
+                        color: active
+                            ? ForgeColors.forgeCream
+                            : ForgeColors.forgeSlate,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 7),
+                      Text(
+                        'Save',
+                        style: GoogleFonts.inter(
+                          color: active
+                              ? ForgeColors.forgeCream
+                              : ForgeColors.forgeSlate,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A single row in the "Change photo" source chooser (camera / gallery).
+class _PhotoSourceTile extends StatelessWidget {
+  const _PhotoSourceTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: ForgeColors.forgeAmber.withValues(alpha: 0.12),
+        ),
+        alignment: Alignment.center,
+        child: Icon(icon, color: ForgeColors.forgeRust, size: 19),
+      ),
+      title: Text(
+        label,
+        style: GoogleFonts.inter(
+          color: ForgeColors.forgeBlack,
+          fontSize: 14.5,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+      onTap: onTap,
     );
   }
 }

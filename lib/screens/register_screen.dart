@@ -8,6 +8,7 @@ import '../providers/auth_notifier.dart';
 import '../services/auth_service.dart';
 import '../utils/forge_animations.dart';
 import '../utils/theme.dart';
+import '../utils/validators.dart';
 import 'home_screen.dart';
 
 final GoogleSignIn _googleSignIn = GoogleSignIn(
@@ -347,25 +348,8 @@ class _RegisterFormCard extends StatelessWidget {
           hint: 'Jane Doe',
           prefixIcon: Icons.person_outline,
           keyboardType: TextInputType.name,
-          inputFormatters: [
-            FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z ]')),
-          ],
-          validator: (v) {
-            final value = v?.trim() ?? '';
-            if (value.isEmpty) return 'Enter your name';
-            final collapsed = value.replaceAll(RegExp(r' +'), ' ');
-            if (!RegExp(r'^[A-Za-z]+( [A-Za-z]+)+$').hasMatch(collapsed)) {
-              return 'Enter first and last name, letters only';
-            }
-            for (final word in collapsed.split(' ')) {
-              final first = word[0];
-              final rest = word.substring(1);
-              if (first != first.toUpperCase() || rest != rest.toLowerCase()) {
-                return 'Capitalize each word (e.g. "John Doe")';
-              }
-            }
-            return null;
-          },
+          inputFormatters: nameInputFormatters,
+          validator: validateFullName,
         ),
         const SizedBox(height: 18),
         const _FieldLabel(label: 'Email Address'),

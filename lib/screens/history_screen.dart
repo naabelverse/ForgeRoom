@@ -89,12 +89,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
             children: [
               ForgeAnimations.fadeInUp(
-                EditorialPageHeader(
-                  eyebrow: history.isEmpty
-                      ? 'No designs yet'
-                      : history.length == 1
-                          ? '1 saved design'
-                          : '${history.length} saved designs',
+                const EditorialPageHeader(
                   title: 'History',
                 ),
               ),

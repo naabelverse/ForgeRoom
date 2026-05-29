@@ -248,4 +248,35 @@ router.get('/me', authRequired, async (req, res, next) => {
   }
 });
 
+router.patch('/me', authRequired, async (req, res, next) => {
+  try {
+    const { name } = req.body || {};
+    if (typeof name !== 'string' || !name.trim()) {
+      return res.status(400).json({ error: 'name is required' });
+    }
+    const trimmed = name.trim();
+    if (trimmed.length > 80) {
+      return res.status(400).json({ error: 'Name must be 80 characters or fewer' });
+    }
+
+    const user = await User.findById(req.userId);
+    if (!user) return res.status(404).json({ error: 'User not found' });
+
+    user.name = trimmed;
+
+    const { avatarUrl } = req.body || {};
+    if (avatarUrl !== undefined) {
+      if (avatarUrl !== null && typeof avatarUrl !== 'string') {
+        return res.status(400).json({ error: 'avatarUrl must be a string' });
+      }
+      user.avatarUrl = avatarUrl ? avatarUrl.trim() : null;
+    }
+
+    await user.save();
+    res.json({ user });
+  } catch (err) {
+    next(err);
+  }
+});
+
 module.exports = router;

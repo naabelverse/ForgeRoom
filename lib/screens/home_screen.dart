@@ -8,6 +8,7 @@ import '../providers/design_flow_provider.dart';
 import '../utils/forge_animations.dart';
 import '../utils/theme.dart';
 import '../widgets/forge_bottom_nav.dart';
+import '../widgets/profile_avatar.dart';
 import 'explore_screen.dart';
 import 'history_screen.dart';
 import 'input_screen.dart';
@@ -187,14 +188,6 @@ class _HomeFeedState extends State<_HomeFeed> {
     return full.trim().split(' ').first;
   }
 
-  String _initials(String? full) {
-    if (full == null || full.trim().isEmpty) return 'U';
-    final parts = full.trim().split(RegExp(r'\s+'));
-    if (parts.length == 1) return parts.first.characters.first.toUpperCase();
-    return (parts.first.characters.first + parts.last.characters.first)
-        .toUpperCase();
-  }
-
   void _goToDesign() => widget.onSwitchTab(2);
   void _goToExplore() => widget.onSwitchTab(1);
 
@@ -202,7 +195,8 @@ class _HomeFeedState extends State<_HomeFeed> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthNotifier>();
     final name = _firstName(auth.userName);
-    final initials = _initials(auth.userName);
+    final fullName = auth.userName ?? '';
+    final avatarUrl = auth.userAvatarUrl;
     final history = context.watch<DesignFlowProvider>().history;
 
     return ListView(
@@ -212,13 +206,15 @@ class _HomeFeedState extends State<_HomeFeed> {
         _GreetingRow(
           greeting: _greeting(),
           name: name,
-          initials: initials,
+          fullName: fullName,
+          avatarUrl: avatarUrl,
           onProfile: () => widget.onSwitchTab(4),
+          onOpenHistory: () => widget.onSwitchTab(3),
         ),
         const SizedBox(height: 18),
         _HeroCard(onTap: _goToDesign),
         const SizedBox(height: 28),
-        _HowItWorks(onTap: _goToDesign),
+        const _HowItWorks(),
         const SizedBox(height: 28),
         _StyleMoods(onExploreAll: _goToExplore),
         const SizedBox(height: 26),
@@ -235,20 +231,24 @@ class _GreetingRow extends StatelessWidget {
   const _GreetingRow({
     required this.greeting,
     required this.name,
-    required this.initials,
+    required this.fullName,
     required this.onProfile,
+    required this.onOpenHistory,
+    this.avatarUrl,
   });
   final String greeting;
   final String name;
-  final String initials;
+  final String fullName;
   final VoidCallback onProfile;
+  final VoidCallback onOpenHistory;
+  final String? avatarUrl;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        _AvatarChip(initials: initials, onTap: onProfile),
+        _AvatarChip(name: fullName, avatarUrl: avatarUrl, onTap: onProfile),
         const SizedBox(width: 14),
         Expanded(
           child: Column(
@@ -265,6 +265,7 @@ class _GreetingRow extends StatelessWidget {
                   height: 1.1,
                 ),
               ),
+              const SizedBox(height: 2),
               Text(
                 name,
                 maxLines: 1,
@@ -273,7 +274,7 @@ class _GreetingRow extends StatelessWidget {
                   color: ForgeColors.forgeBlack,
                   fontSize: 24,
                   fontWeight: FontWeight.w600,
-                  height: 1.15,
+                  height: 1.1,
                   letterSpacing: -0.3,
                 ),
               ),
@@ -281,13 +282,32 @@ class _GreetingRow extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
-        _BellButton(onTap: () => _showNotificationsSheet(context)),
+        _BellButton(
+          onTap: () =>
+              _showNotificationsSheet(context, onOpenHistory: onOpenHistory),
+        ),
       ],
     );
   }
 }
 
-void _showNotificationsSheet(BuildContext context) {
+void _showNotificationsSheet(
+  BuildContext context, {
+  required VoidCallback onOpenHistory,
+}) {
+  // Notifications mirror real activity: every finished design in the user's
+  // history surfaces here as a "design ready" item, newest first. When there
+  // is nothing yet we fall back to the calm "all caught up" empty state.
+  final designs = [...context.read<DesignFlowProvider>().history]..sort((a, b) {
+      final ad = a.createdAt;
+      final bd = b.createdAt;
+      if (ad == null && bd == null) return 0;
+      if (ad == null) return 1;
+      if (bd == null) return -1;
+      return bd.compareTo(ad);
+    });
+  final recent = designs.take(12).toList();
+
   showModalBottomSheet<void>(
     context: context,
     backgroundColor: Colors.white,
@@ -296,6 +316,7 @@ void _showNotificationsSheet(BuildContext context) {
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
     builder: (ctx) {
+      final maxListHeight = MediaQuery.of(ctx).size.height * 0.5;
       return SafeArea(
         top: false,
         child: Padding(
@@ -335,76 +356,55 @@ void _showNotificationsSheet(BuildContext context) {
                   Expanded(
                     child: Text(
                       'Notifications',
-                      style: GoogleFonts.fraunces(
+                      style: GoogleFonts.dmSerifDisplay(
                         color: ForgeColors.forgeBlack,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w400,
                         letterSpacing: -0.3,
                       ),
                     ),
                   ),
-                  TextButton(
-                    onPressed: () => Navigator.of(ctx).pop(),
-                    style: TextButton.styleFrom(
-                      foregroundColor: ForgeColors.forgeSlate,
-                      textStyle: GoogleFonts.inter(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
+                  if (recent.isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: ForgeColors.forgeAmber.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '${recent.length}',
+                        style: GoogleFonts.inter(
+                          color: ForgeColors.forgeRust,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
-                    child: const Text('Close'),
-                  ),
                 ],
               ),
               const SizedBox(height: 18),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 28,
-                  horizontal: 18,
-                ),
-                decoration: BoxDecoration(
-                  color: ForgeColors.forgeSurface,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: ForgeColors.forgeBorder),
-                ),
-                child: Column(
-                  children: [
-                    Container(
-                      width: 46,
-                      height: 46,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.white,
-                      ),
-                      alignment: Alignment.center,
-                      child: const Icon(
-                        Icons.check_rounded,
-                        color: ForgeColors.forgeRust,
-                        size: 22,
-                      ),
+              if (recent.isEmpty)
+                _notificationsEmptyState()
+              else
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: maxListHeight),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    padding: EdgeInsets.zero,
+                    itemCount: recent.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    itemBuilder: (_, i) => _NotificationTile(
+                      report: recent[i],
+                      onTap: () {
+                        Navigator.of(ctx).pop();
+                        onOpenHistory();
+                      },
                     ),
-                    const SizedBox(height: 12),
-                    Text(
-                      "You're all caught up",
-                      style: GoogleFonts.fraunces(
-                        color: ForgeColors.forgeBlack,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      "We'll ping you when a design finishes or new inspiration drops.",
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.inter(
-                        color: ForgeColors.forgeSlate,
-                        fontSize: 12.5,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -413,10 +413,190 @@ void _showNotificationsSheet(BuildContext context) {
   );
 }
 
-class _AvatarChip extends StatelessWidget {
-  const _AvatarChip({required this.initials, required this.onTap});
-  final String initials;
+/// Calm empty state shown when the user has no finished designs yet.
+Widget _notificationsEmptyState() {
+  return Container(
+    padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 18),
+    decoration: BoxDecoration(
+      color: ForgeColors.forgeSurface,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: ForgeColors.forgeBorder),
+    ),
+    child: Column(
+      children: [
+        Container(
+          width: 46,
+          height: 46,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white,
+          ),
+          alignment: Alignment.center,
+          child: const Icon(
+            Icons.check_rounded,
+            color: ForgeColors.forgeRust,
+            size: 22,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          "You're all caught up",
+          style: GoogleFonts.fraunces(
+            color: ForgeColors.forgeBlack,
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          "We'll ping you when a design finishes or new inspiration drops.",
+          textAlign: TextAlign.center,
+          style: GoogleFonts.inter(
+            color: ForgeColors.forgeSlate,
+            fontSize: 12.5,
+            height: 1.4,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Compact relative time for notification rows (e.g. "Just now", "3 min ago",
+/// "Yesterday", or a short date for older items).
+String _notifTime(DateTime? dt) {
+  if (dt == null) return '';
+  final now = DateTime.now();
+  final diff = now.difference(dt);
+  if (diff.inMinutes < 1) return 'Just now';
+  if (diff.inMinutes < 60) return '${diff.inMinutes} min ago';
+  if (diff.inHours < 24) {
+    final h = diff.inHours;
+    return '$h hour${h == 1 ? '' : 's'} ago';
+  }
+  final d = diff.inDays;
+  if (d == 1) return 'Yesterday';
+  if (d < 7) return '$d days ago';
+  return '${dt.day}/${dt.month}/${dt.year}';
+}
+
+String _notifSubtitle(DesignReport r) {
+  final parts = <String>[
+    if (r.roomType.isNotEmpty) r.roomType,
+    if (r.style.isNotEmpty) r.style,
+  ];
+  final left = parts.join(' · ');
+  final when = _notifTime(r.createdAt);
+  if (when.isEmpty) return left;
+  return left.isEmpty ? when : '$left · $when';
+}
+
+/// A single notification row: a finished design the user can tap to open in
+/// their History.
+class _NotificationTile extends StatelessWidget {
+  const _NotificationTile({required this.report, required this.onTap});
+  final DesignReport report;
   final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final thumb = report.generatedImageUrl;
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: ForgeColors.forgeSurface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: ForgeColors.forgeBorder),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: ForgeColors.forgeAmber.withValues(alpha: 0.14),
+                ),
+                alignment: Alignment.center,
+                clipBehavior: Clip.antiAlias,
+                child: (thumb == null || thumb.isEmpty)
+                    ? const Icon(
+                        Icons.auto_awesome_rounded,
+                        color: ForgeColors.forgeRust,
+                        size: 20,
+                      )
+                    : Image.network(
+                        thumb,
+                        width: 44,
+                        height: 44,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const Icon(
+                          Icons.auto_awesome_rounded,
+                          color: ForgeColors.forgeRust,
+                          size: 20,
+                        ),
+                      ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      report.title.isEmpty
+                          ? 'Your design is ready'
+                          : '${report.title} is ready',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.inter(
+                        color: ForgeColors.forgeBlack,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      _notifSubtitle(report),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.inter(
+                        color: ForgeColors.forgeSlate,
+                        fontSize: 12,
+                        height: 1.3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 12,
+                color: ForgeColors.forgeSlate.withValues(alpha: 0.5),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AvatarChip extends StatelessWidget {
+  const _AvatarChip({
+    required this.name,
+    required this.onTap,
+    this.avatarUrl,
+  });
+  final String name;
+  final VoidCallback onTap;
+  final String? avatarUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -429,24 +609,11 @@ class _AvatarChip extends StatelessWidget {
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: onTap,
-          child: Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: ForgeColors.forgeAmber.withValues(alpha: 0.16),
-              border: Border.all(color: ForgeColors.forgeBorder),
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              initials,
-              style: GoogleFonts.fraunces(
-                color: ForgeColors.forgeRust,
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.2,
-              ),
-            ),
+          child: ProfileAvatar(
+            size: 46,
+            name: name,
+            avatarUrl: avatarUrl,
+            border: Border.all(color: ForgeColors.forgeBorder),
           ),
         ),
       ),
@@ -490,136 +657,179 @@ class _BellButton extends StatelessWidget {
   }
 }
 
+/// Home hero. The card itself is decorative and intentionally NOT tappable —
+/// only the "Start new design" button starts the flow, so an accidental tap on
+/// the artwork never pulls the user into the design screen.
 class _HeroCard extends StatelessWidget {
   const _HeroCard({required this.onTap});
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
+    return ClipRRect(
       borderRadius: BorderRadius.circular(24),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(24),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(24),
-          child: Container(
-            height: 240,
-            decoration: BoxDecoration(
-              boxShadow: [
-                BoxShadow(
-                  color: ForgeColors.forgeBlack.withValues(alpha: 0.10),
-                  blurRadius: 22,
-                  offset: const Offset(0, 12),
-                ),
-              ],
+      child: Container(
+        height: 240,
+        decoration: BoxDecoration(
+          boxShadow: [
+            BoxShadow(
+              color: ForgeColors.forgeBlack.withValues(alpha: 0.10),
+              blurRadius: 22,
+              offset: const Offset(0, 12),
             ),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Image.asset(
-                  'assets/images/hero_collage_1.jpg',
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [Color(0xFFEFE7D6), Color(0xFFD8C9B4)],
-                      ),
-                    ),
+          ],
+        ),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.asset(
+              'assets/images/hero_unsplash.jpg',
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFFEFE7D6), Color(0xFFD8C9B4)],
                   ),
                 ),
-                Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.black.withValues(alpha: 0.05),
-                        Colors.black.withValues(alpha: 0.55),
+              ),
+            ),
+            // Legibility scrim: darker and weighted toward the bottom so the
+            // headline and button stay readable over any background image.
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.black.withValues(alpha: 0.10),
+                    Colors.black.withValues(alpha: 0.30),
+                    Colors.black.withValues(alpha: 0.70),
+                  ],
+                  stops: const [0.0, 0.45, 1.0],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: ForgeColors.forgeRust,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.auto_awesome,
+                          size: 13,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'AI Designer',
+                          style: GoogleFonts.inter(
+                            color: Colors.white,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
                       ],
                     ),
                   ),
+                  const Spacer(),
+                  Text(
+                    'Design your\nperfect room.',
+                    style: GoogleFonts.dmSerifDisplay(
+                      color: Colors.white,
+                      fontSize: 34,
+                      fontWeight: FontWeight.w400,
+                      height: 1.04,
+                      letterSpacing: -0.3,
+                      shadows: [
+                        Shadow(
+                          color: Colors.black.withValues(alpha: 0.35),
+                          blurRadius: 12,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  // The only interactive element in the hero.
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: _StartDesignButton(onTap: onTap),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The sole tappable control in the hero card. Carries a drop shadow and ink
+/// ripple so it clearly reads as the primary action.
+class _StartDesignButton extends StatelessWidget {
+  const _StartDesignButton({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Start new design',
+      button: true,
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(999),
+        elevation: 12,
+        shadowColor: Colors.black.withValues(alpha: 0.45),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(999),
+          splashColor: ForgeColors.forgeRust.withValues(alpha: 0.14),
+          highlightColor: ForgeColors.forgeRust.withValues(alpha: 0.07),
+          child: Padding(
+            // Slightly tighter on the right so the circular arrow chip nests
+            // with an even visual margin, keeping the pill balanced.
+            padding: const EdgeInsets.fromLTRB(22, 7, 7, 7),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Start new design',
+                  style: GoogleFonts.inter(
+                    color: ForgeColors.forgeBlack,
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.1,
+                  ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: ForgeColors.forgeRust,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.auto_awesome,
-                              size: 13,
-                              color: Colors.white,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              'AI Designer',
-                              style: GoogleFonts.inter(
-                                color: Colors.white,
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 0.3,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Spacer(),
-                      Text(
-                        'Design your\nperfect room.',
-                        style: GoogleFonts.playfairDisplay(
-                          color: Colors.white,
-                          fontSize: 30,
-                          fontWeight: FontWeight.w600,
-                          height: 1.05,
-                          letterSpacing: -0.5,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 11,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'Start new design',
-                              style: GoogleFonts.inter(
-                                color: ForgeColors.forgeBlack,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            const Icon(
-                              Icons.arrow_forward_rounded,
-                              color: ForgeColors.forgeBlack,
-                              size: 16,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                const SizedBox(width: 12),
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: ForgeColors.forgeRust,
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.arrow_forward_rounded,
+                    color: Colors.white,
+                    size: 18,
                   ),
                 ),
               ],
@@ -631,9 +841,10 @@ class _HeroCard extends StatelessWidget {
   }
 }
 
+/// Static "How it works" guideline. Purely informational — nothing here is
+/// tappable; it simply orients the user to the three-step flow.
 class _HowItWorks extends StatelessWidget {
-  const _HowItWorks({required this.onTap});
-  final VoidCallback onTap;
+  const _HowItWorks();
 
   @override
   Widget build(BuildContext context) {
@@ -649,36 +860,50 @@ class _HowItWorks extends StatelessWidget {
             letterSpacing: -0.3,
           ),
         ),
-        const SizedBox(height: 12),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+        const SizedBox(height: 3),
+        Text(
+          'Three simple steps to your new room',
+          style: GoogleFonts.fraunces(
+            color: ForgeColors.forgeSlate,
+            fontSize: 13,
+            fontStyle: FontStyle.italic,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.fromLTRB(18, 20, 18, 6),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: ForgeColors.forgeBorder),
+            boxShadow: [
+              BoxShadow(
+                color: ForgeColors.forgeBlack.withValues(alpha: 0.04),
+                blurRadius: 18,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: const Column(
             children: [
-              Expanded(
-                child: _StepCard(
-                  step: '1',
-                  icon: Icons.photo_camera_outlined,
-                  label: 'Snap your\nroom',
-                  onTap: onTap,
-                ),
+              _StepRow(
+                step: '01',
+                icon: Icons.photo_camera_outlined,
+                title: 'Snap your room',
+                caption: 'Take a photo of the space you want to transform.',
               ),
-              const _ChevronDivider(),
-              Expanded(
-                child: _StepCard(
-                  step: '2',
-                  icon: Icons.tune_rounded,
-                  label: 'Set your\nstyle',
-                  onTap: onTap,
-                ),
+              _StepRow(
+                step: '02',
+                icon: Icons.tune_rounded,
+                title: 'Set your style',
+                caption: 'Choose a look and tell us the vibe you love.',
               ),
-              const _ChevronDivider(),
-              Expanded(
-                child: _StepCard(
-                  step: '3',
-                  icon: Icons.auto_awesome,
-                  label: 'Get your\ndesign',
-                  onTap: onTap,
-                ),
+              _StepRow(
+                step: '03',
+                icon: Icons.auto_awesome,
+                title: 'Get your design',
+                caption: 'Our AI returns a styled room in seconds.',
+                isLast: true,
               ),
             ],
           ),
@@ -688,104 +913,95 @@ class _HowItWorks extends StatelessWidget {
   }
 }
 
-class _StepCard extends StatelessWidget {
-  const _StepCard({
+/// One step in the vertical "how it works" timeline. The leading icon medallion
+/// is joined to the next step by a thin connector line (suppressed on the last
+/// step). Purely informational — not interactive.
+class _StepRow extends StatelessWidget {
+  const _StepRow({
     required this.step,
     required this.icon,
-    required this.label,
-    required this.onTap,
+    required this.title,
+    required this.caption,
+    this.isLast = false,
   });
   final String step;
   final IconData icon;
-  final String label;
-  final VoidCallback onTap;
+  final String title;
+  final String caption;
+  final bool isLast;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: ForgeColors.forgeBorder),
-          ),
-          child: Stack(
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Leading rail: icon medallion + connector line down to the next step.
+          Column(
             children: [
-              Positioned(
-                top: 0,
-                right: 0,
-                child: Container(
-                  width: 20,
-                  height: 20,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: ForgeColors.forgeSurface,
-                    border: Border.all(color: ForgeColors.forgeBorder),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    step,
-                    style: GoogleFonts.inter(
-                      color: ForgeColors.forgeSlate,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                    ),
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: ForgeColors.forgeAmber.withValues(alpha: 0.12),
+                  border: Border.all(
+                    color: ForgeColors.forgeAmber.withValues(alpha: 0.3),
                   ),
                 ),
+                alignment: Alignment.center,
+                child: Icon(icon, color: ForgeColors.forgeRust, size: 21),
               ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: ForgeColors.forgeAmber.withValues(alpha: 0.14),
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(icon, color: ForgeColors.forgeRust, size: 18),
+              if (!isLast)
+                Expanded(
+                  child: Container(
+                    width: 2,
+                    margin: const EdgeInsets.symmetric(vertical: 4),
+                    color: ForgeColors.forgeBorder,
                   ),
-                  const SizedBox(height: 12),
+                ),
+            ],
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(top: 2, bottom: isLast ? 14 : 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    label,
+                    step,
                     style: GoogleFonts.inter(
+                      color: ForgeColors.forgeRust,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    title,
+                    style: GoogleFonts.fraunces(
                       color: ForgeColors.forgeBlack,
-                      fontSize: 12.5,
+                      fontSize: 16,
                       fontWeight: FontWeight.w600,
-                      height: 1.25,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    caption,
+                    style: GoogleFonts.inter(
+                      color: ForgeColors.forgeSlate,
+                      fontSize: 12.5,
+                      height: 1.35,
                     ),
                   ),
                 ],
               ),
-            ],
+            ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ChevronDivider extends StatelessWidget {
-  const _ChevronDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return const SizedBox(
-      width: 16,
-      child: Center(
-        child: Icon(
-          Icons.chevron_right_rounded,
-          color: ForgeColors.forgeSlate,
-          size: 18,
-        ),
+        ],
       ),
     );
   }

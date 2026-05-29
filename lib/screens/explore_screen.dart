@@ -341,7 +341,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       controller: widget.scrollController,
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
       children: [
-        const EditorialPageHeader(eyebrow: 'Inspiration', title: 'Explore'),
+        const EditorialPageHeader(title: 'Explore'),
         const SizedBox(height: 16),
         _SearchBar(
           controller: _searchController,

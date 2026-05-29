@@ -7,6 +7,7 @@ class AuthNotifier extends ChangeNotifier {
 
   bool get isAuthenticated => service.isAuthenticated;
   String? get userName => service.currentUser?.name;
+  String? get userAvatarUrl => service.currentUser?.avatarUrl;
 
   Future<void> login(String email, String password) async {
     await service.login(email: email, password: password);
@@ -44,6 +45,22 @@ class AuthNotifier extends ChangeNotifier {
     required String password,
   }) async {
     await service.resetPassword(email: email, code: code, password: password);
+  }
+
+  Future<void> updateProfile({
+    required String name,
+    Uint8List? avatarBytes,
+    String? avatarContentType,
+  }) async {
+    String? avatarUrl;
+    if (avatarBytes != null) {
+      avatarUrl = await service.uploadAvatar(
+        avatarBytes,
+        contentType: avatarContentType ?? 'image/jpeg',
+      );
+    }
+    await service.updateProfile(name: name, avatarUrl: avatarUrl);
+    notifyListeners();
   }
 
   Future<void> logout() async {
