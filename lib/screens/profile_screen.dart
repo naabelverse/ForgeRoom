@@ -1844,16 +1844,13 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
     return null;
   }
 
-  /// Whether "Update" should be enabled: not already saving, all three fields
-  /// individually valid, and the new password differs from the current one.
-  bool get _canSave {
-    if (_saving) return false;
-    if (_current.text.isEmpty) return false;
-    if (validateStrongPassword(_next.text) != null) return false;
-    if (_validateConfirm(_confirm.text) != null) return false;
-    if (_next.text == _current.text) return false;
-    return true;
-  }
+  /// The Save button stays tappable whenever a save isn't already in flight.
+  /// Full validation (required fields, strength, confirm match, "must differ
+  /// from current") runs in [_save] and surfaces as inline field errors — so
+  /// the button is never a silent dead-end: tapping an incomplete or invalid
+  /// form tells the user exactly what to fix. Mirrors the register and
+  /// forgot-password forms, which validate on submit rather than gating.
+  bool get _canSave => !_saving;
 
   Future<void> _save() async {
     // Compute inline errors so a stale/disabled tap still explains itself.
