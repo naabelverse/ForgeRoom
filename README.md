@@ -71,12 +71,25 @@ Note: the app falls back to **mock VLM / LLM / IKEA responses** when keys are
 missing, so the full UI flow works without API credentials for demos and alpha
 testing.
 
-### 3. API base URL
+### 3. Run on web vs Android emulator
 
-The Flutter app reads `API_BASE_URL` from `.env`. Defaults:
+The app auto-detects the backend host, so no config edits are needed when switching:
 
-- Android emulator: `http://10.0.2.2:3000`
-- Physical device on same Wi-Fi: `http://<your-LAN-IP>:3000`
+```bash
+# Web (Chrome) — talks to http://localhost:3000
+flutter run -d chrome
+
+# Android emulator — talks to http://10.0.2.2:3000 automatically
+flutter emulators --launch <emulator_id>   # or start one from Android Studio
+flutter run -d emulator-5554
+```
+
+Override the auto-detected URL only for special cases by setting `API_BASE_URL` in `.env`:
+
+- Physical device on the same Wi-Fi: `http://<your-computer-LAN-IP>:3000`
+- Deployed / staging backend: `https://api.example.com`
+
+Make sure the backend (`cd backend && npm run dev`) and MongoDB are running first.
 
 ## API endpoints
 
