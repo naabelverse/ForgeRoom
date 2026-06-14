@@ -9,12 +9,17 @@
   /// user manages it themselves (initials avatar / custom upload).
   final String? googleId;
 
+  /// Whether this account has a password set (false for Google-only accounts).
+  /// Drives whether "Change password" is offered in the profile.
+  final bool hasPassword;
+
   const AppUser({
     required this.id,
     required this.name,
     required this.email,
     this.avatarUrl,
     this.googleId,
+    this.hasPassword = true,
   });
 
   /// True when this account is linked to Google, meaning its photo comes from
@@ -30,6 +35,8 @@
       email: json['email']?.toString() ?? '',
       avatarUrl: (avatar == null || avatar.isEmpty) ? null : avatar,
       googleId: (google == null || google.isEmpty) ? null : google,
+      hasPassword:
+          json['hasPassword'] as bool? ?? (google == null || google.isEmpty),
     );
   }
 
@@ -39,5 +46,6 @@
         'email': email,
         if (avatarUrl != null) 'avatarUrl': avatarUrl,
         if (googleId != null) 'googleId': googleId,
+        'hasPassword': hasPassword,
       };
 }

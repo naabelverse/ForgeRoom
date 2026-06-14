@@ -47,6 +47,16 @@ class AuthNotifier extends ChangeNotifier {
     await service.resetPassword(email: email, code: code, password: password);
   }
 
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    await service.changePassword(
+      currentPassword: currentPassword,
+      newPassword: newPassword,
+    );
+  }
+
   Future<void> updateProfile({
     required String name,
     Uint8List? avatarBytes,
