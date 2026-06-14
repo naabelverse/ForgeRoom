@@ -131,6 +131,30 @@ class AuthService {
     throw AuthException(body['error']?.toString() ?? 'Password reset failed.');
   }
 
+  /// Changes the signed-in user's password. Requires the current password for
+  /// verification; the server rejects Google-only accounts and a wrong current
+  /// password with a descriptive [AuthException].
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    if (_token == null) {
+      throw AuthException('You must be signed in to change your password.');
+    }
+    final res = await http.post(
+      Uri.parse('${AppConstants.apiBaseUrl}/api/auth/change-password'),
+      headers: authHeaders(),
+      body: jsonEncode({
+        'currentPassword': currentPassword,
+        'newPassword': newPassword,
+      }),
+    );
+    final body = _decodeBody(res);
+    if (res.statusCode >= 200 && res.statusCode < 300) return;
+    throw AuthException(
+        body['error']?.toString() ?? 'Could not change password.');
+  }
+
   /// Updates the signed-in user's profile (currently just the display name).
   /// On success the cached user + persisted session are refreshed so the rest
   /// of the app reflects the new name immediately.

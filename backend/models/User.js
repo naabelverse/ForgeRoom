@@ -30,6 +30,7 @@ userSchema.methods.verifyPassword = function (plain) {
 
 userSchema.methods.toJSON = function () {
   const obj = this.toObject();
+  obj.hasPassword = !!this.passwordHash;
   delete obj.passwordHash;
   delete obj.__v;
   return obj;

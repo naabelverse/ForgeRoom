@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_notifier.dart';
 import '../providers/design_flow_provider.dart';
+import '../services/auth_service.dart';
 import '../utils/forge_animations.dart';
 import '../utils/theme.dart';
 import '../utils/validators.dart';
@@ -148,7 +149,10 @@ class ProfileScreen extends StatelessWidget {
                   _MenuItem(
                     icon: Icons.lock_outline_rounded,
                     label: 'Change password',
-                    onTap: () => _comingSoon(context, 'Change password'),
+                    onTap: () => _changePassword(
+                      context,
+                      user?.hasPassword ?? true,
+                    ),
                   ),
                 ],
               ),
@@ -249,6 +253,39 @@ class ProfileScreen extends StatelessWidget {
         initialAvatarUrl: currentAvatarUrl,
         isGoogleUser: isGoogleUser,
       ),
+    );
+  }
+
+  Future<void> _changePassword(BuildContext context, bool hasPassword) async {
+    // Google-only accounts have no password to change.
+    if (!hasPassword) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: ForgeColors.forgeBlack,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          content: Text(
+            "Your account uses Google sign-in — there's no password to change.",
+            style: GoogleFonts.inter(
+              color: ForgeColors.forgeCream,
+              fontSize: 13,
+            ),
+          ),
+          duration: const Duration(seconds: 3),
+        ),
+      );
+      return;
+    }
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => const _ChangePasswordSheet(),
     );
   }
 
@@ -1750,6 +1787,389 @@ class _AboutCloseButton extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Bottom sheet that lets a signed-in email/password user change their password.
+/// Requires the current password (verified server-side), a strong new password,
+/// and a matching confirmation. Mirrors [_EditProfileSheet]'s look and feel.
+class _ChangePasswordSheet extends StatefulWidget {
+  const _ChangePasswordSheet();
+
+  @override
+  State<_ChangePasswordSheet> createState() => _ChangePasswordSheetState();
+}
+
+class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
+  final _current = TextEditingController();
+  final _next = TextEditingController();
+  final _confirm = TextEditingController();
+
+  bool _showCurrent = false;
+  bool _showNext = false;
+  bool _showConfirm = false;
+  bool _saving = false;
+
+  // Inline errors shown under each field; null means valid/untouched.
+  String? _currentError;
+  String? _nextError;
+  String? _confirmError;
+
+  @override
+  void initState() {
+    super.initState();
+    _current.addListener(_revalidate);
+    _next.addListener(_revalidate);
+    _confirm.addListener(_revalidate);
+  }
+
+  // Refreshes the Update button's enabled state as the user types.
+  void _revalidate() => setState(() {});
+
+  @override
+  void dispose() {
+    _current.removeListener(_revalidate);
+    _next.removeListener(_revalidate);
+    _confirm.removeListener(_revalidate);
+    _current.dispose();
+    _next.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  String? _validateConfirm(String value) {
+    if (value.isEmpty) return 'Re-enter your new password';
+    if (value != _next.text) return 'Passwords do not match';
+    return null;
+  }
+
+  /// Whether "Update" should be enabled: not already saving, all three fields
+  /// individually valid, and the new password differs from the current one.
+  bool get _canSave {
+    if (_saving) return false;
+    if (_current.text.isEmpty) return false;
+    if (validateStrongPassword(_next.text) != null) return false;
+    if (_validateConfirm(_confirm.text) != null) return false;
+    if (_next.text == _current.text) return false;
+    return true;
+  }
+
+  Future<void> _save() async {
+    // Compute inline errors so a stale/disabled tap still explains itself.
+    final currentErr =
+        _current.text.isEmpty ? 'Enter your current password' : null;
+    final nextErr = validateStrongPassword(_next.text) ??
+        (_next.text == _current.text
+            ? 'Choose a password different from your current one'
+            : null);
+    final confirmErr = _validateConfirm(_confirm.text);
+    if (currentErr != null || nextErr != null || confirmErr != null) {
+      setState(() {
+        _currentError = currentErr;
+        _nextError = nextErr;
+        _confirmError = confirmErr;
+      });
+      return;
+    }
+
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    setState(() {
+      _saving = true;
+      _currentError = null;
+      _nextError = null;
+      _confirmError = null;
+    });
+    try {
+      await context.read<AuthNotifier>().changePassword(
+            currentPassword: _current.text,
+            newPassword: _next.text,
+          );
+      navigator.pop();
+      messenger.showSnackBar(_snack('Password updated'));
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        // Surface a wrong-current-password error on the relevant field;
+        // everything else goes on the new-password field.
+        final msg = e.message;
+        if (msg.toLowerCase().contains('current password')) {
+          _currentError = msg;
+        } else {
+          _nextError = msg;
+        }
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      messenger.showSnackBar(
+        _snack('Something went wrong. Please try again.', isError: true),
+      );
+    }
+  }
+
+  SnackBar _snack(String message, {bool isError = false}) {
+    return SnackBar(
+      backgroundColor:
+          isError ? ForgeColors.forgeError : ForgeColors.forgeBlack,
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      content: Text(
+        message,
+        style: GoogleFonts.inter(color: ForgeColors.forgeCream, fontSize: 13),
+      ),
+      duration: const Duration(seconds: 2),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(20, 14, 20, 20 + bottomInset),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 38,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: ForgeColors.forgeBorder,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: ForgeColors.forgeAmber.withValues(alpha: 0.14),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.lock_outline_rounded,
+                    color: ForgeColors.forgeRust,
+                    size: 18,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Change password',
+                    style: GoogleFonts.dmSerifDisplay(
+                      color: ForgeColors.forgeBlack,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w400,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 22),
+            _PasswordField(
+              label: 'CURRENT PASSWORD',
+              controller: _current,
+              obscure: !_showCurrent,
+              onToggle: () => setState(() => _showCurrent = !_showCurrent),
+              enabled: !_saving,
+              error: _currentError,
+              autofocus: true,
+            ),
+            const SizedBox(height: 16),
+            _PasswordField(
+              label: 'NEW PASSWORD',
+              controller: _next,
+              obscure: !_showNext,
+              onToggle: () => setState(() => _showNext = !_showNext),
+              enabled: !_saving,
+              error: _nextError,
+            ),
+            const SizedBox(height: 16),
+            _PasswordField(
+              label: 'CONFIRM NEW PASSWORD',
+              controller: _confirm,
+              obscure: !_showConfirm,
+              onToggle: () => setState(() => _showConfirm = !_showConfirm),
+              enabled: !_saving,
+              error: _confirmError,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _save(),
+            ),
+            const SizedBox(height: 24),
+            Row(
+              children: [
+                Expanded(
+                  child: Material(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(999),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(999),
+                      onTap: _saving ? null : () => Navigator.pop(context),
+                      child: Container(
+                        height: 54,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999),
+                          color: ForgeColors.forgeSurface,
+                          border: Border.all(
+                            color: ForgeColors.forgeBorder,
+                            width: 1.4,
+                          ),
+                        ),
+                        child: Text(
+                          'Cancel',
+                          style: GoogleFonts.inter(
+                            color: _saving
+                                ? ForgeColors.forgeBorder
+                                : ForgeColors.forgeSlate,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _SaveButton(
+                    enabled: _canSave,
+                    saving: _saving,
+                    onTap: _save,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A labelled, obscured password input with a show/hide eye toggle and an
+/// optional inline error — used three times in [_ChangePasswordSheet].
+class _PasswordField extends StatelessWidget {
+  const _PasswordField({
+    required this.label,
+    required this.controller,
+    required this.obscure,
+    required this.onToggle,
+    required this.enabled,
+    this.error,
+    this.autofocus = false,
+    this.textInputAction,
+    this.onSubmitted,
+  });
+
+  final String label;
+  final TextEditingController controller;
+  final bool obscure;
+  final VoidCallback onToggle;
+  final bool enabled;
+  final String? error;
+  final bool autofocus;
+  final TextInputAction? textInputAction;
+  final ValueChanged<String>? onSubmitted;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: GoogleFonts.inter(
+            color: ForgeColors.forgeSlate,
+            fontSize: 10.5,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 1.2,
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: controller,
+          enabled: enabled,
+          obscureText: obscure,
+          autofocus: autofocus,
+          textInputAction: textInputAction,
+          onSubmitted: onSubmitted,
+          style: GoogleFonts.inter(
+            fontSize: 15,
+            color: ForgeColors.forgeBlack,
+          ),
+          decoration: InputDecoration(
+            hintText: '••••••••',
+            hintStyle: GoogleFonts.inter(
+              color: ForgeColors.forgeSlate,
+              fontSize: 15,
+            ),
+            errorText: error,
+            errorStyle: GoogleFonts.inter(
+              color: ForgeColors.forgeError,
+              fontSize: 12,
+            ),
+            prefixIcon: const Icon(
+              Icons.lock_outline_rounded,
+              color: ForgeColors.forgeSlate,
+              size: 19,
+            ),
+            prefixIconConstraints: const BoxConstraints(
+              minWidth: 44,
+              minHeight: 44,
+            ),
+            suffixIcon: IconButton(
+              icon: Icon(
+                obscure ? Icons.visibility : Icons.visibility_off,
+                color: ForgeColors.forgeSlate,
+                size: 19,
+              ),
+              onPressed: enabled ? onToggle : null,
+            ),
+            filled: true,
+            fillColor: ForgeColors.forgeSurface,
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 14,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: ForgeColors.forgeBorder),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: ForgeColors.forgeBorder),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide:
+                  const BorderSide(color: ForgeColors.forgeAmber, width: 1.5),
+            ),
+            errorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide:
+                  const BorderSide(color: ForgeColors.forgeError, width: 1.2),
+            ),
+            focusedErrorBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide:
+                  const BorderSide(color: ForgeColors.forgeError, width: 1.5),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

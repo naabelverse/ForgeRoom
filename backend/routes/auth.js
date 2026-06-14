@@ -279,4 +279,51 @@ router.patch('/me', authRequired, async (req, res, next) => {
   }
 });
 
+router.post('/change-password', authRequired, async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body || {};
+    if (
+      typeof currentPassword !== 'string' ||
+      typeof newPassword !== 'string' ||
+      !currentPassword ||
+      !newPassword
+    ) {
+      return res
+        .status(400)
+        .json({ error: 'currentPassword and newPassword are required' });
+    }
+    if (newPassword.length < 8) {
+      return res
+        .status(400)
+        .json({ error: 'Password must be at least 8 characters' });
+    }
+
+    const user = await User.findById(req.userId);
+    if (!user) return res.status(404).json({ error: 'User not found' });
+
+    if (!user.passwordHash) {
+      return res.status(400).json({
+        error: 'This account signs in with Google and has no password to change.',
+      });
+    }
+
+    const ok = await user.verifyPassword(currentPassword);
+    if (!ok) {
+      return res.status(401).json({ error: 'Current password is incorrect.' });
+    }
+
+    if (newPassword === currentPassword) {
+      return res.status(400).json({
+        error: 'New password must be different from your current one.',
+      });
+    }
+
+    user.passwordHash = await User.hashPassword(newPassword);
+    await user.save();
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
 module.exports = router;

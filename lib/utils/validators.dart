@@ -25,3 +25,19 @@ String? validateFullName(String? v) {
   }
   return null;
 }
+
+/// The single source of truth for new-password strength validation. Shared by
+/// the registration form, the forgot-password reset step, and the
+/// change-password sheet so the rules and inline error messages stay in sync.
+String? validateStrongPassword(String? v) {
+  final value = v ?? '';
+  if (value.isEmpty) return 'Enter a password';
+  if (value.length < 8) return 'At least 8 characters';
+  if (!RegExp(r'[A-Z]').hasMatch(value)) return 'Add an uppercase letter';
+  if (!RegExp(r'[a-z]').hasMatch(value)) return 'Add a lowercase letter';
+  if (!RegExp(r'\d').hasMatch(value)) return 'Add a number';
+  if (!RegExp(r'[^A-Za-z0-9]').hasMatch(value)) {
+    return 'Add a special character';
+  }
+  return null;
+}
