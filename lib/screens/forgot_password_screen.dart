@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../providers/auth_notifier.dart';
 import '../services/auth_service.dart';
 import '../utils/theme.dart';
+import '../utils/validators.dart';
 
 enum _Step { email, otp, password, done }
 
@@ -503,7 +504,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 color: ForgeColors.forgeSlate,
               ),
             ),
-            validator: _validateStrongPassword,
+            validator: validateStrongPassword,
           ),
           const SizedBox(height: 18),
           const _FieldLabel(label: 'Confirm New Password'),
@@ -611,19 +612,6 @@ String? _validateEmail(String? v) {
     r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$',
   ).hasMatch(value);
   return ok ? null : 'Enter a valid email';
-}
-
-String? _validateStrongPassword(String? v) {
-  final value = v ?? '';
-  if (value.isEmpty) return 'Enter a password';
-  if (value.length < 8) return 'At least 8 characters';
-  if (!RegExp(r'[A-Z]').hasMatch(value)) return 'Add an uppercase letter';
-  if (!RegExp(r'[a-z]').hasMatch(value)) return 'Add a lowercase letter';
-  if (!RegExp(r'\d').hasMatch(value)) return 'Add a number';
-  if (!RegExp(r'[^A-Za-z0-9]').hasMatch(value)) {
-    return 'Add a special character';
-  }
-  return null;
 }
 
 class _StepHeader extends StatelessWidget {
