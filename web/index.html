@@ -32,6 +32,18 @@
   <title>forgeroom</title>
   <link rel="manifest" href="manifest.json">
 
+  <!--
+    Hide the browser's built-in password reveal / clear controls (Edge & some
+    Chromium versions inject an "eye" into <input type=password>). The app draws
+    its own visibility toggle, so the native one is a confusing duplicate.
+  -->
+  <style>
+    input::-ms-reveal,
+    input::-ms-clear {
+      display: none;
+    }
+  </style>
+
   <!-- Google Sign-In Web Client ID -->
   <meta name="google-signin-client_id" content="977402601001-ssvkaf6dn33r6lffelf6c08q3pg222d5.apps.googleusercontent.com">
 </head>

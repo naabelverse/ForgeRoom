@@ -10,7 +10,9 @@ import '../utils/forge_animations.dart';
 import '../utils/theme.dart';
 import '../utils/validators.dart';
 import '../widgets/editorial_header.dart';
+import '../widgets/legal_content.dart';
 import '../widgets/profile_avatar.dart';
+import 'license_screen.dart';
 import 'login_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -165,12 +167,14 @@ class ProfileScreen extends StatelessWidget {
                   _MenuItem(
                     icon: Icons.shield_outlined,
                     label: 'Privacy policy',
-                    onTap: () => _comingSoon(context, 'Privacy policy'),
+                    onTap: () =>
+                        showLegalViewer(context, focus: LegalSection.privacy),
                   ),
                   _MenuItem(
                     icon: Icons.description_outlined,
                     label: 'Terms of service',
-                    onTap: () => _comingSoon(context, 'Terms of service'),
+                    onTap: () =>
+                        showLegalViewer(context, focus: LegalSection.terms),
                   ),
                   _MenuItem(
                     icon: Icons.help_outline_rounded,
@@ -200,18 +204,12 @@ class ProfileScreen extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 20),
-            Center(
-              child: Text(
-                'ForgeRoom · v1.0.0',
-                style: GoogleFonts.fraunces(
-                  color: ForgeColors.forgeSlate.withValues(alpha: 0.7),
-                  fontSize: 11,
-                  fontStyle: FontStyle.italic,
-                  letterSpacing: 0.3,
-                ),
-              ),
+            const SizedBox(height: 30),
+            ForgeAnimations.fadeInUp(
+              delay: const Duration(milliseconds: 440),
+              const _AppBranding(),
             ),
+            const SizedBox(height: 8),
           ],
         ),
       ),
@@ -219,12 +217,17 @@ class ProfileScreen extends StatelessWidget {
   }
 
   void _aboutDialog(BuildContext context) {
-    showAboutDialog(
+    showDialog<void>(
       context: context,
-      applicationName: 'ForgeRoom',
-      applicationVersion: '1.0.0',
-      applicationLegalese:
-          'Multi-modal AI-assisted interior design for Malaysian first-time homeowners and students.',
+      barrierColor: ForgeColors.forgeBlack.withValues(alpha: 0.48),
+      builder: (ctx) => _AboutForgeRoomDialog(
+        // Hands off to Flutter's standard licenses page after closing the
+        // custom modal, so the two views don't stack on top of each other.
+        onViewLicenses: () {
+          Navigator.of(ctx).pop();
+          showForgeLicensePage(context);
+        },
+      ),
     );
   }
 
@@ -298,58 +301,78 @@ class _ProfileCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          // Avatar — Google photo / custom upload when present, otherwise the
-          // shared initials avatar. Same widget the home screen uses, so the
-          // two screens read as one product.
-          ProfileAvatar(
-            size: 62,
-            name: name,
-            avatarUrl: avatarUrl,
-            border: Border.all(color: ForgeColors.forgeBorder),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.playfairDisplay(
-                    color: ForgeColors.forgeBlack,
-                    fontSize: 19,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.3,
-                  ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Responsive guard: on narrow cards (small screens or large system
+          // font scales) collapse the Edit button to an icon-only pill so the
+          // email column keeps the room it needs to stay fully visible.
+          final scale = MediaQuery.textScalerOf(context).scale(1);
+          final compactEdit = constraints.maxWidth < 290 * scale;
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Avatar — Google photo / custom upload when present, otherwise
+              // the shared initials avatar. Same widget the home screen uses,
+              // so the two screens read as one product.
+              ProfileAvatar(
+                size: 62,
+                name: name,
+                avatarUrl: avatarUrl,
+                border: Border.all(color: ForgeColors.forgeBorder),
+              ),
+              const SizedBox(width: 16),
+              // Name + full email. Takes all the space the avatar and (compact)
+              // Edit button don't, so the email is never squeezed off-screen.
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.playfairDisplay(
+                        color: ForgeColors.forgeBlack,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    // Full email — no ellipsis. Wraps to a second line when the
+                    // card is too narrow to show it on one, so long addresses
+                    // stay completely readable.
+                    Text(
+                      email.isEmpty ? 'No email' : email,
+                      maxLines: 2,
+                      softWrap: true,
+                      style: GoogleFonts.inter(
+                        color: ForgeColors.forgeSlate,
+                        fontSize: 12.5,
+                        height: 1.3,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  email.isEmpty ? 'No email' : email,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.inter(
-                    color: ForgeColors.forgeSlate,
-                    fontSize: 12.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          _EditButton(onTap: onEdit),
-        ],
+              ),
+              const SizedBox(width: 12),
+              _EditButton(onTap: onEdit, compact: compactEdit),
+            ],
+          );
+        },
       ),
     );
   }
 }
 
 class _EditButton extends StatelessWidget {
-  const _EditButton({required this.onTap});
+  const _EditButton({required this.onTap, this.compact = false});
   final VoidCallback onTap;
+
+  /// When true, render an icon-only pill (no "Edit" label) to reclaim
+  /// horizontal space for the email on narrow cards.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -363,7 +386,9 @@ class _EditButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(999),
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+            padding: compact
+                ? const EdgeInsets.all(10)
+                : const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(999),
               gradient: LinearGradient(
@@ -385,29 +410,95 @@ class _EditButton extends StatelessWidget {
                 ),
               ],
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.edit_outlined,
-                  color: ForgeColors.forgeRust,
-                  size: 15,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  'Edit',
-                  style: GoogleFonts.inter(
+            child: compact
+                ? const Icon(
+                    Icons.edit_outlined,
                     color: ForgeColors.forgeRust,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.2,
+                    size: 16,
+                  )
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.edit_outlined,
+                        color: ForgeColors.forgeRust,
+                        size: 15,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Edit',
+                        style: GoogleFonts.inter(
+                          color: ForgeColors.forgeRust,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Premium product-identity footer at the bottom of the profile feed: a
+/// sparkle + serif wordmark, a refined tagline, then a quiet version line.
+/// Replaces the old developer-style "ForgeRoom · v1.0.0" label.
+class _AppBranding extends StatelessWidget {
+  const _AppBranding();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        // Wordmark — sparkle + name, the visual anchor of the block.
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.auto_awesome,
+              size: 15,
+              color: ForgeColors.forgeRust.withValues(alpha: 0.85),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'ForgeRoom',
+              style: GoogleFonts.playfairDisplay(
+                color: ForgeColors.forgeBlack,
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.2,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 7),
+        // Tagline — refined editorial italic, slightly softened.
+        Text(
+          'AI-Assisted Interior Design',
+          textAlign: TextAlign.center,
+          style: GoogleFonts.fraunces(
+            color: ForgeColors.forgeSlate.withValues(alpha: 0.85),
+            fontSize: 12.5,
+            fontStyle: FontStyle.italic,
+            letterSpacing: 0.2,
+          ),
+        ),
+        const SizedBox(height: 10),
+        // Version — quiet, low-opacity, clearly secondary.
+        Text(
+          'Version 1.0.0',
+          textAlign: TextAlign.center,
+          style: GoogleFonts.inter(
+            color: ForgeColors.forgeSlate.withValues(alpha: 0.5),
+            fontSize: 10.5,
+            fontWeight: FontWeight.w500,
+            letterSpacing: 0.6,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -417,15 +508,33 @@ class _StatsRow extends StatelessWidget {
   final List history;
 
   static const _months = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
   ];
 
   @override
   Widget build(BuildContext context) {
     final total = history.length;
-    final styles = history.map((d) => d.style).where((s) => s != null && s.toString().isNotEmpty).toSet().length;
-    final rooms = history.map((d) => d.roomType).where((r) => r != null && r.toString().isNotEmpty).toSet().length;
+    final styles = history
+        .map((d) => d.style)
+        .where((s) => s != null && s.toString().isNotEmpty)
+        .toSet()
+        .length;
+    final rooms = history
+        .map((d) => d.roomType)
+        .where((r) => r != null && r.toString().isNotEmpty)
+        .toSet()
+        .length;
 
     final now = DateTime.now();
     final memberSince = 'Member since ${_months[now.month - 1]} ${now.year}';
@@ -601,7 +710,9 @@ class _MenuItem extends StatelessWidget {
                 ),
                 child: Icon(
                   icon,
-                  color: isDestructive ? ForgeColors.forgeError : ForgeColors.forgeRust,
+                  color: isDestructive
+                      ? ForgeColors.forgeError
+                      : ForgeColors.forgeRust,
                   size: 16,
                 ),
               ),
@@ -819,7 +930,8 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
 
   SnackBar _snack(String message, {bool isError = false}) {
     return SnackBar(
-      backgroundColor: isError ? ForgeColors.forgeError : ForgeColors.forgeBlack,
+      backgroundColor:
+          isError ? ForgeColors.forgeError : ForgeColors.forgeBlack,
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       content: Text(
@@ -832,7 +944,8 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
 
   Widget _avatarPreview() {
     if (_pickedBytes != null) {
-      return Image.memory(_pickedBytes!, width: 92, height: 92, fit: BoxFit.cover);
+      return Image.memory(_pickedBytes!,
+          width: 92, height: 92, fit: BoxFit.cover);
     }
     final url = widget.initialAvatarUrl;
     if (url != null && url.isNotEmpty) {
@@ -1047,18 +1160,18 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide:
-                      const BorderSide(color: ForgeColors.forgeAmber, width: 1.5),
+                  borderSide: const BorderSide(
+                      color: ForgeColors.forgeAmber, width: 1.5),
                 ),
                 errorBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide:
-                      const BorderSide(color: ForgeColors.forgeError, width: 1.2),
+                  borderSide: const BorderSide(
+                      color: ForgeColors.forgeError, width: 1.2),
                 ),
                 focusedErrorBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
-                  borderSide:
-                      const BorderSide(color: ForgeColors.forgeError, width: 1.5),
+                  borderSide: const BorderSide(
+                      color: ForgeColors.forgeError, width: 1.5),
                 ),
               ),
             ),
@@ -1159,7 +1272,9 @@ class _SaveButton extends StatelessWidget {
                       colors: [ForgeColors.forgeAmber, ForgeColors.forgeRust],
                     )
                   : null,
-              color: active ? null : ForgeColors.forgeBorder.withValues(alpha: 0.6),
+              color: active
+                  ? null
+                  : ForgeColors.forgeBorder.withValues(alpha: 0.6),
               boxShadow: active
                   ? [
                       BoxShadow(
@@ -1242,6 +1357,399 @@ class _PhotoSourceTile extends StatelessWidget {
         ),
       ),
       onTap: onTap,
+    );
+  }
+}
+
+/// Premium "About ForgeRoom" modal. A bespoke replacement for Flutter's stock
+/// [showAboutDialog]: warm beige surface, a branded gradient app-mark, a
+/// version badge, a low-opacity interior-design furniture motif, a three-up
+/// feature strip, and the brand's amber→rust action language. Scrolls within a
+/// height cap and folds its decorative motif away on narrow screens so it stays
+/// intact at large text scales and on small phones.
+class _AboutForgeRoomDialog extends StatelessWidget {
+  const _AboutForgeRoomDialog({required this.onViewLicenses});
+
+  final VoidCallback onViewLicenses;
+
+  // Slightly darker than forgeSlate so the body copy clears WCAG AA on the
+  // warm surface while still reading as a quiet, muted tone.
+  static final Color _muted = ForgeColors.forgeBlack.withValues(alpha: 0.7);
+
+  @override
+  Widget build(BuildContext context) {
+    final maxHeight = MediaQuery.of(context).size.height * 0.86;
+
+    return Dialog(
+      backgroundColor: ForgeColors.forgeSurface,
+      elevation: 14,
+      shadowColor: ForgeColors.forgeBlack.withValues(alpha: 0.28),
+      clipBehavior: Clip.antiAlias,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: 440, maxHeight: maxHeight),
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 26, 24, 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _header(),
+                const SizedBox(height: 20),
+                _fadeDivider(),
+                const SizedBox(height: 18),
+                Text(
+                  'Multi-modal AI-assisted interior design for Malaysian '
+                  'first-time homeowners and students.',
+                  style: GoogleFonts.inter(
+                    color: _muted,
+                    fontSize: 13.5,
+                    height: 1.55,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: 0.1,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                _features(),
+                const SizedBox(height: 22),
+                _actions(context),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// App-mark + wordmark + version badge, with the furniture motif trailing on
+  /// the right. The motif folds away below 330px so the wordmark never collides
+  /// with it on small screens or at large text scales.
+  Widget _header() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final showMotif = constraints.maxWidth > 330;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            // Branded gradient app icon — the sparkle is ForgeRoom's mark,
+            // matching the profile footer and edit-profile sheet.
+            Container(
+              width: 58,
+              height: 58,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [ForgeColors.forgeAmber, ForgeColors.forgeRust],
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: ForgeColors.forgeRust.withValues(alpha: 0.32),
+                    blurRadius: 16,
+                    offset: const Offset(0, 7),
+                  ),
+                ],
+              ),
+              alignment: Alignment.center,
+              child: const Icon(
+                Icons.auto_awesome,
+                color: ForgeColors.forgeCream,
+                size: 28,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'ForgeRoom',
+                    style: GoogleFonts.playfairDisplay(
+                      color: ForgeColors.forgeBlack,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.4,
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  // Version badge — small rounded amber pill.
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: ForgeColors.forgeAmber.withValues(alpha: 0.13),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: ForgeColors.forgeAmber.withValues(alpha: 0.32),
+                      ),
+                    ),
+                    child: Text(
+                      'v1.0.0',
+                      style: GoogleFonts.inter(
+                        color: ForgeColors.forgeRust,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (showMotif) ...[
+              const SizedBox(width: 12),
+              _furnitureMotif(),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
+  /// Low-opacity interior-design line motif — armchair, floor lamp, indoor
+  /// plant, wall frame — arranged 2×2. Decorative only; hidden from screen
+  /// readers.
+  Widget _furnitureMotif() {
+    Widget glyph(IconData icon) => Icon(
+          icon,
+          size: 21,
+          color: ForgeColors.forgeRust.withValues(alpha: 0.16),
+        );
+    return ExcludeSemantics(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              glyph(Icons.chair_outlined),
+              const SizedBox(width: 9),
+              glyph(Icons.light_outlined),
+            ],
+          ),
+          const SizedBox(height: 9),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              glyph(Icons.local_florist_outlined),
+              const SizedBox(width: 9),
+              glyph(Icons.image_outlined),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Centre-fading hairline divider — softer than a flat rule.
+  Widget _fadeDivider() {
+    return Container(
+      height: 1,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            ForgeColors.forgeBorder.withValues(alpha: 0),
+            ForgeColors.forgeBorder,
+            ForgeColors.forgeBorder.withValues(alpha: 0),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Three equal-width feature columns on a warm cream card, parted by faint
+  /// vertical dividers that stretch to the tallest column.
+  Widget _features() {
+    Widget divider() => Container(
+          width: 1,
+          margin: const EdgeInsets.symmetric(vertical: 6),
+          color: ForgeColors.forgeBorder,
+        );
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 6),
+      decoration: BoxDecoration(
+        color: ForgeColors.forgeCream,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: ForgeColors.forgeBorder),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Expanded(
+              child: _AboutFeature(
+                icon: Icons.layers_outlined,
+                title: 'Multi-modal',
+                description: 'Combines room photos, dimensions, text and style',
+              ),
+            ),
+            divider(),
+            const Expanded(
+              child: _AboutFeature(
+                icon: Icons.auto_awesome,
+                title: 'AI-Assisted',
+                description: 'Smart design suggestions tailored to your space',
+              ),
+            ),
+            divider(),
+            const Expanded(
+              child: _AboutFeature(
+                icon: Icons.shopping_bag_outlined,
+                title: 'Product\nSuggestions',
+                description: 'Furniture and decor\nsuggestions',
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Bottom-right actions: a quiet "View licenses" text button and the primary
+  /// caramel→rust "Close" pill.
+  Widget _actions(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.end,
+      children: [
+        TextButton(
+          onPressed: onViewLicenses,
+          style: TextButton.styleFrom(
+            foregroundColor: ForgeColors.forgeRust,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(999),
+            ),
+          ),
+          child: Text(
+            'View licenses',
+            style: GoogleFonts.inter(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        _AboutCloseButton(onTap: () => Navigator.of(context).pop()),
+      ],
+    );
+  }
+}
+
+/// A single column in the About dialog's feature strip: an amber icon chip, a
+/// bold title, and a short muted caption — all centre-aligned.
+class _AboutFeature extends StatelessWidget {
+  const _AboutFeature({
+    required this.icon,
+    required this.title,
+    required this.description,
+  });
+
+  final IconData icon;
+  final String title;
+  final String description;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: ForgeColors.forgeAmber.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: ForgeColors.forgeAmber.withValues(alpha: 0.22),
+              ),
+            ),
+            alignment: Alignment.center,
+            child: Icon(icon, color: ForgeColors.forgeRust, size: 20),
+          ),
+          const SizedBox(height: 11),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.inter(
+              color: ForgeColors.forgeBlack,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.1,
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            description,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.inter(
+              color: ForgeColors.forgeBlack.withValues(alpha: 0.6),
+              fontSize: 10.5,
+              height: 1.36,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Primary "Close" action for the About dialog — the brand's amber→rust
+/// gradient pill with a soft glow and cream label.
+class _AboutCloseButton extends StatelessWidget {
+  const _AboutCloseButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Close',
+      button: true,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [ForgeColors.forgeAmber, ForgeColors.forgeRust],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: ForgeColors.forgeRust.withValues(alpha: 0.30),
+                  blurRadius: 14,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Text(
+              'Close',
+              style: GoogleFonts.inter(
+                color: ForgeColors.forgeCream,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.2,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
