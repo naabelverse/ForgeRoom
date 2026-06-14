@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../providers/auth_notifier.dart';
 import '../utils/forge_animations.dart';
 import '../utils/theme.dart';
-import '../widgets/particle_field.dart';
 import 'home_screen.dart';
 import 'landing_screen.dart';
 
@@ -15,58 +14,59 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen>
-    with TickerProviderStateMixin {
-  late final AnimationController _logoController;
-  late final AnimationController _textController;
-  late final Animation<double> _logoScale;
-  late final Animation<double> _logoFade;
-  late final Animation<double> _textFade;
-  late final Animation<Offset> _textSlide;
+    with SingleTickerProviderStateMixin {
+  static const _word = 'FORGEROOM';
+
+  late final AnimationController _c;
+  late final double _wordWidth;
+  bool _routed = false;
 
   @override
   void initState() {
     super.initState();
 
-    _logoController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    );
-    _textController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 700),
-    );
+    // Measure the rendered word width once so the underline can use an
+    // explicit width (no fragile FractionallySizedBox / IntrinsicWidth).
+    final tp = TextPainter(
+      text: TextSpan(text: _word, style: _letterStyle()),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    _wordWidth = tp.width;
 
-    _logoScale = Tween<double>(begin: 0.82, end: 1.0).animate(
-      CurvedAnimation(parent: _logoController, curve: Curves.easeOutCubic),
-    );
-    _logoFade = CurvedAnimation(
-      parent: _logoController,
-      curve: Curves.easeOut,
-    );
-    _textFade = CurvedAnimation(
-      parent: _textController,
-      curve: Curves.easeOut,
-    );
-    _textSlide = Tween<Offset>(
-      begin: const Offset(0, 0.25),
-      end: Offset.zero,
-    ).animate(
-      CurvedAnimation(parent: _textController, curve: Curves.easeOutCubic),
-    );
+    _c = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 8000),
+    )..forward();
 
-    _logoController.forward();
-    Future.delayed(const Duration(milliseconds: 380), () {
-      if (mounted) _textController.forward();
+    _c.addListener(() {
+      if (!_routed && _c.value >= 0.90) {
+        _routed = true;
+        _route();
+      }
     });
-
-    Future.delayed(const Duration(milliseconds: 1700), _route);
   }
 
   @override
   void dispose() {
-    _logoController.dispose();
-    _textController.dispose();
+    _c.dispose();
     super.dispose();
+  }
+
+  TextStyle _letterStyle({Color color = ForgeColors.forgeCream}) {
+    return GoogleFonts.cinzel(
+      color: color,
+      fontSize: 44,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 6,
+      height: 1.0,
+      shadows: [
+        Shadow(
+          color: Colors.black.withValues(alpha: 0.55),
+          blurRadius: 18,
+          offset: const Offset(0, 3),
+        ),
+      ],
+    );
   }
 
   void _route() {
@@ -75,7 +75,7 @@ class _SplashScreenState extends State<SplashScreen>
     final next = auth.isAuthenticated
         ? const HomeScreen()
         : const LandingScreen();
-    Navigator.pushReplacement(context, ForgeAnimations.fadeThrough(next));
+    Navigator.pushReplacement(context, ForgeAnimations.circleReveal(next));
   }
 
   @override
@@ -86,65 +86,83 @@ class _SplashScreenState extends State<SplashScreen>
         fit: StackFit.expand,
         children: [
           const _AmbientBackdrop(),
-          const Positioned.fill(
-            child: ParticleField(
-              count: 50,
-              color: ForgeColors.forgeAmber,
-              maxRadius: 2.2,
-              speed: 0.8,
-            ),
-          ),
-          SafeArea(
-            child: Column(
-              children: [
-                const Spacer(flex: 5),
-                FadeTransition(
-                  opacity: _logoFade,
-                  child: ScaleTransition(
-                    scale: _logoScale,
-                    child: _GlowLogo(),
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: RepaintBoundary(
+                  child: AnimatedBuilder(
+                    animation: _c,
+                    builder: (_, __) => _wordmark(_c.value),
                   ),
                 ),
-                const SizedBox(height: 28),
-                FadeTransition(
-                  opacity: _textFade,
-                  child: SlideTransition(
-                    position: _textSlide,
-                    child: Column(
-                      children: [
-                        Text(
-                          'FORGEROOM',
-                          style: GoogleFonts.cinzel(
-                            color: ForgeColors.forgeCream,
-                            fontSize: 28,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 5,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          'Design your space, your way.',
-                          style: GoogleFonts.fraunces(
-                            color: ForgeColors.forgeSlate,
-                            fontSize: 14,
-                            fontStyle: FontStyle.italic,
-                            letterSpacing: 0.3,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const Spacer(flex: 6),
-                FadeTransition(
-                  opacity: _textFade,
-                  child: const _BrandProgressBar(),
-                ),
-                const SizedBox(height: 48),
-              ],
+              ),
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _wordmark(double t) {
+    final underlineP =
+        Curves.easeInOut.transform(((t - 0.62) / 0.12).clamp(0.0, 1.0));
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var i = 0; i < _word.length; i++) _letter(i, t),
+          ],
+        ),
+        const SizedBox(height: 14),
+        // Underline with an explicit width — grows left-to-right.
+        SizedBox(
+          width: _wordWidth,
+          height: 3,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              width: _wordWidth * underlineP,
+              height: 3,
+              decoration: BoxDecoration(
+                color: ForgeColors.forgeAmber,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _letter(int i, double t) {
+    final start = 0.10 + (i / _word.length) * 0.42;
+    final p = ((t - start) / 0.10).clamp(0.0, 1.0);
+    final fade = Curves.easeOut.transform(p);
+    final ease = Curves.easeOutBack.transform(p); // overshoot: 0 → >1 → 1
+
+    // Squash-stretch: wide & short → overshoot tall → settle to 1.0.
+    final sy = 0.5 + 0.5 * ease;
+    final sx = 1.2 - 0.2 * ease;
+    final dy = (1 - fade) * 16;
+
+    return Transform.translate(
+      offset: Offset(0, dy),
+      child: Transform.scale(
+        scaleX: sx,
+        scaleY: sy,
+        alignment: Alignment.bottomCenter,
+        child: Text(
+          _word[i],
+          style: _letterStyle(
+            color: ForgeColors.forgeCream.withValues(alpha: fade),
+          ),
+        ),
       ),
     );
   }
@@ -186,103 +204,6 @@ class _AmbientBackdrop extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _GlowLogo extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 240,
-      height: 240,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: ForgeColors.forgeAmber.withValues(alpha: 0.28),
-            blurRadius: 60,
-            spreadRadius: 6,
-          ),
-          BoxShadow(
-            color: ForgeColors.forgeRust.withValues(alpha: 0.18),
-            blurRadius: 120,
-            spreadRadius: 16,
-          ),
-        ],
-      ),
-      child: Image.asset(
-        'assets/logo.png',
-        width: 240,
-        height: 240,
-        errorBuilder: (_, __, ___) => const Icon(
-          Icons.bolt,
-          color: ForgeColors.forgeAmber,
-          size: 140,
-        ),
-      ),
-    );
-  }
-}
-
-class _BrandProgressBar extends StatefulWidget {
-  const _BrandProgressBar();
-
-  @override
-  State<_BrandProgressBar> createState() => _BrandProgressBarState();
-}
-
-class _BrandProgressBarState extends State<_BrandProgressBar>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1400),
-  )..repeat();
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 120,
-      height: 2,
-      child: AnimatedBuilder(
-        animation: _c,
-        builder: (_, __) {
-          final t = _c.value;
-          return Stack(
-            children: [
-              Container(
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              Align(
-                alignment: Alignment(-1 + 2 * t, 0),
-                child: Container(
-                  width: 36,
-                  height: 2,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [
-                        Color(0x00D18B43),
-                        ForgeColors.forgeAmber,
-                        Color(0x00D18B43),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
-      ),
     );
   }
 }

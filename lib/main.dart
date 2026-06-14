@@ -1,5 +1,6 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import 'providers/auth_notifier.dart';
@@ -14,6 +15,16 @@ Future<void> main() async {
     await dotenv.load(fileName: '.env');
   } catch (_) {
     // .env optional in dev
+  }
+
+  // Preload the splash wordmark font so it renders on the first frame
+  // (avoids a mid-animation font "snap" on the splash screen).
+  try {
+    await GoogleFonts.pendingFonts([
+      GoogleFonts.cinzel(fontWeight: FontWeight.w700),
+    ]).timeout(const Duration(seconds: 2));
+  } catch (_) {
+    // Falls back to runtime fetch if preload fails/times out.
   }
 
   final auth = AuthService();

@@ -22,6 +22,65 @@ class ForgeAnimations {
   static Widget fadeInUp(Widget child, {Duration delay = Duration.zero}) {
     return _FadeInUp(delay: delay, child: child);
   }
+
+  /// Reveals [page] over the current screen with an expanding circular clip,
+  /// echoing the splash wordmark's glyph "growing to fill" the frame.
+  static Route<T> circleReveal<T>(
+    Widget page, {
+    Alignment origin = Alignment.center,
+  }) {
+    return PageRouteBuilder<T>(
+      pageBuilder: (_, __, ___) => page,
+      transitionDuration: const Duration(milliseconds: 650),
+      reverseTransitionDuration: const Duration(milliseconds: 300),
+      transitionsBuilder: (_, animation, __, child) {
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeInOutCubic,
+        );
+        return AnimatedBuilder(
+          animation: curved,
+          builder: (_, __) => ClipPath(
+            clipper: _CircleRevealClipper(
+              fraction: curved.value,
+              origin: origin,
+            ),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _CircleRevealClipper extends CustomClipper<Path> {
+  const _CircleRevealClipper({required this.fraction, required this.origin});
+
+  final double fraction;
+  final Alignment origin;
+
+  @override
+  Path getClip(Size size) {
+    final center = origin.alongSize(size);
+    // Distance from the origin to the farthest corner, so the circle fully
+    // covers the screen at fraction == 1.
+    double maxR = 0;
+    for (final corner in [
+      Offset.zero,
+      Offset(size.width, 0),
+      Offset(0, size.height),
+      Offset(size.width, size.height),
+    ]) {
+      final d = (corner - center).distance;
+      if (d > maxR) maxR = d;
+    }
+    return Path()
+      ..addOval(Rect.fromCircle(center: center, radius: fraction * maxR));
+  }
+
+  @override
+  bool shouldReclip(_CircleRevealClipper oldClipper) =>
+      oldClipper.fraction != fraction || oldClipper.origin != origin;
 }
 
 class _FadeInUp extends StatefulWidget {
