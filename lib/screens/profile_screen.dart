@@ -4,14 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/auth_notifier.dart';
 import '../providers/design_flow_provider.dart';
 import '../services/auth_service.dart';
 import '../utils/forge_animations.dart';
+import '../utils/measurement_unit.dart';
 import '../utils/theme.dart';
 import '../utils/validators.dart';
 import '../widgets/editorial_header.dart';
 import '../widgets/legal_content.dart';
+import '../widgets/measurement_unit_sheet.dart';
 import '../widgets/profile_avatar.dart';
 import 'license_screen.dart';
 import 'login_screen.dart';
@@ -122,8 +125,7 @@ class ProfileScreen extends StatelessWidget {
                   _MenuItem(
                     icon: Icons.notifications_none_rounded,
                     label: 'Notifications',
-                    trailing: 'Coming soon',
-                    onTap: () => _comingSoon(context, 'Notifications'),
+                    onTap: () => _notificationPreferences(context),
                   ),
                   _MenuItem(
                     icon: Icons.palette_outlined,
@@ -131,12 +133,7 @@ class ProfileScreen extends StatelessWidget {
                     trailing: 'Auto',
                     onTap: () => _comingSoon(context, 'Default style'),
                   ),
-                  _MenuItem(
-                    icon: Icons.straighten_rounded,
-                    label: 'Measurement unit',
-                    trailing: 'cm',
-                    onTap: () => _comingSoon(context, 'Measurement unit'),
-                  ),
+                  const _MeasurementUnitRow(),
                 ],
               ),
             ),
@@ -286,6 +283,18 @@ class ProfileScreen extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => const _ChangePasswordSheet(),
+    );
+  }
+
+  Future<void> _notificationPreferences(BuildContext context) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => const _NotificationPreferencesSheet(),
     );
   }
 
@@ -658,7 +667,7 @@ class _StatBlock extends StatelessWidget {
 class _MenuSection extends StatelessWidget {
   const _MenuSection({this.title, required this.items});
   final String? title;
-  final List<_MenuItem> items;
+  final List<Widget> items;
 
   @override
   Widget build(BuildContext context) {
@@ -784,6 +793,48 @@ class _MenuItem extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The Preferences → Measurement unit row. Stateful so its trailing code
+/// (cm/m/ft/in) reflects the saved unit on entry and updates live when the
+/// user picks a new one in the sheet. Keeps [ProfileScreen] itself stateless.
+class _MeasurementUnitRow extends StatefulWidget {
+  const _MeasurementUnitRow();
+
+  @override
+  State<_MeasurementUnitRow> createState() => _MeasurementUnitRowState();
+}
+
+class _MeasurementUnitRowState extends State<_MeasurementUnitRow> {
+  MeasurementUnit _unit = MeasurementUnitPreference.defaultUnit;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final unit = await MeasurementUnitPreference.load();
+    if (!mounted) return;
+    setState(() => _unit = unit);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _MenuItem(
+      icon: Icons.straighten_rounded,
+      label: 'Measurement unit',
+      trailing: _unit.code,
+      onTap: () => showMeasurementUnitSheet(
+        context,
+        onChanged: (u) {
+          if (!mounted) return;
+          setState(() => _unit = u);
+        },
       ),
     );
   }
@@ -2167,6 +2218,280 @@ class _PasswordField extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Notification preferences sheet, opened from Preferences → Notifications.
+/// A settings surface (not an activity inbox): a title, a one-line intent, and
+/// three rounded toggle cards. Notification delivery isn't wired up yet, so the
+/// switches hold local UI state and a quiet footer notes they apply to future
+/// updates.
+class _NotificationPreferencesSheet extends StatefulWidget {
+  const _NotificationPreferencesSheet();
+
+  @override
+  State<_NotificationPreferencesSheet> createState() =>
+      _NotificationPreferencesSheetState();
+}
+
+class _NotificationPreferencesSheetState
+    extends State<_NotificationPreferencesSheet> {
+  // SharedPreferences keys, namespaced like the rest of the app's stored keys.
+  static const _kDesignAlerts = 'forge_notif_design_alerts';
+  static const _kRecommendationUpdates = 'forge_notif_recommendation_updates';
+  static const _kAppUpdates = 'forge_notif_app_updates';
+
+  // Default-on, mirroring how a fresh install would opt the user in. These are
+  // overwritten in initState by any previously saved values.
+  bool _designAlerts = true;
+  bool _recommendationUpdates = true;
+  bool _appUpdates = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPrefs();
+  }
+
+  /// Loads saved switch values during initialization. Falls back to the
+  /// default (on) for any preference the user has never set.
+  Future<void> _loadPrefs() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _designAlerts = prefs.getBool(_kDesignAlerts) ?? _designAlerts;
+      _recommendationUpdates =
+          prefs.getBool(_kRecommendationUpdates) ?? _recommendationUpdates;
+      _appUpdates = prefs.getBool(_kAppUpdates) ?? _appUpdates;
+    });
+  }
+
+  /// Reflects the new value in the UI immediately, then persists it so the
+  /// choice survives closing the sheet, navigating away, and app restarts.
+  Future<void> _setPref(String key, bool value, ValueChanged<bool> apply) async {
+    setState(() => apply(value));
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(key, value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 38,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: ForgeColors.forgeBorder,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            // Header: branded icon chip + title and the one-line intent.
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: ForgeColors.forgeAmber.withValues(alpha: 0.14),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.notifications_none_rounded,
+                    color: ForgeColors.forgeRust,
+                    size: 18,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Notifications',
+                        style: GoogleFonts.dmSerifDisplay(
+                          color: ForgeColors.forgeBlack,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w400,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        'Manage how ForgeRoom keeps you informed.',
+                        style: GoogleFonts.inter(
+                          color: ForgeColors.forgeSlate,
+                          fontSize: 12.5,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 22),
+            _NotificationPrefTile(
+              icon: Icons.notifications_active_outlined,
+              title: 'Design Completion Alerts',
+              description: 'Notify me when a design report is generated.',
+              value: _designAlerts,
+              onChanged: (v) =>
+                  _setPref(_kDesignAlerts, v, (x) => _designAlerts = x),
+            ),
+            const SizedBox(height: 12),
+            _NotificationPrefTile(
+              icon: Icons.auto_awesome_outlined,
+              title: 'Recommendation Updates',
+              description:
+                  'Notify me when new design recommendations are available.',
+              value: _recommendationUpdates,
+              onChanged: (v) => _setPref(
+                _kRecommendationUpdates,
+                v,
+                (x) => _recommendationUpdates = x,
+              ),
+            ),
+            const SizedBox(height: 12),
+            _NotificationPrefTile(
+              icon: Icons.rocket_launch_outlined,
+              title: 'App Updates',
+              description: 'Notify me about new features and improvements.',
+              value: _appUpdates,
+              onChanged: (v) => _setPref(_kAppUpdates, v, (x) => _appUpdates = x),
+            ),
+            const SizedBox(height: 20),
+            // Quiet footer: these toggles don't drive delivery yet.
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.info_outline_rounded,
+                  size: 13,
+                  color: ForgeColors.forgeSlate.withValues(alpha: 0.8),
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    'Your preferences are saved. Notification delivery is '
+                    'coming in a future update.',
+                    style: GoogleFonts.inter(
+                      color: ForgeColors.forgeSlate,
+                      fontSize: 11.5,
+                      fontStyle: FontStyle.italic,
+                      height: 1.3,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A single notification-setting card: a branded icon chip, a title + caption,
+/// and a Material 3 [Switch] tinted to the ForgeRoom amber→rust palette.
+class _NotificationPrefTile extends StatelessWidget {
+  const _NotificationPrefTile({
+    required this.icon,
+    required this.title,
+    required this.description,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final IconData icon;
+  final String title;
+  final String description;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
+      decoration: BoxDecoration(
+        color: ForgeColors.forgeSurface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: ForgeColors.forgeBorder),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: ForgeColors.forgeAmber.withValues(alpha: 0.12),
+            ),
+            alignment: Alignment.center,
+            child: Icon(icon, color: ForgeColors.forgeRust, size: 19),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: GoogleFonts.inter(
+                    color: ForgeColors.forgeBlack,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  description,
+                  style: GoogleFonts.inter(
+                    color: ForgeColors.forgeSlate,
+                    fontSize: 12,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Switch(
+            value: value,
+            onChanged: onChanged,
+            // Material 3 switch tinted to the brand palette: a cream thumb on a
+            // rust track when on, a quiet bordered track when off.
+            thumbColor: WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.selected)
+                  ? ForgeColors.forgeCream
+                  : Colors.white,
+            ),
+            trackColor: WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.selected)
+                  ? ForgeColors.forgeRust
+                  : ForgeColors.forgeBorder,
+            ),
+            trackOutlineColor: WidgetStateProperty.resolveWith(
+              (states) => states.contains(WidgetState.selected)
+                  ? Colors.transparent
+                  : ForgeColors.forgeSlate.withValues(alpha: 0.4),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -39,7 +39,7 @@ class _ReportScreenState extends State<ReportScreen> {
     final buf = StringBuffer()
       ..writeln('ForgeRoom — ${r.title}')
       ..writeln('Room: ${r.roomType} · Style: ${r.style}')
-      ..writeln('Dimensions: ${r.dimensions.lengthM}m x ${r.dimensions.widthM}m x ${r.dimensions.heightM}m')
+      ..writeln('Dimensions: ${r.dimensions.metresLabel}')
       ..writeln('')
       ..writeln('LAYOUT')
       ..writeln(r.layoutRecommendations.map((s) => '• $s').join('\n'))

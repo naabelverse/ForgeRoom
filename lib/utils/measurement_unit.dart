@@ -30,6 +30,27 @@ enum MeasurementUnit {
     }
     return MeasurementUnit.centimetres;
   }
+
+  /// How many of this unit span one metre. The design flow stores room
+  /// dimensions in metres; this factor converts to and from the user's unit.
+  double get unitsPerMetre {
+    switch (this) {
+      case MeasurementUnit.centimetres:
+        return 100.0;
+      case MeasurementUnit.metres:
+        return 1.0;
+      case MeasurementUnit.feet:
+        return 3.280839895013123;
+      case MeasurementUnit.inches:
+        return 39.37007874015748;
+    }
+  }
+
+  /// Converts a value in metres into this unit (e.g. 4 m → 400 cm).
+  double fromMetres(double metres) => metres * unitsPerMetre;
+
+  /// Converts a value expressed in this unit back into metres.
+  double toMetres(double value) => value / unitsPerMetre;
 }
 
 /// Reads and writes the user's chosen [MeasurementUnit] under one namespaced

@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../providers/design_flow_provider.dart';
 import '../utils/constants.dart';
 import '../utils/forge_animations.dart';
+import '../utils/measurement_unit.dart';
 import '../utils/theme.dart';
 import '../widgets/editorial_header.dart';
 import '../widgets/forge_button.dart';
@@ -20,10 +21,69 @@ class InputScreen extends StatefulWidget {
 
 class _InputScreenState extends State<InputScreen> {
   final _description = TextEditingController();
-  final _length = TextEditingController(text: '4.0');
-  final _width = TextEditingController(text: '3.0');
-  final _height = TextEditingController(text: '2.8');
+  final _length = TextEditingController();
+  final _width = TextEditingController();
+  final _height = TextEditingController();
   final _picker = ImagePicker();
+
+  // Room dimensions live in the design flow in metres; these are the canonical
+  // defaults a fresh form starts from, shown converted into whatever unit the
+  // user picked in Profile → Measurement unit.
+  static const _defaultLengthM = 4.0;
+  static const _defaultWidthM = 3.0;
+  static const _defaultHeightM = 2.8;
+
+  // The unit the dimension fields are displayed and entered in. Loaded from the
+  // saved preference; stays the default until that load resolves.
+  MeasurementUnit _unit = MeasurementUnitPreference.defaultUnit;
+
+  @override
+  void initState() {
+    super.initState();
+    // Seed with the defaults in the assumed default unit, then reconcile with
+    // the actually-saved unit once it loads.
+    _length.text = _format(_unit.fromMetres(_defaultLengthM));
+    _width.text = _format(_unit.fromMetres(_defaultWidthM));
+    _height.text = _format(_unit.fromMetres(_defaultHeightM));
+    _loadUnit();
+  }
+
+  /// Loads the saved measurement unit and converts the current field values
+  /// from the previous unit into it, so the physical room size stays constant.
+  Future<void> _loadUnit() async {
+    final unit = await MeasurementUnitPreference.load();
+    if (!mounted || unit == _unit) return;
+    setState(() {
+      _length.text = _reconvert(_length.text, _unit, unit);
+      _width.text = _reconvert(_width.text, _unit, unit);
+      _height.text = _reconvert(_height.text, _unit, unit);
+      _unit = unit;
+    });
+  }
+
+  /// Re-expresses [text] (a number in [from]) as the equivalent in [to],
+  /// leaving non-numeric input untouched.
+  String _reconvert(String text, MeasurementUnit from, MeasurementUnit to) {
+    final value = double.tryParse(text.trim());
+    if (value == null) return text;
+    return _format(to.fromMetres(from.toMetres(value)));
+  }
+
+  /// Trims a converted value to at most two decimals without trailing zeros
+  /// (e.g. 400.00 → "400", 13.12 → "13.12").
+  String _format(double value) {
+    var s = value.toStringAsFixed(2);
+    if (s.contains('.')) {
+      s = s.replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
+    }
+    return s;
+  }
+
+  /// Parses a field value (in the current unit) into metres, or null if blank.
+  double? _metresFrom(String text) {
+    final value = double.tryParse(text.trim());
+    return value == null ? null : _unit.toMetres(value);
+  }
 
   @override
   void dispose() {
@@ -37,17 +97,22 @@ class _InputScreenState extends State<InputScreen> {
   Future<void> _pickImage(ImageSource source) async {
     final x = await _picker.pickImage(source: source, maxWidth: 1600);
     if (x == null) return;
+    // Read bytes via XFile so the flow works on web too, where dart:io File
+    // and Image.file are unsupported (the picked path is a transient blob URL).
+    final bytes = await x.readAsBytes();
     if (!mounted) return;
-    context.read<DesignFlowProvider>().setPhoto(File(x.path));
+    context.read<DesignFlowProvider>().setPhoto(bytes);
   }
 
   void _submit() {
     final p = context.read<DesignFlowProvider>();
     p.setDescription(_description.text.trim());
+    // Fields are entered in the user's chosen unit; convert back to the metres
+    // the design flow and AI prompt work in.
     p.setDimensions(
-      l: double.tryParse(_length.text) ?? p.lengthM,
-      w: double.tryParse(_width.text) ?? p.widthM,
-      h: double.tryParse(_height.text) ?? p.heightM,
+      l: _metresFrom(_length.text) ?? p.lengthM,
+      w: _metresFrom(_width.text) ?? p.widthM,
+      h: _metresFrom(_height.text) ?? p.heightM,
     );
     Navigator.push(
       context,
@@ -74,7 +139,7 @@ class _InputScreenState extends State<InputScreen> {
             ForgeAnimations.fadeInUp(
               delay: const Duration(milliseconds: 80),
               _PhotoPicker(
-                file: flow.roomPhoto,
+                bytes: flow.roomPhoto,
                 onCamera: () => _pickImage(ImageSource.camera),
                 onGallery: () => _pickImage(ImageSource.gallery),
                 onClear: flow.roomPhoto == null
@@ -136,13 +201,15 @@ class _InputScreenState extends State<InputScreen> {
               _ChoiceCard(
                 step: 4,
                 title: 'Dimensions',
-                subtitle: 'In meters — rough estimates work too.',
+                subtitle:
+                    'In ${_unit.label.toLowerCase()} — rough estimates work too.',
                 child: Row(
                   children: [
                     Expanded(
                       child: _DimField(
                         controller: _length,
                         label: 'Length',
+                        suffix: _unit.code,
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -150,6 +217,7 @@ class _InputScreenState extends State<InputScreen> {
                       child: _DimField(
                         controller: _width,
                         label: 'Width',
+                        suffix: _unit.code,
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -157,6 +225,7 @@ class _InputScreenState extends State<InputScreen> {
                       child: _DimField(
                         controller: _height,
                         label: 'Height',
+                        suffix: _unit.code,
                       ),
                     ),
                   ],
@@ -443,9 +512,14 @@ class _ChoiceCard extends StatelessWidget {
 }
 
 class _DimField extends StatelessWidget {
-  const _DimField({required this.controller, required this.label});
+  const _DimField({
+    required this.controller,
+    required this.label,
+    required this.suffix,
+  });
   final TextEditingController controller;
   final String label;
+  final String suffix;
 
   @override
   Widget build(BuildContext context) {
@@ -492,7 +566,7 @@ class _DimField extends StatelessWidget {
                 width: 1.5,
               ),
             ),
-            suffixText: 'm',
+            suffixText: suffix,
             suffixStyle: GoogleFonts.inter(
               color: ForgeColors.forgeSlate,
               fontSize: 12,
@@ -548,12 +622,12 @@ class _PickerButton extends StatelessWidget {
 
 class _PhotoPicker extends StatelessWidget {
   const _PhotoPicker({
-    required this.file,
+    required this.bytes,
     required this.onCamera,
     required this.onGallery,
     required this.onClear,
   });
-  final File? file;
+  final Uint8List? bytes;
   final VoidCallback onCamera;
   final VoidCallback onGallery;
   final VoidCallback? onClear;
@@ -570,14 +644,14 @@ class _PhotoPicker extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (file != null) ...[
+          if (bytes != null) ...[
             Stack(
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: AspectRatio(
                     aspectRatio: 4 / 3,
-                    child: Image.file(file!, fit: BoxFit.cover),
+                    child: Image.memory(bytes!, fit: BoxFit.cover),
                   ),
                 ),
                 if (onClear != null)

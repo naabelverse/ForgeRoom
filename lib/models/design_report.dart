@@ -37,6 +37,13 @@ class RoomDimensions {
         'widthM': widthM,
         'heightM': heightM,
       };
+
+  /// Canonical "L x W x H" label in metres, rounded to 2 decimals. The report
+  /// and any share/export text always use this, so dimensions read in metres
+  /// regardless of the unit the user entered on the input screen.
+  String get metresLabel =>
+      '${lengthM.toStringAsFixed(2)}m x ${widthM.toStringAsFixed(2)}m x '
+      '${heightM.toStringAsFixed(2)}m';
 }
 
 class DesignReport {
