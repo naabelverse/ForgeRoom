@@ -1,12 +1,16 @@
-﻿import 'package:flutter/material.dart';
+import 'dart:async';
+
+import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import 'providers/auth_notifier.dart';
 import 'providers/design_flow_provider.dart';
+import 'providers/notifications_provider.dart';
 import 'screens/splash_screen.dart';
 import 'services/auth_service.dart';
+import 'services/notification_service.dart';
 import 'utils/theme.dart';
 
 Future<void> main() async {
@@ -30,19 +34,58 @@ Future<void> main() async {
   final auth = AuthService();
   await auth.loadSession();
 
-  runApp(ForgeRoomApp(auth: auth));
+  // Notifications: init the OS channel (no-op off Android), load persisted
+  // state, then fetch announcements in the background so we don't block launch.
+  await NotificationService.instance.init();
+  final notifications = NotificationsProvider();
+  await notifications.load();
+  unawaited(notifications.refreshAnnouncements());
+
+  runApp(ForgeRoomApp(auth: auth, notifications: notifications));
 }
 
-class ForgeRoomApp extends StatelessWidget {
-  const ForgeRoomApp({super.key, required this.auth});
+class ForgeRoomApp extends StatefulWidget {
+  const ForgeRoomApp({
+    super.key,
+    required this.auth,
+    required this.notifications,
+  });
   final AuthService auth;
+  final NotificationsProvider notifications;
+
+  @override
+  State<ForgeRoomApp> createState() => _ForgeRoomAppState();
+}
+
+class _ForgeRoomAppState extends State<ForgeRoomApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Re-check for new announcements whenever the app returns to the foreground.
+    if (state == AppLifecycleState.resumed) {
+      widget.notifications.refreshAnnouncements();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AuthNotifier(auth)),
-        ChangeNotifierProvider(create: (_) => DesignFlowProvider(auth: auth)),
+        ChangeNotifierProvider(create: (_) => AuthNotifier(widget.auth)),
+        ChangeNotifierProvider(create: (_) => DesignFlowProvider(auth: widget.auth)),
+        ChangeNotifierProvider.value(value: widget.notifications),
       ],
       child: MaterialApp(
         title: 'ForgeRoom',

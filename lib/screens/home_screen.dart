@@ -5,9 +5,11 @@ import 'package:provider/provider.dart';
 import '../models/design_report.dart';
 import '../providers/auth_notifier.dart';
 import '../providers/design_flow_provider.dart';
+import '../providers/notifications_provider.dart';
 import '../utils/forge_animations.dart';
 import '../utils/theme.dart';
 import '../widgets/forge_bottom_nav.dart';
+import '../widgets/notifications_sheet.dart';
 import '../widgets/profile_avatar.dart';
 import 'explore_screen.dart';
 import 'history_screen.dart';
@@ -284,306 +286,9 @@ class _GreetingRow extends StatelessWidget {
         const SizedBox(width: 12),
         _BellButton(
           onTap: () =>
-              _showNotificationsSheet(context, onOpenHistory: onOpenHistory),
+              showNotificationsSheet(context, onOpenHistory: onOpenHistory),
         ),
       ],
-    );
-  }
-}
-
-void _showNotificationsSheet(
-  BuildContext context, {
-  required VoidCallback onOpenHistory,
-}) {
-  // Notifications mirror real activity: every finished design in the user's
-  // history surfaces here as a "design ready" item, newest first. When there
-  // is nothing yet we fall back to the calm "all caught up" empty state.
-  final designs = [...context.read<DesignFlowProvider>().history]..sort((a, b) {
-      final ad = a.createdAt;
-      final bd = b.createdAt;
-      if (ad == null && bd == null) return 0;
-      if (ad == null) return 1;
-      if (bd == null) return -1;
-      return bd.compareTo(ad);
-    });
-  final recent = designs.take(12).toList();
-
-  showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: Colors.white,
-    isScrollControlled: true,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-    ),
-    builder: (ctx) {
-      final maxListHeight = MediaQuery.of(ctx).size.height * 0.5;
-      return SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 38,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: ForgeColors.forgeBorder,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: ForgeColors.forgeAmber.withValues(alpha: 0.14),
-                    ),
-                    alignment: Alignment.center,
-                    child: const Icon(
-                      Icons.notifications_none_rounded,
-                      color: ForgeColors.forgeRust,
-                      size: 18,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      'Notifications',
-                      style: GoogleFonts.dmSerifDisplay(
-                        color: ForgeColors.forgeBlack,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w400,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                  ),
-                  if (recent.isNotEmpty)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: ForgeColors.forgeAmber.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        '${recent.length}',
-                        style: GoogleFonts.inter(
-                          color: ForgeColors.forgeRust,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              if (recent.isEmpty)
-                _notificationsEmptyState()
-              else
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxHeight: maxListHeight),
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    padding: EdgeInsets.zero,
-                    itemCount: recent.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
-                    itemBuilder: (_, i) => _NotificationTile(
-                      report: recent[i],
-                      onTap: () {
-                        Navigator.of(ctx).pop();
-                        onOpenHistory();
-                      },
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      );
-    },
-  );
-}
-
-/// Calm empty state shown when the user has no finished designs yet.
-Widget _notificationsEmptyState() {
-  return Container(
-    padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 18),
-    decoration: BoxDecoration(
-      color: ForgeColors.forgeSurface,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: ForgeColors.forgeBorder),
-    ),
-    child: Column(
-      children: [
-        Container(
-          width: 46,
-          height: 46,
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            color: Colors.white,
-          ),
-          alignment: Alignment.center,
-          child: const Icon(
-            Icons.check_rounded,
-            color: ForgeColors.forgeRust,
-            size: 22,
-          ),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          "You're all caught up",
-          style: GoogleFonts.fraunces(
-            color: ForgeColors.forgeBlack,
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          "We'll ping you when a design finishes or new inspiration drops.",
-          textAlign: TextAlign.center,
-          style: GoogleFonts.inter(
-            color: ForgeColors.forgeSlate,
-            fontSize: 12.5,
-            height: 1.4,
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-/// Compact relative time for notification rows (e.g. "Just now", "3 min ago",
-/// "Yesterday", or a short date for older items).
-String _notifTime(DateTime? dt) {
-  if (dt == null) return '';
-  final now = DateTime.now();
-  final diff = now.difference(dt);
-  if (diff.inMinutes < 1) return 'Just now';
-  if (diff.inMinutes < 60) return '${diff.inMinutes} min ago';
-  if (diff.inHours < 24) {
-    final h = diff.inHours;
-    return '$h hour${h == 1 ? '' : 's'} ago';
-  }
-  final d = diff.inDays;
-  if (d == 1) return 'Yesterday';
-  if (d < 7) return '$d days ago';
-  return '${dt.day}/${dt.month}/${dt.year}';
-}
-
-String _notifSubtitle(DesignReport r) {
-  final parts = <String>[
-    if (r.roomType.isNotEmpty) r.roomType,
-    if (r.style.isNotEmpty) r.style,
-  ];
-  final left = parts.join(' · ');
-  final when = _notifTime(r.createdAt);
-  if (when.isEmpty) return left;
-  return left.isEmpty ? when : '$left · $when';
-}
-
-/// A single notification row: a finished design the user can tap to open in
-/// their History.
-class _NotificationTile extends StatelessWidget {
-  const _NotificationTile({required this.report, required this.onTap});
-  final DesignReport report;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final thumb = report.generatedImageUrl;
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: ForgeColors.forgeSurface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: ForgeColors.forgeBorder),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: ForgeColors.forgeAmber.withValues(alpha: 0.14),
-                ),
-                alignment: Alignment.center,
-                clipBehavior: Clip.antiAlias,
-                child: (thumb == null || thumb.isEmpty)
-                    ? const Icon(
-                        Icons.auto_awesome_rounded,
-                        color: ForgeColors.forgeRust,
-                        size: 20,
-                      )
-                    : Image.network(
-                        thumb,
-                        width: 44,
-                        height: 44,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const Icon(
-                          Icons.auto_awesome_rounded,
-                          color: ForgeColors.forgeRust,
-                          size: 20,
-                        ),
-                      ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      report.title.isEmpty
-                          ? 'Your design is ready'
-                          : '${report.title} is ready',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.inter(
-                        color: ForgeColors.forgeBlack,
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      _notifSubtitle(report),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.inter(
-                        color: ForgeColors.forgeSlate,
-                        fontSize: 12,
-                        height: 1.3,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: 12,
-                color: ForgeColors.forgeSlate.withValues(alpha: 0.5),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
@@ -627,8 +332,13 @@ class _BellButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Recompute the unread badge from both the announcement feed and History.
+    final history = context.watch<DesignFlowProvider>().history;
+    final unread = context.watch<NotificationsProvider>().unreadCount(history);
     return Semantics(
-      label: 'Open notifications',
+      label: unread > 0
+          ? 'Open notifications, $unread unread'
+          : 'Open notifications',
       button: true,
       child: Material(
         color: Colors.transparent,
@@ -645,10 +355,42 @@ class _BellButton extends StatelessWidget {
               border: Border.all(color: ForgeColors.forgeBorder),
             ),
             alignment: Alignment.center,
-            child: const Icon(
-              Icons.notifications_none_rounded,
-              color: ForgeColors.forgeBlack,
-              size: 22,
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.center,
+              children: [
+                const Icon(
+                  Icons.notifications_none_rounded,
+                  color: ForgeColors.forgeBlack,
+                  size: 22,
+                ),
+                if (unread > 0)
+                  Positioned(
+                    top: -6,
+                    right: -6,
+                    child: Container(
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                      constraints:
+                          const BoxConstraints(minWidth: 16, minHeight: 16),
+                      decoration: BoxDecoration(
+                        color: ForgeColors.forgeRust,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: Colors.white, width: 1.5),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        unread > 9 ? '9+' : '$unread',
+                        style: GoogleFonts.inter(
+                          color: Colors.white,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w700,
+                          height: 1,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),

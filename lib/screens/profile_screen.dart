@@ -7,9 +7,11 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/auth_notifier.dart';
 import '../providers/design_flow_provider.dart';
+import '../providers/notifications_provider.dart';
 import '../services/auth_service.dart';
 import '../utils/forge_animations.dart';
 import '../utils/measurement_unit.dart';
+import '../utils/notification_prefs.dart';
 import '../utils/theme.dart';
 import '../utils/validators.dart';
 import '../widgets/editorial_header.dart';
@@ -2269,10 +2271,14 @@ class _NotificationPreferencesSheetState
 
   /// Reflects the new value in the UI immediately, then persists it so the
   /// choice survives closing the sheet, navigating away, and app restarts.
-  Future<void> _setPref(String key, bool value, ValueChanged<bool> apply) async {
+  Future<void> _setPref(
+      NotificationCategory category, bool value, ValueChanged<bool> apply) async {
+    final notifications = context.read<NotificationsProvider>();
     setState(() => apply(value));
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(key, value);
+    // The provider persists the toggle (same SharedPreferences key) and, when
+    // enabling, requests the OS notification permission so the next event can
+    // actually be delivered.
+    await notifications.setCategoryEnabled(category, value);
   }
 
   @override
@@ -2349,8 +2355,11 @@ class _NotificationPreferencesSheetState
               title: 'Design Completion Alerts',
               description: 'Notify me when a design report is generated.',
               value: _designAlerts,
-              onChanged: (v) =>
-                  _setPref(_kDesignAlerts, v, (x) => _designAlerts = x),
+              onChanged: (v) => _setPref(
+                NotificationCategory.designCompletion,
+                v,
+                (x) => _designAlerts = x,
+              ),
             ),
             const SizedBox(height: 12),
             _NotificationPrefTile(
@@ -2360,7 +2369,7 @@ class _NotificationPreferencesSheetState
                   'Notify me when new design recommendations are available.',
               value: _recommendationUpdates,
               onChanged: (v) => _setPref(
-                _kRecommendationUpdates,
+                NotificationCategory.recommendation,
                 v,
                 (x) => _recommendationUpdates = x,
               ),
@@ -2371,10 +2380,14 @@ class _NotificationPreferencesSheetState
               title: 'App Updates',
               description: 'Notify me about new features and improvements.',
               value: _appUpdates,
-              onChanged: (v) => _setPref(_kAppUpdates, v, (x) => _appUpdates = x),
+              onChanged: (v) => _setPref(
+                NotificationCategory.appUpdate,
+                v,
+                (x) => _appUpdates = x,
+              ),
             ),
             const SizedBox(height: 20),
-            // Quiet footer: these toggles don't drive delivery yet.
+            // Footer: these toggles now drive real OS + in-app delivery.
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -2386,8 +2399,9 @@ class _NotificationPreferencesSheetState
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(
-                    'Your preferences are saved. Notification delivery is '
-                    'coming in a future update.',
+                    'Saved. You\'ll be notified when a design finishes and '
+                    'when there\'s news — on Android these also appear in your '
+                    'phone\'s notifications.',
                     style: GoogleFonts.inter(
                       color: ForgeColors.forgeSlate,
                       fontSize: 11.5,

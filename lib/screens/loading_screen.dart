@@ -1,6 +1,7 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/design_flow_provider.dart';
+import '../providers/notifications_provider.dart';
 import '../utils/forge_animations.dart';
 import '../utils/theme.dart';
 import '../widgets/forge_button.dart';
@@ -35,6 +36,12 @@ class LoadingScreen extends StatelessWidget {
         builder: (context, flow, _) {
           if (flow.stage == DesignFlowStage.done) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
+              // Raise the "design ready" notification (OS + in-app) before
+              // routing on to the report. Read the provider while this context
+              // is still valid.
+              context
+                  .read<NotificationsProvider>()
+                  .onDesignComplete(flow.report);
               Navigator.pushReplacement(
                 context,
                 ForgeAnimations.fadeThrough(const ReportScreen()),
