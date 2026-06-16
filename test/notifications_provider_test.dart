@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forgeroom/models/app_notification.dart';
+import 'package:forgeroom/models/design_report.dart';
 import 'package:forgeroom/providers/notifications_provider.dart';
 import 'package:forgeroom/services/announcements_api.dart';
 import 'package:forgeroom/utils/notification_prefs.dart';
@@ -55,7 +56,7 @@ void main() {
     await provider.load();
     await provider.refreshAnnouncements();
 
-    final feed = provider.feed(const []);
+    final feed = provider.feed();
     expect(feed.map((n) => n.id), containsAll(['a', 'b']));
     // Newest first.
     expect(feed.first.id, 'b');
@@ -70,7 +71,7 @@ void main() {
     await provider.refreshAnnouncements();
     await provider.refreshAnnouncements();
 
-    final feed = provider.feed(const []);
+    final feed = provider.feed();
     expect(feed.where((n) => n.id == 'a'), hasLength(1));
   });
 
@@ -85,7 +86,7 @@ void main() {
 
     await provider.setCategoryEnabled(NotificationCategory.appUpdate, false);
 
-    final ids = provider.feed(const []).map((n) => n.id).toList();
+    final ids = provider.feed().map((n) => n.id).toList();
     expect(ids, contains('a'));
     expect(ids, isNot(contains('b')));
   });
@@ -99,7 +100,7 @@ void main() {
     await provider.refreshAnnouncements();
 
     // Backlog seeded on first run should not spam the unread badge.
-    expect(provider.unreadCount(const []), 0);
+    expect(provider.unreadCount(), 0);
 
     // A genuinely new announcement (dated in the future) arrives on next sync.
     api.items = [
@@ -109,6 +110,86 @@ void main() {
     ];
     await provider.refreshAnnouncements();
 
-    expect(provider.unreadCount(const []), greaterThan(0));
+    expect(provider.unreadCount(), greaterThan(0));
+  });
+
+  test('a completed design is recorded in the feed and bumps unread', () async {
+    final provider = NotificationsProvider(api: _FakeApi(const []));
+    await provider.load();
+
+    await provider.onDesignComplete(_report('Cozy Loft'));
+
+    final feed = provider.feed();
+    expect(
+      feed.where((n) => n.category == NotificationCategory.designCompletion),
+      hasLength(1),
+    );
+    expect(feed.first.title, contains('Cozy Loft'));
+    expect(provider.unreadCount(), greaterThan(0));
+  });
+
+  test('a repeated completion of the same design does not duplicate', () async {
+    final provider = NotificationsProvider(api: _FakeApi(const []));
+    await provider.load();
+
+    final report = _report('Cozy Loft');
+    await provider.onDesignComplete(report);
+    await provider.onDesignComplete(report);
+
+    expect(
+      provider
+          .feed()
+          .where((n) => n.category == NotificationCategory.designCompletion),
+      hasLength(1),
+    );
+  });
+
+  test('a completed design survives a reload (persisted)', () async {
+    final first = NotificationsProvider(api: _FakeApi(const []));
+    await first.load();
+    await first.onDesignComplete(_report('Cozy Loft'));
+
+    // A fresh provider backed by the same (mock) SharedPreferences should see
+    // the recorded completion without any network.
+    final second = NotificationsProvider(api: _FakeApi(const []));
+    await second.load();
+    expect(
+      second
+          .feed()
+          .where((n) => n.category == NotificationCategory.designCompletion),
+      hasLength(1),
+    );
+  });
+
+  test('saving a completed design makes its feed row navigable', () async {
+    final provider = NotificationsProvider(api: _FakeApi(const []));
+    await provider.load();
+
+    await provider.onDesignComplete(_report('Cozy Loft'));
+    final before = provider.feed().firstWhere(
+        (n) => n.category == NotificationCategory.designCompletion);
+    expect(before.payload, isNull); // unsaved → non-navigable
+
+    await provider.onDesignSaved(_report('Cozy Loft', id: 'srv-1'));
+
+    final after = provider
+        .feed()
+        .where((n) => n.category == NotificationCategory.designCompletion);
+    expect(after, hasLength(1)); // replaced in place, not duplicated
+    expect(after.first.payload, 'srv-1'); // saved → navigable
   });
 }
+
+DesignReport _report(String title, {String? id}) => DesignReport(
+      id: id,
+      title: title,
+      roomType: 'Living Room',
+      style: 'Boho',
+      description: '',
+      dimensions: const RoomDimensions(lengthM: 4, widthM: 3, heightM: 2.8),
+      vlmAnalysis: '',
+      layoutRecommendations: const [],
+      colorPalette: const [],
+      decorationIdeas: const [],
+      furniture: const [],
+    );

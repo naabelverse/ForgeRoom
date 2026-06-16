@@ -2274,11 +2274,26 @@ class _NotificationPreferencesSheetState
   Future<void> _setPref(
       NotificationCategory category, bool value, ValueChanged<bool> apply) async {
     final notifications = context.read<NotificationsProvider>();
+    // Capture the messenger before the await so we don't use `context` across
+    // the async gap.
+    final messenger = ScaffoldMessenger.of(context);
     setState(() => apply(value));
     // The provider persists the toggle (same SharedPreferences key) and, when
     // enabling, requests the OS notification permission so the next event can
-    // actually be delivered.
-    await notifications.setCategoryEnabled(category, value);
+    // actually be delivered. It returns false only when the user just enabled a
+    // category but has denied the OS-level permission — surface that, since the
+    // in-app feed will still work but the phone won't show tray notifications.
+    final allowed = await notifications.setCategoryEnabled(category, value);
+    if (!allowed && mounted) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            "Notifications are turned off for ForgeRoom. You'll still see them "
+            "in the app — enable them in your phone's settings for alerts.",
+          ),
+        ),
+      );
+    }
   }
 
   @override

@@ -7,8 +7,18 @@ import '../utils/theme.dart';
 import '../widgets/forge_button.dart';
 import 'report_screen.dart';
 
-class LoadingScreen extends StatelessWidget {
+class LoadingScreen extends StatefulWidget {
   const LoadingScreen({super.key});
+
+  @override
+  State<LoadingScreen> createState() => _LoadingScreenState();
+}
+
+class _LoadingScreenState extends State<LoadingScreen> {
+  // One-shot guard for the `done` transition. A rebuild while we're still on
+  // this screen (e.g. another notifyListeners before navigation completes)
+  // must not fire the notification or push the report a second time.
+  bool _handledDone = false;
 
   String _label(DesignFlowStage s) {
     switch (s) {
@@ -34,8 +44,10 @@ class LoadingScreen extends StatelessWidget {
     return Scaffold(
       body: Consumer<DesignFlowProvider>(
         builder: (context, flow, _) {
-          if (flow.stage == DesignFlowStage.done) {
+          if (flow.stage == DesignFlowStage.done && !_handledDone) {
+            _handledDone = true;
             WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
               // Raise the "design ready" notification (OS + in-app) before
               // routing on to the report. Read the provider while this context
               // is still valid.

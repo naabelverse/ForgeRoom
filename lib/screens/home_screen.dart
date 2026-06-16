@@ -332,9 +332,9 @@ class _BellButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Recompute the unread badge from both the announcement feed and History.
-    final history = context.watch<DesignFlowProvider>().history;
-    final unread = context.watch<NotificationsProvider>().unreadCount(history);
+    // Recompute the unread badge from the notifications feed (announcements +
+    // recorded design completions). The provider notifies on every change.
+    final unread = context.watch<NotificationsProvider>().unreadCount();
     return Semantics(
       label: unread > 0
           ? 'Open notifications, $unread unread'

@@ -3,7 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../models/app_notification.dart';
-import '../providers/design_flow_provider.dart';
 import '../providers/notifications_provider.dart';
 import '../utils/notification_prefs.dart';
 import '../utils/theme.dart';
@@ -18,8 +17,7 @@ void showNotificationsSheet(
   required VoidCallback onOpenHistory,
 }) {
   final notifications = context.read<NotificationsProvider>();
-  final history = context.read<DesignFlowProvider>().history;
-  final items = notifications.feed(history);
+  final items = notifications.feed();
 
   // Opening the sheet counts as seeing the items: clear the unread badge.
   notifications.markAllRead();
@@ -116,9 +114,9 @@ void showNotificationsSheet(
                       item: items[i],
                       onTap: () {
                         Navigator.of(ctx).pop();
-                        // Only design completions have a History destination.
-                        if (items[i].category ==
-                            NotificationCategory.designCompletion) {
+                        // Only a *saved* design completion has a History
+                        // destination; an unsaved one isn't there yet.
+                        if (_isNavigable(items[i])) {
                           onOpenHistory();
                         }
                       },
@@ -216,6 +214,12 @@ String _subtitle(AppNotification n) {
   return '${n.body} · $when';
 }
 
+/// A row routes to History only when it's a design completion that has been
+/// saved (i.e. it carries a design id). Unsaved completions and announcements
+/// are non-navigational: no routing, no chevron.
+bool _isNavigable(AppNotification n) =>
+    n.category == NotificationCategory.designCompletion && n.payload != null;
+
 /// A single notification row from the unified feed.
 class _NotificationTile extends StatelessWidget {
   const _NotificationTile({required this.item, required this.onTap});
@@ -283,7 +287,7 @@ class _NotificationTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              if (item.category == NotificationCategory.designCompletion)
+              if (_isNavigable(item))
                 Icon(
                   Icons.arrow_forward_ios_rounded,
                   size: 12,

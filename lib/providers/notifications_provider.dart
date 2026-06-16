@@ -29,10 +29,16 @@ class NotificationsProvider extends ChangeNotifier {
   final NotificationService _notifications;
 
   static const _kFeed = 'forge_notif_feed';
+  static const _kDesignFeed = 'forge_notif_design_feed';
   static const _kSeenIds = 'forge_notif_seen_ids';
   static const _kLastFetched = 'forge_notif_last_fetched';
   static const _kLastOpened = 'forge_notif_last_opened';
   static const _kSeeded = 'forge_notif_seeded';
+
+  // Upper bound for the dedup set so it can't grow without limit. When the cap
+  // is hit we keep only the ids still present in the (bounded) announcement
+  // feed — the server's `since` filter guarantees older ones are never re-sent.
+  static const _kSeenCap = 200;
 
   // Cached toggle state so the feed can be built synchronously.
   final Map<NotificationCategory, bool> _enabled = {
@@ -40,6 +46,10 @@ class NotificationsProvider extends ChangeNotifier {
   };
 
   List<AppNotification> _announcements = [];
+  // Design completions recorded at the moment they finish (and the moment the
+  // OS notification fires), so the in-app feed always mirrors what we notified
+  // about — independent of whether the design is later saved to History.
+  List<AppNotification> _designCompletions = [];
   Set<String> _seenIds = {};
   DateTime? _lastFetched;
   DateTime _lastOpened = DateTime.fromMillisecondsSinceEpoch(0);
@@ -57,6 +67,7 @@ class NotificationsProvider extends ChangeNotifier {
     }
 
     _announcements = _decodeFeed(prefs.getString(_kFeed));
+    _designCompletions = _decodeFeed(prefs.getString(_kDesignFeed));
     _seenIds = (prefs.getStringList(_kSeenIds) ?? const []).toSet();
     _lastFetched = _parseDate(prefs.getString(_kLastFetched));
     _lastOpened = _parseDate(prefs.getString(_kLastOpened)) ??
@@ -69,30 +80,38 @@ class NotificationsProvider extends ChangeNotifier {
 
   /// Persists a toggle change. When enabling a category we proactively ask for
   /// the OS notification permission so the very next event can be delivered.
-  Future<void> setCategoryEnabled(NotificationCategory c, bool value) async {
+  ///
+  /// Returns whether OS notifications are allowed after the change: `true` when
+  /// disabling, or when enabling and permission is granted/not required;
+  /// `false` only when the user is enabling but has denied the OS permission.
+  /// Callers use this to surface a "notifications are blocked" hint.
+  Future<bool> setCategoryEnabled(NotificationCategory c, bool value) async {
     _enabled[c] = value;
     notifyListeners();
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(c.prefKey, value);
 
+    // The toggle is already saved above, so a denied permission never costs the
+    // user their setting. Only the enable path needs the OS permission.
     if (value) {
-      await _notifications.ensurePermission();
+      return _notifications.ensurePermission();
     }
+    return true;
   }
 
-  /// The merged, toggle-filtered feed, newest first. Design completions come
-  /// from [history]; announcements from local state.
-  List<AppNotification> feed(List<DesignReport> history) {
+  /// The merged, toggle-filtered feed, newest first. Both sources are local
+  /// state: design completions recorded by [onDesignComplete] and announcements
+  /// fetched from the backend. Sourcing design rows from recorded completions
+  /// (rather than mutable History) is what keeps the feed consistent with what
+  /// was actually notified — an OS notification can never point to a row that
+  /// isn't here.
+  List<AppNotification> feed() {
     final items = <AppNotification>[
       ..._announcements.where((n) => isCategoryEnabled(n.category)),
+      if (isCategoryEnabled(NotificationCategory.designCompletion))
+        ..._designCompletions,
     ];
-
-    if (isCategoryEnabled(NotificationCategory.designCompletion)) {
-      for (final r in history) {
-        items.add(_designItem(r));
-      }
-    }
 
     // Dedupe by id (defensive) and sort newest first.
     final byId = <String, AppNotification>{};
@@ -105,8 +124,8 @@ class NotificationsProvider extends ChangeNotifier {
   }
 
   /// Count of feed items newer than the last time the user opened the sheet.
-  int unreadCount(List<DesignReport> history) {
-    return feed(history).where((n) => n.createdAt.isAfter(_lastOpened)).length;
+  int unreadCount() {
+    return feed().where((n) => n.createdAt.isAfter(_lastOpened)).length;
   }
 
   /// Marks everything currently visible as read by advancing the unread
@@ -118,19 +137,62 @@ class NotificationsProvider extends ChangeNotifier {
     await prefs.setString(_kLastOpened, _lastOpened.toIso8601String());
   }
 
-  /// Fires the OS "design ready" notification when that category is enabled.
-  /// The feed item itself is derived from History, so nothing is stored here.
+  /// Records a finished design and raises the OS "design ready" notification.
+  ///
+  /// The feed item is recorded here (and persisted) regardless of the toggle or
+  /// OS permission, so the bell/feed reflect the completion immediately and the
+  /// OS notification can never point to a row that's missing from the feed.
+  /// Toggle filtering happens at display time, exactly like announcements; the
+  /// OS notification is the only part gated by the toggle.
   Future<void> onDesignComplete(DesignReport? report) async {
     if (report == null) return;
-    notifyListeners(); // let the badge recompute once it lands in history
-    if (!isCategoryEnabled(NotificationCategory.designCompletion)) return;
     final item = _designItem(report);
+    _recordDesignCompletion(item);
+    notifyListeners();
+    await _persist();
+
+    if (!isCategoryEnabled(NotificationCategory.designCompletion)) return;
     await _notifications.show(
       id: _notifId(item.id),
       title: 'Your design is ready',
       body: item.title,
       payload: report.id,
     );
+  }
+
+  /// Inserts (or refreshes) a design-completion feed item, deduped by id so a
+  /// double-fire collapses to one, newest-first and bounded like the feed.
+  void _recordDesignCompletion(AppNotification item) {
+    final byId = {for (final n in _designCompletions) n.id: n};
+    byId[item.id] = item;
+    _designCompletions = byId.values.toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    if (_designCompletions.length > 50) {
+      _designCompletions = _designCompletions.sublist(0, 50);
+    }
+  }
+
+  /// Promotes a recorded (unsaved) design completion to its saved form once the
+  /// user saves it. The row is re-keyed by the design id and gains that id as
+  /// its payload, which is what lets the feed route it to History. No-op when
+  /// the completion isn't currently in the feed (e.g. it aged out) — the feed
+  /// is a forward-only log, so we never resurrect old designs here.
+  Future<void> onDesignSaved(DesignReport saved) async {
+    final id = saved.id;
+    if (id == null) return;
+    final unsavedId = 'design:${_designTitleLine(saved.title)}';
+    final hasUnsaved =
+        _designCompletions.any((n) => n.id == unsavedId && n.payload == null);
+    if (!hasUnsaved) return;
+
+    final savedItem = _designItem(saved); // id: design:<id>, payload: id
+    final byId = {for (final n in _designCompletions) n.id: n};
+    byId.remove(unsavedId);
+    byId[savedItem.id] = savedItem;
+    _designCompletions = byId.values.toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    notifyListeners();
+    await _persist();
   }
 
   /// Fetches announcements since the last sync and delivers new ones.
@@ -179,6 +241,12 @@ class NotificationsProvider extends ChangeNotifier {
         _seeded = true;
       }
 
+      // Bound the dedup set. Older ids can be dropped safely because the next
+      // fetch uses `since: _lastFetched`, so the server never re-sends them.
+      if (_seenIds.length > _kSeenCap) {
+        _seenIds = _announcements.map((a) => a.id).toSet();
+      }
+
       await _persist();
       notifyListeners();
     } catch (_) {
@@ -186,8 +254,13 @@ class NotificationsProvider extends ChangeNotifier {
     }
   }
 
+  /// The headline shown for a finished design. Kept as a helper so the feed
+  /// item id stays in sync with how we reconstruct the key in [onDesignSaved].
+  static String _designTitleLine(String rawTitle) =>
+      rawTitle.isEmpty ? 'Your design is ready' : '$rawTitle is ready';
+
   AppNotification _designItem(DesignReport r) {
-    final title = r.title.isEmpty ? 'Your design is ready' : '${r.title} is ready';
+    final title = _designTitleLine(r.title);
     final parts = <String>[
       if (r.roomType.isNotEmpty) r.roomType,
       if (r.style.isNotEmpty) r.style,
@@ -207,6 +280,10 @@ class NotificationsProvider extends ChangeNotifier {
     await prefs.setString(
       _kFeed,
       jsonEncode(_announcements.map((n) => n.toJson()).toList()),
+    );
+    await prefs.setString(
+      _kDesignFeed,
+      jsonEncode(_designCompletions.map((n) => n.toJson()).toList()),
     );
     await prefs.setStringList(_kSeenIds, _seenIds.toList());
     await prefs.setBool(_kSeeded, _seeded);

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../models/design_report.dart';
 import '../providers/design_flow_provider.dart';
+import '../providers/notifications_provider.dart';
 import '../utils/forge_animations.dart';
 import '../utils/theme.dart';
 import '../widgets/color_swatch.dart';
@@ -25,8 +26,13 @@ class _ReportScreenState extends State<ReportScreen> {
 
   Future<void> _save() async {
     setState(() { _saving = true; _saveError = null; });
+    final flow = context.read<DesignFlowProvider>();
+    final notifications = context.read<NotificationsProvider>();
     try {
-      await context.read<DesignFlowProvider>().saveCurrentReport();
+      final saved = await flow.saveCurrentReport();
+      // Promote the notification-feed row from "just generated" to "saved" so
+      // it can route to History.
+      if (saved != null) await notifications.onDesignSaved(saved);
       if (mounted) setState(() => _saved = true);
     } catch (e) {
       if (mounted) setState(() => _saveError = e.toString());
