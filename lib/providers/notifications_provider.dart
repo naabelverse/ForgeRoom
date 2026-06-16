@@ -180,7 +180,13 @@ class NotificationsProvider extends ChangeNotifier {
   Future<void> onDesignSaved(DesignReport saved) async {
     final id = saved.id;
     if (id == null) return;
-    final unsavedId = 'design:${_designTitleLine(saved.title)}';
+    // Reconstruct the key the unsaved completion was filed under. The saved
+    // report carries the client [localId] (preserved across the backend save),
+    // so same-title designs match unambiguously; title is the legacy fallback
+    // for rows minted before localId existed.
+    final unsavedId = saved.localId != null
+        ? 'design:local:${saved.localId}'
+        : 'design:${_designTitleLine(saved.title)}';
     final hasUnsaved =
         _designCompletions.any((n) => n.id == unsavedId && n.payload == null);
     if (!hasUnsaved) return;
@@ -259,6 +265,17 @@ class NotificationsProvider extends ChangeNotifier {
   static String _designTitleLine(String rawTitle) =>
       rawTitle.isEmpty ? 'Your design is ready' : '$rawTitle is ready';
 
+  /// The stable identity a design's feed row is keyed by. A saved design uses
+  /// its backend [id]; an unsaved one uses the client-minted [localId] — unique
+  /// per generation, so two unsaved designs that share a title stay distinct
+  /// rows. The createdAt/title tail only catches legacy reports that predate
+  /// localId; real completions always carry one.
+  static String _designKey(DesignReport r) {
+    if (r.id != null) return r.id!;
+    if (r.localId != null) return 'local:${r.localId}';
+    return r.createdAt?.toIso8601String() ?? _designTitleLine(r.title);
+  }
+
   AppNotification _designItem(DesignReport r) {
     final title = _designTitleLine(r.title);
     final parts = <String>[
@@ -266,7 +283,7 @@ class NotificationsProvider extends ChangeNotifier {
       if (r.style.isNotEmpty) r.style,
     ];
     return AppNotification(
-      id: 'design:${r.id ?? r.createdAt?.toIso8601String() ?? title}',
+      id: 'design:${_designKey(r)}',
       category: NotificationCategory.designCompletion,
       title: title,
       body: parts.join(' · '),

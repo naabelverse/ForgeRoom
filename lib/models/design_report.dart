@@ -63,6 +63,12 @@ class DesignReport {
   final DateTime? createdAt;
   final bool isFavourite;
 
+  /// Client-only correlation id minted when a design is generated. It is *not*
+  /// serialized (the backend assigns its own [id] on save), and exists solely so
+  /// the notifications feed can match a saved design back to the exact unsaved
+  /// completion row it came from — even when two unsaved designs share a title.
+  final String? localId;
+
   const DesignReport({
     this.id,
     required this.title,
@@ -79,9 +85,14 @@ class DesignReport {
     required this.furniture,
     this.createdAt,
     this.isFavourite = false,
+    this.localId,
   });
 
-  DesignReport copyWith({bool? isFavourite, String? generatedImageUrl}) =>
+  DesignReport copyWith({
+    bool? isFavourite,
+    String? generatedImageUrl,
+    String? localId,
+  }) =>
       DesignReport(
         id: id,
         title: title,
@@ -98,6 +109,7 @@ class DesignReport {
         furniture: furniture,
         createdAt: createdAt,
         isFavourite: isFavourite ?? this.isFavourite,
+        localId: localId ?? this.localId,
       );
 
   factory DesignReport.fromJson(Map<String, dynamic> json) => DesignReport(

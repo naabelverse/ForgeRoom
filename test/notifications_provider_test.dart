@@ -178,10 +178,53 @@ void main() {
     expect(after, hasLength(1)); // replaced in place, not duplicated
     expect(after.first.payload, 'srv-1'); // saved → navigable
   });
+
+  test('two unsaved completions with identical titles promote the right row',
+      () async {
+    final provider = NotificationsProvider(api: _FakeApi(const []));
+    await provider.load();
+
+    // Two distinct designs that happen to share a title. The stable localId is
+    // what keeps them apart; with title-only keying the second would have
+    // collapsed onto the first.
+    await provider.onDesignComplete(_report('Cozy Loft', localId: 'A'));
+    await provider.onDesignComplete(_report('Cozy Loft', localId: 'B'));
+
+    final completions = provider
+        .feed()
+        .where((n) => n.category == NotificationCategory.designCompletion)
+        .toList();
+    expect(completions, hasLength(2)); // both rows survive
+    expect(completions.every((n) => n.payload == null), isTrue); // none saved
+
+    // Saving design B must promote B's row only, leaving A untouched.
+    await provider
+        .onDesignSaved(_report('Cozy Loft', id: 'srv-B', localId: 'B'));
+
+    final navigable = provider
+        .feed()
+        .where((n) =>
+            n.category == NotificationCategory.designCompletion &&
+            n.payload != null)
+        .toList();
+    expect(navigable, hasLength(1)); // exactly one row promoted
+    expect(navigable.first.payload, 'srv-B'); // and it is B, not A
+
+    // A's row is still present and still unsaved.
+    final stillUnsaved = provider
+        .feed()
+        .where((n) =>
+            n.category == NotificationCategory.designCompletion &&
+            n.payload == null)
+        .toList();
+    expect(stillUnsaved, hasLength(1));
+  });
 }
 
-DesignReport _report(String title, {String? id}) => DesignReport(
+DesignReport _report(String title, {String? id, String? localId}) =>
+    DesignReport(
       id: id,
+      localId: localId,
       title: title,
       roomType: 'Living Room',
       style: 'Boho',

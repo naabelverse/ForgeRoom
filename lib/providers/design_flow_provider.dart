@@ -149,6 +149,11 @@ class DesignFlowProvider extends ChangeNotifier {
       }
 
       report = DesignReport(
+        // Client-only correlation id. A single user can't generate two designs
+        // within the same microsecond, so this uniquely tags this completion and
+        // lets the notifications feed promote the right row on save — even when
+        // two designs share a title. Not serialized; see DesignReport.localId.
+        localId: DateTime.now().microsecondsSinceEpoch.toString(),
         title: draft.title,
         roomType: roomType,
         style: style,
@@ -178,9 +183,13 @@ class DesignFlowProvider extends ChangeNotifier {
     final r = report;
     if (r == null) return null;
     final saved = await storage.saveDesign(r);
-    report = saved;
+    // Carry the client localId across the backend round-trip (the saved report
+    // is rebuilt from the server response, which never sees localId) so the
+    // notifications feed can match this save to its unsaved completion row.
+    final withLocalId = saved.copyWith(localId: r.localId);
+    report = withLocalId;
     notifyListeners();
-    return saved;
+    return withLocalId;
   }
 
   Future<void> loadHistory() async {
