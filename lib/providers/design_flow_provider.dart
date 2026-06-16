@@ -1,5 +1,4 @@
-﻿import 'dart:io';
-import 'package:flutter/foundation.dart';
+﻿import 'package:flutter/foundation.dart';
 import '../models/design_report.dart';
 import '../models/furniture_product.dart';
 import '../services/auth_service.dart';
@@ -40,7 +39,7 @@ class DesignFlowProvider extends ChangeNotifier {
   final StorageService storage;
   final ImageGenService imageGen;
 
-  File? roomPhoto;
+  Uint8List? roomPhoto;
   String description = '';
   double lengthM = 4;
   double widthM = 3;
@@ -53,7 +52,7 @@ class DesignFlowProvider extends ChangeNotifier {
   DesignReport? report;
   List<DesignReport> history = const [];
 
-  void setPhoto(File? f) { roomPhoto = f; notifyListeners(); }
+  void setPhoto(Uint8List? b) { roomPhoto = b; notifyListeners(); }
   void setDescription(String s) { description = s; notifyListeners(); }
   void setDimensions({double? l, double? w, double? h}) {
     if (l != null) lengthM = l;
@@ -101,7 +100,7 @@ class DesignFlowProvider extends ChangeNotifier {
 
       String vlmAnalysis;
       if (roomPhoto != null) {
-        vlmAnalysis = await vlm.analyzeRoom(imageFile: roomPhoto!);
+        vlmAnalysis = await vlm.analyzeRoom(imageBytes: roomPhoto!);
       } else {
         vlmAnalysis = 'No room photo supplied; design based purely on user description.';
       }
@@ -155,7 +154,7 @@ class DesignFlowProvider extends ChangeNotifier {
         style: style,
         description: description,
         dimensions: RoomDimensions(lengthM: lengthM, widthM: widthM, heightM: heightM),
-        roomPhotoUrl: roomPhoto?.path,
+        roomPhotoUrl: null,
         generatedImageUrl: generatedImageUrl,
         vlmAnalysis: vlmAnalysis,
         layoutRecommendations: draft.layoutRecommendations,

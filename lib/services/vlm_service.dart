@@ -1,18 +1,17 @@
 ﻿import 'dart:convert';
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import '../utils/constants.dart';
 import '../utils/prompt_builder.dart';
 
 class VlmService {
-  Future<String> analyzeRoom({required File imageFile}) async {
+  Future<String> analyzeRoom({required Uint8List imageBytes}) async {
     final apiKey = AppConstants.openAiApiKey;
     if (apiKey.isEmpty) {
       return _mockAnalysis();
     }
 
-    final bytes = await imageFile.readAsBytes();
-    final base64Image = base64Encode(bytes);
+    final base64Image = base64Encode(imageBytes);
 
     final res = await http.post(
       Uri.parse('https://api.openai.com/v1/chat/completions'),
