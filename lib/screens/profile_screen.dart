@@ -2454,9 +2454,9 @@ class _NotificationPreferencesSheetState
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(
-                    'Saved. You\'ll be notified when a design finishes and '
-                    'when there\'s news — on Android these also appear in your '
-                    'phone\'s notifications.',
+                    'Preferences saved. We\'ll only notify you about the '
+                    'categories switched on above. On Android, alerts also '
+                    'appear in your phone\'s notification tray.',
                     style: GoogleFonts.inter(
                       color: ForgeColors.forgeSlate,
                       fontSize: 11.5,
