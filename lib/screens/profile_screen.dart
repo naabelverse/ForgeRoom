@@ -9,12 +9,14 @@ import '../providers/auth_notifier.dart';
 import '../providers/design_flow_provider.dart';
 import '../providers/notifications_provider.dart';
 import '../services/auth_service.dart';
+import '../utils/default_style.dart';
 import '../utils/forge_animations.dart';
 import '../utils/measurement_unit.dart';
 import '../utils/notification_prefs.dart';
 import '../utils/theme.dart';
 import '../utils/validators.dart';
 import '../widgets/editorial_header.dart';
+import '../widgets/default_style_sheet.dart';
 import '../widgets/legal_content.dart';
 import '../widgets/measurement_unit_sheet.dart';
 import '../widgets/profile_avatar.dart';
@@ -129,12 +131,7 @@ class ProfileScreen extends StatelessWidget {
                     label: 'Notifications',
                     onTap: () => _notificationPreferences(context),
                   ),
-                  _MenuItem(
-                    icon: Icons.palette_outlined,
-                    label: 'Default style',
-                    trailing: 'Auto',
-                    onTap: () => _comingSoon(context, 'Default style'),
-                  ),
+                  const _DefaultStyleRow(),
                   const _MeasurementUnitRow(),
                 ],
               ),
@@ -795,6 +792,49 @@ class _MenuItem extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The Preferences → Default style row. Stateful so its trailing label reflects
+/// the saved choice on entry and updates live when the user picks a new default
+/// in the sheet. Keeps [ProfileScreen] itself stateless, mirroring
+/// [_MeasurementUnitRow].
+class _DefaultStyleRow extends StatefulWidget {
+  const _DefaultStyleRow();
+
+  @override
+  State<_DefaultStyleRow> createState() => _DefaultStyleRowState();
+}
+
+class _DefaultStyleRowState extends State<_DefaultStyleRow> {
+  String _style = DefaultStylePreference.defaultValue;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final value = await DefaultStylePreference.load();
+    if (!mounted) return;
+    setState(() => _style = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _MenuItem(
+      icon: Icons.palette_outlined,
+      label: 'Default style',
+      trailing: _style,
+      onTap: () => showDefaultStyleSheet(
+        context,
+        onChanged: (v) {
+          if (!mounted) return;
+          setState(() => _style = v);
+        },
       ),
     );
   }

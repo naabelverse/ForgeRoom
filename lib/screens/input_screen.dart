@@ -7,6 +7,7 @@ import '../providers/design_flow_provider.dart';
 import '../utils/constants.dart';
 import '../utils/forge_animations.dart';
 import '../utils/measurement_unit.dart';
+import '../utils/style_icons.dart';
 import '../utils/theme.dart';
 import '../widgets/editorial_header.dart';
 import '../widgets/forge_button.dart';
@@ -46,6 +47,10 @@ class _InputScreenState extends State<InputScreen> {
     _width.text = _format(_unit.fromMetres(_defaultWidthM));
     _height.text = _format(_unit.fromMetres(_defaultHeightM));
     _loadUnit();
+    // Seed the style picker from the saved "Default style" preference. No-op
+    // once the user (or an Explore deep-link) has already chosen a style for
+    // this design, so a per-design choice always wins over the default.
+    context.read<DesignFlowProvider>().loadDefaultStyle();
   }
 
   /// Loads the saved measurement unit and converts the current field values
@@ -173,7 +178,7 @@ class _InputScreenState extends State<InputScreen> {
                 child: _OptionList(
                   options: AppConstants.designStyles,
                   selected: flow.style,
-                  iconFor: _styleIcon,
+                  iconFor: styleIcon,
                   onSelect: (s) =>
                       context.read<DesignFlowProvider>().setStyle(s),
                 ),
@@ -189,8 +194,7 @@ class _InputScreenState extends State<InputScreen> {
                 child: ForgeTextField(
                   controller: _description,
                   label: '',
-                  hint:
-                      'e.g. bright corner bedroom with a window facing west…',
+                  hint: 'e.g. bright corner bedroom with a window facing west…',
                   maxLines: 4,
                 ),
               ),
@@ -281,25 +285,6 @@ IconData _roomIcon(String room) {
       return Icons.kitchen_rounded;
     default:
       return Icons.chair_alt_rounded;
-  }
-}
-
-IconData _styleIcon(String style) {
-  switch (style) {
-    case 'Minimalist':
-      return Icons.crop_square_rounded;
-    case 'Scandinavian':
-      return Icons.ac_unit_rounded;
-    case 'Industrial':
-      return Icons.build_rounded;
-    case 'Tropical':
-      return Icons.local_florist_rounded;
-    case 'Modern':
-      return Icons.architecture_rounded;
-    case 'Japandi':
-      return Icons.spa_rounded;
-    default:
-      return Icons.palette_rounded;
   }
 }
 

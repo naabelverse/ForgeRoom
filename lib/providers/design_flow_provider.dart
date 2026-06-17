@@ -1,6 +1,7 @@
-﻿import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart';
 import '../models/design_report.dart';
 import '../models/furniture_product.dart';
+import '../utils/default_style.dart';
 import '../services/auth_service.dart';
 import '../services/furniture_api_service.dart';
 import '../services/image_gen_service.dart';
@@ -44,25 +45,70 @@ class DesignFlowProvider extends ChangeNotifier {
   double lengthM = 4;
   double widthM = 3;
   double heightM = 2.8;
-  String style = 'Minimalist';
+  String style = DefaultStylePreference.fallbackStyle;
   String roomType = 'Bedroom';
+
+  // True once the user (or an Explore deep-link) has explicitly chosen a style
+  // for the current design. While false, [loadDefaultStyle] may seed the style
+  // from the saved preference; once true, an explicit pick always wins.
+  bool _styleChosen = false;
+
+  // The style a pristine form starts on — the resolved "Default style"
+  // preference. Used as the baseline for [hasUnsavedInput] and [reset] so a
+  // freshly-seeded default doesn't read as unsaved work. Updated by
+  // [loadDefaultStyle]; starts equal to [style].
+  String _defaultStyle = DefaultStylePreference.fallbackStyle;
 
   DesignFlowStage stage = DesignFlowStage.idle;
   String? error;
   DesignReport? report;
   List<DesignReport> history = const [];
 
-  void setPhoto(Uint8List? b) { roomPhoto = b; notifyListeners(); }
-  void setDescription(String s) { description = s; notifyListeners(); }
+  void setPhoto(Uint8List? b) {
+    roomPhoto = b;
+    notifyListeners();
+  }
+
+  void setDescription(String s) {
+    description = s;
+    notifyListeners();
+  }
+
   void setDimensions({double? l, double? w, double? h}) {
     if (l != null) lengthM = l;
     if (w != null) widthM = w;
     if (h != null) heightM = h;
     notifyListeners();
   }
-  void setStyle(String s) { style = s; notifyListeners(); }
-  void setRoomType(String s) { roomType = s; notifyListeners(); }
-  void viewReport(DesignReport r) { report = r; notifyListeners(); }
+
+  void setStyle(String s) {
+    style = s;
+    _styleChosen = true;
+    notifyListeners();
+  }
+
+  void setRoomType(String s) {
+    roomType = s;
+    notifyListeners();
+  }
+
+  void viewReport(DesignReport r) {
+    report = r;
+    notifyListeners();
+  }
+
+  /// Seeds [style] from the saved "Default style" preference for a fresh
+  /// design. Called when the Input screen is entered. No-op once the user (or
+  /// an Explore deep-link) has explicitly chosen a style, so a per-design
+  /// choice always wins over the default. "Auto" resolves to the fallback
+  /// style, which equals the form's starting value, so it changes nothing.
+  Future<void> loadDefaultStyle() async {
+    final resolved = await DefaultStylePreference.resolvedStyleName();
+    _defaultStyle = resolved;
+    if (_styleChosen || style == resolved) return;
+    style = resolved;
+    notifyListeners();
+  }
 
   /// True when the design form holds in-progress work that would be lost on
   /// leaving — any input diverged from the initial defaults (mirrors [reset]).
@@ -73,7 +119,7 @@ class DesignFlowProvider extends ChangeNotifier {
       lengthM != 4 ||
       widthM != 3 ||
       heightM != 2.8 ||
-      style != 'Minimalist' ||
+      style != _defaultStyle ||
       roomType != 'Bedroom';
 
   void reset() {
@@ -82,8 +128,8 @@ class DesignFlowProvider extends ChangeNotifier {
     lengthM = 4;
     widthM = 3;
     heightM = 2.8;
-    style = 'Minimalist';
-    roomType = 'Bedroom';
+    style = _defaultStyle;
+    _styleChosen = false;
     stage = DesignFlowStage.idle;
     error = null;
     report = null;
@@ -102,7 +148,8 @@ class DesignFlowProvider extends ChangeNotifier {
       if (roomPhoto != null) {
         vlmAnalysis = await vlm.analyzeRoom(imageBytes: roomPhoto!);
       } else {
-        vlmAnalysis = 'No room photo supplied; design based purely on user description.';
+        vlmAnalysis =
+            'No room photo supplied; design based purely on user description.';
       }
 
       stage = DesignFlowStage.generatingDesign;
@@ -158,7 +205,8 @@ class DesignFlowProvider extends ChangeNotifier {
         roomType: roomType,
         style: style,
         description: description,
-        dimensions: RoomDimensions(lengthM: lengthM, widthM: widthM, heightM: heightM),
+        dimensions:
+            RoomDimensions(lengthM: lengthM, widthM: widthM, heightM: heightM),
         roomPhotoUrl: null,
         generatedImageUrl: generatedImageUrl,
         vlmAnalysis: vlmAnalysis,
@@ -210,8 +258,7 @@ class DesignFlowProvider extends ChangeNotifier {
 
     final previous = history;
     history = history
-        .map((d) =>
-            d.id == id ? d.copyWith(isFavourite: !d.isFavourite) : d)
+        .map((d) => d.id == id ? d.copyWith(isFavourite: !d.isFavourite) : d)
         .toList();
     notifyListeners();
 
