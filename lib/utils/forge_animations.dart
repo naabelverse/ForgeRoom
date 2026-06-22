@@ -19,6 +19,79 @@ class ForgeAnimations {
     );
   }
 
+  /// Cross-fade + soft zoom: [page] fades in over the current screen while
+  /// settling from a slight scale-up. Used for the splash → Landing hand-off so
+  /// the dark Landing dissolves over the terracotta with no hard edge.
+  static Route<T> fadeScale<T>(Widget page) {
+    return PageRouteBuilder<T>(
+      pageBuilder: (_, __, ___) => page,
+      transitionDuration: const Duration(milliseconds: 600),
+      reverseTransitionDuration: const Duration(milliseconds: 320),
+      transitionsBuilder: (_, animation, __, child) {
+        final fade =
+            CurvedAnimation(parent: animation, curve: Curves.easeInOutCubic);
+        final scale = Tween<double>(begin: 1.04, end: 1.0).animate(fade);
+        return FadeTransition(
+          opacity: fade,
+          child: ScaleTransition(scale: scale, child: child),
+        );
+      },
+    );
+  }
+
+  /// Cinematic "dip": the incoming [page] fades + scales in while a dark scrim
+  /// dips in and back out (peak darkness at the midpoint), so a warm screen
+  /// dissolves through black into a dark one instead of a hard jump cut.
+  static Route<T> cinematicDip<T>(
+    Widget page, {
+    Color dip = const Color(0xFF101010), // forgeBlack — matches the dark Landing
+  }) {
+    return PageRouteBuilder<T>(
+      pageBuilder: (_, __, ___) => page,
+      transitionDuration: const Duration(milliseconds: 800),
+      reverseTransitionDuration: const Duration(milliseconds: 350),
+      transitionsBuilder: (_, animation, __, child) {
+        final pageFade = CurvedAnimation(
+          parent: animation,
+          curve: const Interval(0.35, 1.0, curve: Curves.easeOut),
+        );
+        final scale = Tween<double>(begin: 1.06, end: 1.0).animate(
+          CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
+        );
+        final scrim = TweenSequence<double>([
+          TweenSequenceItem(
+            tween: Tween<double>(begin: 0.0, end: 1.0)
+                .chain(CurveTween(curve: Curves.easeIn)),
+            weight: 1,
+          ),
+          TweenSequenceItem(
+            tween: Tween<double>(begin: 1.0, end: 0.0)
+                .chain(CurveTween(curve: Curves.easeOut)),
+            weight: 1,
+          ),
+        ]).animate(animation);
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            FadeTransition(
+              opacity: pageFade,
+              child: ScaleTransition(scale: scale, child: child),
+            ),
+            IgnorePointer(
+              child: AnimatedBuilder(
+                animation: scrim,
+                builder: (_, __) => Opacity(
+                  opacity: scrim.value.clamp(0.0, 1.0),
+                  child: ColoredBox(color: dip),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   static Widget fadeInUp(Widget child, {Duration delay = Duration.zero}) {
     return _FadeInUp(delay: delay, child: child);
   }

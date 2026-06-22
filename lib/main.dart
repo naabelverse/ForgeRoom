@@ -21,11 +21,13 @@ Future<void> main() async {
     // .env optional in dev
   }
 
-  // Preload the splash wordmark font so it renders on the first frame
-  // (avoids a mid-animation font "snap" on the splash screen).
+  // Preload the splash fonts so they render on the first frame with correct
+  // metrics (avoids a mid-animation font "snap" and keeps the type-in cursor
+  // aligned to the real text width on the splash screen).
   try {
     await GoogleFonts.pendingFonts([
-      GoogleFonts.cinzel(fontWeight: FontWeight.w700),
+      GoogleFonts.bricolageGrotesque(fontWeight: FontWeight.w700),
+      GoogleFonts.spaceMono(fontWeight: FontWeight.w400),
     ]).timeout(const Duration(seconds: 2));
   } catch (_) {
     // Falls back to runtime fetch if preload fails/times out.

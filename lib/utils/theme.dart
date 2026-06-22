@@ -12,6 +12,10 @@ class ForgeColors {
   static const Color forgeError = Color(0xFFCF4646);
   static const Color forgeSurface = Color(0xFFFAF7F2);
   static const Color forgeBorder = Color(0xFFE5E0D6);
+
+  // Splash screen (terracotta "type-in") palette.
+  static const Color terracotta = Color(0xFFC0673E); // splash background
+  static const Color splashCream = Color(0xFFF6ECDC); // splash brand/cursor/spinner
 }
 
 class AppTheme {
