@@ -1,9 +1,11 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../utils/style_catalog.dart';
 import '../utils/style_icons.dart';
+import '../utils/style_images.dart';
 import '../utils/theme.dart';
 
 /// Opens the "Browse all styles" modal: a searchable, scrollable list of the
@@ -49,6 +51,17 @@ class _StylePickerSheetState extends State<_StylePickerSheet> {
     return StyleCatalog.all
         .where((s) => s.toLowerCase().contains(q))
         .toList(growable: false);
+  }
+
+  /// Opens the image preview for [name]. Selecting closes the sheet returning
+  /// the chosen name (the existing selection contract); cancelling or
+  /// dismissing the popup leaves the list — and the current selection —
+  /// untouched.
+  Future<void> _onStyleTapped(String name) async {
+    final confirmed = await showStylePreviewDialog(context, name: name);
+    if (confirmed == true && mounted) {
+      Navigator.of(context).pop(name);
+    }
   }
 
   @override
@@ -178,7 +191,7 @@ class _StylePickerSheetState extends State<_StylePickerSheet> {
                               return _StyleRow(
                                 name: name,
                                 selected: name == widget.selected,
-                                onTap: () => Navigator.of(context).pop(name),
+                                onTap: () => _onStyleTapped(name),
                               );
                             },
                           ),
@@ -193,9 +206,8 @@ class _StylePickerSheetState extends State<_StylePickerSheet> {
   }
 }
 
-/// One selectable style row: amber icon chip, the name, and a trailing
-/// selection indicator. Mirrors the Default-style sheet's card so the two read
-/// as one product.
+/// One selectable style row: the name and a trailing selection indicator.
+/// Name-only — tapping opens an image preview before the style is chosen.
 class _StyleRow extends StatelessWidget {
   const _StyleRow({
     required this.name,
@@ -235,21 +247,6 @@ class _StyleRow extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: ForgeColors.forgeAmber.withValues(alpha: 0.12),
-                  ),
-                  alignment: Alignment.center,
-                  child: Icon(
-                    styleIcon(name),
-                    color: ForgeColors.forgeRust,
-                    size: 19,
-                  ),
-                ),
-                const SizedBox(width: 14),
                 Expanded(
                   child: Text(
                     name,
@@ -290,6 +287,210 @@ class _StyleRow extends StatelessWidget {
                       : null,
                 ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Image-preview popup for a single style, shown before it is chosen. Displays
+/// the same photo the Explore screen uses (via [styleImageUrl]) with the style
+/// name and Select / Cancel. Resolves to true when the user taps Select; false
+/// or null on Cancel / X / tap-outside / Esc (no selection).
+Future<bool?> showStylePreviewDialog(
+  BuildContext context, {
+  required String name,
+}) {
+  return showDialog<bool>(
+    context: context,
+    barrierDismissible: true,
+    builder: (ctx) => CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): () =>
+            Navigator.of(ctx).pop(),
+      },
+      child: Dialog(
+        backgroundColor: Colors.white,
+        clipBehavior: Clip.antiAlias,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: _StylePreview(name: name),
+      ),
+    ),
+  );
+}
+
+/// The popup body: large photo (with a close affordance), the style name, and
+/// the Cancel / Select actions.
+class _StylePreview extends StatelessWidget {
+  const _StylePreview({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Stack(
+          children: [
+            _PreviewImage(name: name),
+            Positioned(
+              top: 8,
+              right: 8,
+              child: Material(
+                color: Colors.black.withValues(alpha: 0.35),
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => Navigator.of(context).pop(false),
+                  child: const Padding(
+                    padding: EdgeInsets.all(6),
+                    child: Icon(Icons.close_rounded,
+                        color: Colors.white, size: 20),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                name,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.dmSerifDisplay(
+                  color: ForgeColors.forgeBlack,
+                  fontSize: 24,
+                  letterSpacing: -0.3,
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: _PreviewButton(
+                      label: 'Cancel',
+                      filled: false,
+                      onTap: () => Navigator.of(context).pop(false),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _PreviewButton(
+                      label: 'Select',
+                      filled: true,
+                      onTap: () => Navigator.of(context).pop(true),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The large preview photo: the Explore image for [name] via [styleImageUrl],
+/// with a neutral placeholder while loading, on failure, or when the style has
+/// no image — so the popup never blanks or crashes.
+class _PreviewImage extends StatelessWidget {
+  const _PreviewImage({required this.name});
+
+  final String name;
+
+  static const _height = 200.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = styleImageUrl(name);
+    final placeholder = _PreviewPlaceholder(name: name);
+    if (url == null) return placeholder;
+    return CachedNetworkImage(
+      imageUrl: url,
+      height: _height,
+      width: double.infinity,
+      fit: BoxFit.cover,
+      placeholder: (_, __) => placeholder,
+      errorWidget: (_, __, ___) => placeholder,
+    );
+  }
+}
+
+/// Neutral fallback tile — a soft brand gradient with the style's glyph. Mirrors
+/// the Explore screen's image placeholder so a missing photo reads as intentional.
+class _PreviewPlaceholder extends StatelessWidget {
+  const _PreviewPlaceholder({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: _PreviewImage._height,
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFEFE7D6), Color(0xFFE0CFB8)],
+        ),
+      ),
+      alignment: Alignment.center,
+      child: Icon(
+        styleIcon(name),
+        size: 40,
+        color: ForgeColors.forgeRust.withValues(alpha: 0.45),
+      ),
+    );
+  }
+}
+
+/// Popup action button: filled terracotta for Select, hairline outline for Cancel.
+class _PreviewButton extends StatelessWidget {
+  const _PreviewButton({
+    required this.label,
+    required this.filled,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool filled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: filled ? ForgeColors.forgeRust : Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Container(
+          height: 48,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: filled
+                ? null
+                : Border.all(color: ForgeColors.forgeBorder),
+          ),
+          child: Text(
+            label,
+            style: GoogleFonts.inter(
+              color: filled ? ForgeColors.forgeCream : ForgeColors.forgeBlack,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),
