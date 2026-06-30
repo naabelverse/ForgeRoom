@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../utils/forge_animations.dart';
+import '../utils/style_images.dart';
 import '../utils/theme.dart';
 import '../widgets/editorial_header.dart';
 
@@ -131,19 +132,16 @@ class _ExploreScreenState extends State<ExploreScreen> {
     }
   }
 
-  static const _featured = _StyleEntry(
+  // Distinct hero photo — intentionally different from the catalogue's Japandi
+  // entry, so it carries an explicit override rather than the name lookup.
+  static final _featured = _StyleEntry(
     name: 'Japandi',
     description:
         'Where Scandinavian warmth meets Japanese restraint — natural wood, soft neutrals, and uncluttered calm.',
     roomIdeas: 14,
     icon: Icons.spa_rounded,
-    imageUrl: '${_img}1616627561839-074385245ff6$_imgQ',
+    imageUrlOverride: forgeImageUrl('1616627561839-074385245ff6'),
   );
-
-  // Unsplash photo URL helpers — keep the long catalogue below readable. Each
-  // entry stores only the photo id between these two fragments.
-  static const _img = 'https://images.unsplash.com/photo-';
-  static const _imgQ = '?fm=jpg&q=85&w=1200&auto=format&fit=crop';
 
   // The full catalogue of 56 styles, grouped by category. Each style carries
   // its category icon for its placeholder tile; tapping "Start a design" seeds
@@ -157,42 +155,36 @@ class _ExploreScreenState extends State<ExploreScreen> {
           icon: Icons.spa_rounded,
           description:
               'Pared back to the essentials — clean lines, calm negative space, and a place for everything.',
-          imageUrl: '${_img}1605774337664-7a846e9cdf17$_imgQ',
         ),
         _StyleEntry(
           name: 'Scandinavian', roomIdeas: 18,
           icon: Icons.spa_rounded,
           description:
               'Light woods, soft wool, and bright Nordic simplicity built for long, dark winters.',
-          imageUrl: '${_img}1493809842364-78817add7ffb$_imgQ',
         ),
         _StyleEntry(
           name: 'Japandi', roomIdeas: 14,
           icon: Icons.spa_rounded,
           description:
               'Scandinavian warmth meets Japanese restraint — natural wood, soft neutrals, and quiet calm.',
-          imageUrl: '${_img}1772797583328-f83bc3f94f80$_imgQ',
         ),
         _StyleEntry(
           name: 'Warm Minimalist', roomIdeas: 12,
           icon: Icons.spa_rounded,
           description:
               'Minimalism with the chill taken off — warm whites, pale oak, and soft, inviting texture.',
-          imageUrl: '${_img}1631679706909-1844bbd07221$_imgQ',
         ),
         _StyleEntry(
           name: 'Wabi-Sabi', roomIdeas: 9,
           icon: Icons.spa_rounded,
           description:
               'Beauty in the imperfect — raw clay, aged wood, and a gentle, lived-in honesty.',
-          imageUrl: '${_img}1677204707224-472d63fe2a66$_imgQ',
         ),
         _StyleEntry(
           name: 'Organic Modern', roomIdeas: 11,
           icon: Icons.spa_rounded,
           description:
               'Modern shapes softened by nature — curved forms, earthy tones, and natural fibres.',
-          imageUrl: '${_img}1583847268964-b28dc8f51f92$_imgQ',
         ),
       ],
     ),
@@ -204,63 +196,54 @@ class _ExploreScreenState extends State<ExploreScreen> {
           icon: Icons.architecture_rounded,
           description:
               'Crisp and uncluttered — clean geometry, a neutral palette, and statement simplicity.',
-          imageUrl: '${_img}1586023492125-27b2c045efd7$_imgQ',
         ),
         _StyleEntry(
           name: 'Contemporary', roomIdeas: 17,
           icon: Icons.architecture_rounded,
           description:
               'Of-the-moment and ever-evolving — soft curves, light tones, and easy sophistication.',
-          imageUrl: '${_img}1729086046027-09979ade13fd$_imgQ',
         ),
         _StyleEntry(
           name: 'Mid-Century Modern', roomIdeas: 19,
           icon: Icons.architecture_rounded,
           description:
               'Retro-fifties soul — warm walnut, tapered legs, and bold organic shapes.',
-          imageUrl: '${_img}1540518614846-7eded433c457$_imgQ',
         ),
         _StyleEntry(
           name: 'Urban Modern', roomIdeas: 13,
           icon: Icons.architecture_rounded,
           description:
               'City-loft polish — concrete, metal, and warm wood balanced for downtown living.',
-          imageUrl: '${_img}1522708323590-d24dbb6b0267$_imgQ',
         ),
         _StyleEntry(
           name: 'Luxe Modern', roomIdeas: 10,
           icon: Icons.architecture_rounded,
           description:
               'Modern lines turned upscale — rich materials, deep tones, and quiet glamour.',
-          imageUrl: '${_img}1780257563050-0ee78acfeee8$_imgQ',
         ),
         _StyleEntry(
           name: 'High-Tech', roomIdeas: 8,
           icon: Icons.architecture_rounded,
           description:
               'Industrial-futurist edge — exposed structure, steel, glass, and gadget-ready precision.',
-          imageUrl: '${_img}1758369637013-352ed7636c33$_imgQ',
         ),
         _StyleEntry(
           name: 'Retrofuturism', roomIdeas: 7,
           icon: Icons.architecture_rounded,
           description:
               'Tomorrow as the past imagined it — bold curves, chrome, and playful space-age colour.',
-          imageUrl: '${_img}1725042893312-5ec0dea9e369$_imgQ',
         ),
         _StyleEntry(
           name: 'Industrial', roomIdeas: 15,
           icon: Icons.architecture_rounded,
           description:
               'Raw and honest — exposed brick, black metal, and salvaged-warehouse character.',
-          imageUrl: '${_img}1773069459487-3d2d7bb4532e$_imgQ',
         ),
         _StyleEntry(
           name: 'Industrial Chic', roomIdeas: 11,
           icon: Icons.architecture_rounded,
           description:
               'Industrial grit dressed up — concrete and steel softened with leather and warm light.',
-          imageUrl: '${_img}1759264244827-1dde5bee00a5$_imgQ',
         ),
       ],
     ),
@@ -272,35 +255,30 @@ class _ExploreScreenState extends State<ExploreScreen> {
           icon: Icons.diamond_rounded,
           description:
               'Hollywood polish for now — velvet, brass, and mirrored sparkle on clean modern bones.',
-          imageUrl: '${_img}1631510083755-11ecb5172d81$_imgQ',
         ),
         _StyleEntry(
           name: 'Transitional Glam', roomIdeas: 9,
           icon: Icons.diamond_rounded,
           description:
               'Classic and current in balance — soft glamour, neutral tones, and tailored comfort.',
-          imageUrl: '${_img}1778731525357-25c95792c27c$_imgQ',
         ),
         _StyleEntry(
           name: 'Art Deco', roomIdeas: 14,
           icon: Icons.diamond_rounded,
           description:
               'Roaring-twenties drama — bold geometry, gold, lacquer, and high-shine luxury.',
-          imageUrl: '${_img}1654086317502-531c0d05919b$_imgQ',
         ),
         _StyleEntry(
           name: 'Hollywood Regency', roomIdeas: 8,
           icon: Icons.diamond_rounded,
           description:
               'Old-screen glamour — high-gloss colour, mirrored surfaces, and theatrical flair.',
-          imageUrl: '${_img}1765834304973-8e38ed47f924$_imgQ',
         ),
         _StyleEntry(
           name: 'Maximalist', roomIdeas: 10,
           icon: Icons.diamond_rounded,
           description:
               'More is more — layered colour, pattern, and collected treasures with no apologies.',
-          imageUrl: '${_img}1650138318699-a7916aced967$_imgQ',
         ),
       ],
     ),
@@ -312,70 +290,60 @@ class _ExploreScreenState extends State<ExploreScreen> {
           icon: Icons.account_balance_rounded,
           description:
               'Timeless and gracious — rich woods, easy symmetry, and heirloom comfort.',
-          imageUrl: '${_img}1505693416388-ac5ce068fe85$_imgQ',
         ),
         _StyleEntry(
           name: 'Transitional', roomIdeas: 13,
           icon: Icons.account_balance_rounded,
           description:
               'Where traditional meets modern — classic forms in a calm, updated palette.',
-          imageUrl: '${_img}1618219740975-d40978bb7378$_imgQ',
         ),
         _StyleEntry(
           name: 'Victorian', roomIdeas: 9,
           icon: Icons.account_balance_rounded,
           description:
               'Ornate nineteenth-century romance — deep colours, carved detail, and layered pattern.',
-          imageUrl: '${_img}1780245994710-57d257faa5b9$_imgQ',
         ),
         _StyleEntry(
           name: 'Art Nouveau', roomIdeas: 7,
           icon: Icons.account_balance_rounded,
           description:
               'Nature in flowing line — botanical curves, stained glass, and sinuous craft.',
-          imageUrl: '${_img}1779209241464-cf1757d866cc$_imgQ',
         ),
         _StyleEntry(
           name: 'Arts & Crafts', roomIdeas: 8,
           icon: Icons.account_balance_rounded,
           description:
               'Honest handcraft — quarter-sawn oak, warm earth tones, and visible joinery.',
-          imageUrl: '${_img}1697809899844-24bb7de99a2c$_imgQ',
         ),
         _StyleEntry(
           name: 'Baroque', roomIdeas: 6,
           icon: Icons.account_balance_rounded,
           description:
               'Opulent and theatrical — gilded curves, rich fabric, and dramatic grandeur.',
-          imageUrl: '${_img}1657763889378-9df569adac11$_imgQ',
         ),
         _StyleEntry(
           name: 'Neoclassical', roomIdeas: 8,
           icon: Icons.account_balance_rounded,
           description:
               'Restrained antiquity — columns, symmetry, and refined classical proportion.',
-          imageUrl: '${_img}1653652290214-7c45d50d218e$_imgQ',
         ),
         _StyleEntry(
           name: 'French Country', roomIdeas: 12,
           icon: Icons.account_balance_rounded,
           description:
               'Provençal warmth — soft linens, weathered wood, and sun-washed rustic charm.',
-          imageUrl: '${_img}1780246032961-6a3e21d7e5dd$_imgQ',
         ),
         _StyleEntry(
           name: 'Grandmillennial', roomIdeas: 7,
           icon: Icons.account_balance_rounded,
           description:
               'Granny-chic revived — chintz, ruffles, and heirloom prints with a fresh wink.',
-          imageUrl: '${_img}1767050387941-b97f0d5a3232$_imgQ',
         ),
         _StyleEntry(
           name: 'Preppy / Ivy League', roomIdeas: 6,
           icon: Icons.account_balance_rounded,
           description:
               'Tailored and collegiate — crisp stripes, navy, brass, and club-room polish.',
-          imageUrl: '${_img}1780394956663-05ab87a150a5$_imgQ',
         ),
       ],
     ),
@@ -387,56 +355,48 @@ class _ExploreScreenState extends State<ExploreScreen> {
           icon: Icons.cabin_rounded,
           description:
               'Rugged and warm — rough timber, stone, and the honest patina of the outdoors.',
-          imageUrl: '${_img}1696860740767-f4211c9209f4$_imgQ',
         ),
         _StyleEntry(
           name: 'Farmhouse', roomIdeas: 15,
           icon: Icons.cabin_rounded,
           description:
               'Country comfort — shiplap, apron sinks, and easy, gather-round warmth.',
-          imageUrl: '${_img}1505691723518-36a5ac3be353$_imgQ',
         ),
         _StyleEntry(
           name: 'Modern Farmhouse', roomIdeas: 17,
           icon: Icons.cabin_rounded,
           description:
               'Farmhouse charm, cleaned up — black-and-white contrast with cosy rustic texture.',
-          imageUrl: '${_img}1600585152220-90363fe7e115$_imgQ',
         ),
         _StyleEntry(
           name: 'Cottagecore', roomIdeas: 11,
           icon: Icons.cabin_rounded,
           description:
               'Storybook countryside — florals, vintage finds, and soft homespun nostalgia.',
-          imageUrl: '${_img}1774612193273-96b6d25a64d7$_imgQ',
         ),
         _StyleEntry(
           name: 'Shabby Chic', roomIdeas: 8,
           icon: Icons.cabin_rounded,
           description:
               'Faded romance — distressed white wood, pastels, and pretty vintage softness.',
-          imageUrl: '${_img}1602444177581-78462bdf4eeb$_imgQ',
         ),
         _StyleEntry(
           name: 'Tuscan', roomIdeas: 7,
           icon: Icons.cabin_rounded,
           description:
               'Sun-baked Mediterranean — terracotta, plaster walls, and rich olive-grove warmth.',
-          imageUrl: '${_img}1755442038745-6bdec523753c$_imgQ',
         ),
         _StyleEntry(
           name: 'Lodge / Cabin', roomIdeas: 9,
           icon: Icons.cabin_rounded,
           description:
               'Mountain retreat — heavy timber, plaid, and a fireside, woodsmoke calm.',
-          imageUrl: '${_img}1782346056252-c3699920bf19$_imgQ',
         ),
         _StyleEntry(
           name: 'Southwestern', roomIdeas: 6,
           icon: Icons.cabin_rounded,
           description:
               'Desert spirit — adobe tones, woven textiles, and sun-warmed earthy colour.',
-          imageUrl: '${_img}1528071542637-2ca6095eaab4$_imgQ',
         ),
       ],
     ),
@@ -448,21 +408,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
           icon: Icons.beach_access_rounded,
           description:
               'Breezy seaside ease — crisp whites, weathered blue, and sun-bleached natural texture.',
-          imageUrl: '${_img}1748957368338-ff3224693be3$_imgQ',
         ),
         _StyleEntry(
           name: 'Mediterranean', roomIdeas: 10,
           icon: Icons.beach_access_rounded,
           description:
               'Whitewashed and warm — terracotta, arches, and blue-sea coastal light.',
-          imageUrl: '${_img}1505576391880-b3f9d713dc4f$_imgQ',
         ),
         _StyleEntry(
           name: 'Tropical / Balinese', roomIdeas: 11,
           icon: Icons.beach_access_rounded,
           description:
               'Lush island calm — teak, rattan, leafy greens, and resort-cool serenity.',
-          imageUrl: '${_img}1683914791868-69e86700fee1$_imgQ',
         ),
       ],
     ),
@@ -474,35 +431,30 @@ class _ExploreScreenState extends State<ExploreScreen> {
           icon: Icons.auto_awesome_rounded,
           description:
               'Free-spirited and layered — global textiles, trailing plants, and warm collected colour.',
-          imageUrl: '${_img}1622763853951-ded5a33cb724$_imgQ',
         ),
         _StyleEntry(
           name: 'Eclectic', roomIdeas: 10,
           icon: Icons.auto_awesome_rounded,
           description:
               'Curated mix-and-match — eras and styles balanced by one confident eye.',
-          imageUrl: '${_img}1648425731270-ebd373a19149$_imgQ',
         ),
         _StyleEntry(
           name: 'Maximalist Boho', roomIdeas: 8,
           icon: Icons.auto_awesome_rounded,
           description:
               'Boho turned up loud — bold pattern, deep colour, and treasures stacked high.',
-          imageUrl: '${_img}1661693800472-b1233625f189$_imgQ',
         ),
         _StyleEntry(
           name: 'Dark Academia', roomIdeas: 9,
           icon: Icons.auto_awesome_rounded,
           description:
               'Scholarly and moody — leather, dark wood, old books, and candle-lit romance.',
-          imageUrl: '${_img}1507842217343-583bb7270b66$_imgQ',
         ),
         _StyleEntry(
           name: 'Cottagecore Eclectic', roomIdeas: 7,
           icon: Icons.auto_awesome_rounded,
           description:
               'Whimsical countryside mix — florals, vintage china, and gathered handmade charm.',
-          imageUrl: '${_img}1635518989332-15c3ea7b8925$_imgQ',
         ),
       ],
     ),
@@ -514,42 +466,36 @@ class _ExploreScreenState extends State<ExploreScreen> {
           icon: Icons.public_rounded,
           description:
               'Serene and ordered — tatami calm, shoji light, and nature-honouring simplicity.',
-          imageUrl: '${_img}1496113329550-ce8886d06d54$_imgQ',
         ),
         _StyleEntry(
           name: 'Moroccan', roomIdeas: 9,
           icon: Icons.public_rounded,
           description:
               'Souk-rich and vibrant — carved wood, mosaic tile, lanterns, and jewel colour.',
-          imageUrl: '${_img}1505577058444-a3dab90d4253$_imgQ',
         ),
         _StyleEntry(
           name: 'Peranakan / Nyonya', roomIdeas: 7,
           icon: Icons.public_rounded,
           description:
               'Straits-heritage colour — ornate tile, florals, and richly patterned craft.',
-          imageUrl: '${_img}1709198165282-1dab551df890$_imgQ',
         ),
         _StyleEntry(
           name: 'Balinese', roomIdeas: 8,
           icon: Icons.public_rounded,
           description:
               'Tropical temple calm — teak, stone, carved detail, and open-air serenity.',
-          imageUrl: '${_img}1582719478250-c89cae4dc85b$_imgQ',
         ),
         _StyleEntry(
           name: 'Korean Minimal', roomIdeas: 10,
           icon: Icons.public_rounded,
           description:
               'Hanok-quiet restraint — low furniture, warm paper light, and soft minimal calm.',
-          imageUrl: '${_img}1633839323577-fe4bd3079fab$_imgQ',
         ),
         _StyleEntry(
           name: 'Indian / Ethnic', roomIdeas: 8,
           icon: Icons.public_rounded,
           description:
               'Festive and layered — saturated colour, carved wood, and rich handwoven textiles.',
-          imageUrl: '${_img}1722957532943-ea42211d665c$_imgQ',
         ),
       ],
     ),
@@ -561,35 +507,31 @@ class _ExploreScreenState extends State<ExploreScreen> {
           icon: Icons.star_rounded,
           description:
               'Quiet Japanese function — natural materials, no logos, and calm everyday order.',
-          imageUrl: '${_img}1751806524618-feea26c9c28c$_imgQ',
         ),
         _StyleEntry(
           name: 'Quiet Luxury', roomIdeas: 9,
           icon: Icons.star_rounded,
           description:
               'Understated wealth — superb materials, perfect tailoring, and zero shouting.',
-          imageUrl: '${_img}1600210491892-03d54c0aaf87$_imgQ',
         ),
         _StyleEntry(
           name: 'Old Money Aesthetic', roomIdeas: 8,
           icon: Icons.star_rounded,
           description:
               'Inherited elegance — antiques, rich wood, and effortless heritage polish.',
-          imageUrl: '${_img}1780245992135-6d3b6ca77a49$_imgQ',
         ),
         _StyleEntry(
           name: 'Biophilic', roomIdeas: 10,
           icon: Icons.star_rounded,
           description:
               'Nature brought indoors — abundant plants, daylight, and organic, living texture.',
-          imageUrl: '${_img}1773823047253-f393acd0f982$_imgQ',
         ),
       ],
     ),
   ];
 
   // 34 moods across 4 dimensions, each dimension rendered as its own rail.
-  static const _moodGroups = <_MoodGroup>[
+  static final _moodGroups = <_MoodGroup>[
     _MoodGroup(
       name: 'By feeling / atmosphere',
       moods: [
@@ -598,70 +540,70 @@ class _ExploreScreenState extends State<ExploreScreen> {
           icon: Icons.local_fire_department_rounded,
           description:
               'Glowing amber light and soft layers that wrap a room in comfort.',
-          imageUrl: '${_img}1522771739844-6a9f6d5f14af$_imgQ',
+          imageUrl: forgeImageUrl('1522771739844-6a9f6d5f14af'),
         ),
         _MoodEntry(
           name: 'Cool & Calm', subtitle: 'Soft blues',
           icon: Icons.water_drop_rounded,
           description:
               'Soft blues and quiet tones that slow the pulse and settle the mind.',
-          imageUrl: '${_img}1761472871871-7407aceff989$_imgQ',
+          imageUrl: forgeImageUrl('1761472871871-7407aceff989'),
         ),
         _MoodEntry(
           name: 'Natural & Earthy', subtitle: 'Wood & green',
           icon: Icons.eco_rounded,
           description:
               'Grounded wood, stone, and green that bring the outdoors to rest indoors.',
-          imageUrl: '${_img}1761591671882-b1c7b84bd0d6$_imgQ',
+          imageUrl: forgeImageUrl('1761591671882-b1c7b84bd0d6'),
         ),
         _MoodEntry(
           name: 'Moody & Bold', subtitle: 'Deep & dramatic',
           icon: Icons.dark_mode_rounded,
           description:
               'Deep, saturated colour and rich contrast for a room with real presence.',
-          imageUrl: '${_img}1648657459277-2655e01810b2$_imgQ',
+          imageUrl: forgeImageUrl('1648657459277-2655e01810b2'),
         ),
         _MoodEntry(
           name: 'Light & Airy', subtitle: 'Open & breezy',
           icon: Icons.air_rounded,
           description:
               'Pale, open, and breezy — sunlit space that feels effortless to breathe in.',
-          imageUrl: '${_img}1502005229762-cf1b2da7c5d6$_imgQ',
+          imageUrl: forgeImageUrl('1502005229762-cf1b2da7c5d6'),
         ),
         _MoodEntry(
           name: 'Bright & Cheerful', subtitle: 'Sunny & vivid',
           icon: Icons.wb_sunny_rounded,
           description:
               'Sunny colour and happy accents that lift the room the moment you walk in.',
-          imageUrl: '${_img}1659640219304-b5656eee3465$_imgQ',
+          imageUrl: forgeImageUrl('1659640219304-b5656eee3465'),
         ),
         _MoodEntry(
           name: 'Dark & Dramatic', subtitle: 'Bold shadows',
           icon: Icons.nightlight_rounded,
           description:
               'Inky walls and bold shadow for a cocooning, cinematic mood.',
-          imageUrl: '${_img}1648415198825-7c805bfa043e$_imgQ',
+          imageUrl: forgeImageUrl('1648415198825-7c805bfa043e'),
         ),
         _MoodEntry(
           name: 'Soft & Romantic', subtitle: 'Gentle & dreamy',
           icon: Icons.favorite_rounded,
           description:
               'Gentle blush tones, soft curves, and dreamy, candle-lit tenderness.',
-          imageUrl: '${_img}1774578342072-c69d386df1e0$_imgQ',
+          imageUrl: forgeImageUrl('1774578342072-c69d386df1e0'),
         ),
         _MoodEntry(
           name: 'Fresh & Clean', subtitle: 'Crisp & pure',
           icon: Icons.spa_rounded,
           description:
               'Crisp whites and clear light for a pure, just-tidied calm.',
-          imageUrl: '${_img}1762811003338-aef30274513b$_imgQ',
+          imageUrl: forgeImageUrl('1762811003338-aef30274513b'),
         ),
         _MoodEntry(
           name: 'Cosy & Hygge', subtitle: 'Snug & warm',
           icon: Icons.cottage_rounded,
           description:
               'Snug Danish warmth — wool, candles, and slow, contented evenings.',
-          imageUrl: '${_img}1671966550483-bed07f4c93b4$_imgQ',
+          imageUrl: forgeImageUrl('1671966550483-bed07f4c93b4'),
         ),
       ],
     ),
@@ -673,35 +615,35 @@ class _ExploreScreenState extends State<ExploreScreen> {
           icon: Icons.bolt_rounded,
           description:
               'Vibrant colour and lively contrast to spark energy and motion.',
-          imageUrl: '${_img}1618221381711-42ca8ab6e908$_imgQ',
+          imageUrl: forgeImageUrl('1618221381711-42ca8ab6e908'),
         ),
         _MoodEntry(
           name: 'Relaxing', subtitle: 'Unwind',
           icon: Icons.self_improvement_rounded,
           description:
               'Soft, low-key comfort built for switching off and unwinding.',
-          imageUrl: '${_img}1540574163026-643ea20ade25$_imgQ',
+          imageUrl: forgeImageUrl('1540574163026-643ea20ade25'),
         ),
         _MoodEntry(
           name: 'Meditative / Zen', subtitle: 'Still & centred',
           icon: Icons.spa_rounded,
           description:
               'Still, uncluttered, and centred — a space that quiets the noise.',
-          imageUrl: '${_img}1758800601695-6516d7430b1c$_imgQ',
+          imageUrl: forgeImageUrl('1758800601695-6516d7430b1c'),
         ),
         _MoodEntry(
           name: 'Playful & Fun', subtitle: 'Lively & bright',
           icon: Icons.celebration_rounded,
           description:
               'Cheeky colour, bold shapes, and a room that never takes itself too seriously.',
-          imageUrl: '${_img}1775494117665-5e728dd2c818$_imgQ',
+          imageUrl: forgeImageUrl('1775494117665-5e728dd2c818'),
         ),
         _MoodEntry(
           name: 'Sophisticated & Serious', subtitle: 'Refined',
           icon: Icons.diamond_rounded,
           description:
               'Refined and composed — deep tones and tailored restraint with grown-up polish.',
-          imageUrl: '${_img}1765767056681-9583b29007cf$_imgQ',
+          imageUrl: forgeImageUrl('1765767056681-9583b29007cf'),
         ),
       ],
     ),
@@ -713,63 +655,63 @@ class _ExploreScreenState extends State<ExploreScreen> {
           icon: Icons.gradient_rounded,
           description:
               'A quiet wash of soft neutrals layered tone on tone.',
-          imageUrl: '${_img}1776313756948-144f2535744a$_imgQ',
+          imageUrl: forgeImageUrl('1776313756948-144f2535744a'),
         ),
         _MoodEntry(
           name: 'Warm Tones', subtitle: 'Terracotta, amber, rust',
           icon: Icons.local_fire_department_rounded,
           description:
               'Terracotta, amber, and rust for a sun-warmed, welcoming glow.',
-          imageUrl: '${_img}1505693314120-0d443867891c$_imgQ',
+          imageUrl: forgeImageUrl('1505693314120-0d443867891c'),
         ),
         _MoodEntry(
           name: 'Cool Tones', subtitle: 'Slate, sage, dusty blue',
           icon: Icons.ac_unit_rounded,
           description:
               'Slate, sage, and dusty blue for a calm, collected coolness.',
-          imageUrl: '${_img}1782275455679-8926ea0b88fc$_imgQ',
+          imageUrl: forgeImageUrl('1782275455679-8926ea0b88fc'),
         ),
         _MoodEntry(
           name: 'Monochromatic', subtitle: 'Single hue',
           icon: Icons.contrast_rounded,
           description:
               'One hue explored top to bottom — shade, tint, and texture in harmony.',
-          imageUrl: '${_img}1768904228330-62196a0171d6$_imgQ',
+          imageUrl: forgeImageUrl('1768904228330-62196a0171d6'),
         ),
         _MoodEntry(
           name: 'Black & White', subtitle: 'Timeless contrast',
           icon: Icons.filter_b_and_w_rounded,
           description:
               'Timeless high contrast — graphic, crisp, and endlessly versatile.',
-          imageUrl: '${_img}1669387448840-610c588f003d$_imgQ',
+          imageUrl: forgeImageUrl('1669387448840-610c588f003d'),
         ),
         _MoodEntry(
           name: 'Earthy & Muted', subtitle: 'Soft & grounded',
           icon: Icons.terrain_rounded,
           description:
               'Soft, grounded earth tones dialled down for understated calm.',
-          imageUrl: '${_img}1757416654883-c73c67b3382b$_imgQ',
+          imageUrl: forgeImageUrl('1757416654883-c73c67b3382b'),
         ),
         _MoodEntry(
           name: 'Pastel & Soft', subtitle: 'Gentle pastels',
           icon: Icons.palette_rounded,
           description:
               'Gentle pastels and powdery tints for a light, sweet softness.',
-          imageUrl: '${_img}1632999101501-47bd016f7e46$_imgQ',
+          imageUrl: forgeImageUrl('1632999101501-47bd016f7e46'),
         ),
         _MoodEntry(
           name: 'Rich & Jewel-toned', subtitle: 'Deep jewels',
           icon: Icons.diamond_rounded,
           description:
               'Deep emerald, sapphire, and ruby for sumptuous, saturated luxury.',
-          imageUrl: '${_img}1777351395948-700d2f659016$_imgQ',
+          imageUrl: forgeImageUrl('1777351395948-700d2f659016'),
         ),
         _MoodEntry(
           name: 'Bold & Colourful', subtitle: 'Vivid colour',
           icon: Icons.color_lens_rounded,
           description:
               'Fearless, vivid colour combinations that celebrate joyful, maximal energy.',
-          imageUrl: '${_img}1749305920572-24f364b6bcbe$_imgQ',
+          imageUrl: forgeImageUrl('1749305920572-24f364b6bcbe'),
         ),
       ],
     ),
@@ -781,70 +723,70 @@ class _ExploreScreenState extends State<ExploreScreen> {
           icon: Icons.crop_square_rounded,
           description:
               'For the declutterer — clean surfaces, calm space, and only what matters.',
-          imageUrl: '${_img}1759722667581-16853f1ddcd0$_imgQ',
+          imageUrl: forgeImageUrl('1759722667581-16853f1ddcd0'),
         ),
         _MoodEntry(
           name: 'Nature Lover', subtitle: 'Bring the outdoors in',
           icon: Icons.forest_rounded,
           description:
               'Plants, daylight, and natural materials for a room that breathes.',
-          imageUrl: '${_img}1488353816557-87cd574cea04$_imgQ',
+          imageUrl: forgeImageUrl('1488353816557-87cd574cea04'),
         ),
         _MoodEntry(
           name: 'City Dweller', subtitle: 'Urban edge',
           icon: Icons.location_city_rounded,
           description:
               'Compact, smart, and edgy — urban polish for life on the move.',
-          imageUrl: '${_img}1613575831056-0acd5da8f085$_imgQ',
+          imageUrl: forgeImageUrl('1613575831056-0acd5da8f085'),
         ),
         _MoodEntry(
           name: 'Free Spirit', subtitle: 'Boho & free',
           icon: Icons.air_rounded,
           description:
               'Eclectic, well-travelled, and unbound by rules — colour and curios everywhere.',
-          imageUrl: '${_img}1615528650248-8630bcd26814$_imgQ',
+          imageUrl: forgeImageUrl('1615528650248-8630bcd26814'),
         ),
         _MoodEntry(
           name: 'Classic & Timeless', subtitle: 'Enduring style',
           icon: Icons.account_balance_rounded,
           description:
               'Enduring style that never dates — quality pieces and gentle symmetry.',
-          imageUrl: '${_img}1759774310455-80dba1348cbd$_imgQ',
+          imageUrl: forgeImageUrl('1759774310455-80dba1348cbd'),
         ),
         _MoodEntry(
           name: 'Adventurer / Worldly', subtitle: 'Global finds',
           icon: Icons.public_rounded,
           description:
               'Souvenirs and global finds that tell the story of every journey.',
-          imageUrl: '${_img}1765421618496-eff8dca7f3c6$_imgQ',
+          imageUrl: forgeImageUrl('1765421618496-eff8dca7f3c6'),
         ),
         _MoodEntry(
           name: 'Luxe & Polished', subtitle: 'Elevated finish',
           icon: Icons.diamond_rounded,
           description:
               'Elevated and impeccably finished — rich materials and flawless detail.',
-          imageUrl: '${_img}1600607687920-4e2a09cf159d$_imgQ',
+          imageUrl: forgeImageUrl('1600607687920-4e2a09cf159d'),
         ),
         _MoodEntry(
           name: 'Laid-back & Casual', subtitle: 'Easy & relaxed',
           icon: Icons.weekend_rounded,
           description:
               'Easy, relaxed, and unfussy — comfort first, shoes-off living.',
-          imageUrl: '${_img}1560184897-67f4a3f9a7fa$_imgQ',
+          imageUrl: forgeImageUrl('1560184897-67f4a3f9a7fa'),
         ),
         _MoodEntry(
           name: 'Creative & Artistic', subtitle: 'Expressive',
           icon: Icons.brush_rounded,
           description:
               'Expressive and personal — art, colour, and the freedom to experiment.',
-          imageUrl: '${_img}1777824492843-7cbe48f4f83f$_imgQ',
+          imageUrl: forgeImageUrl('1777824492843-7cbe48f4f83f'),
         ),
         _MoodEntry(
           name: 'Cosy Homebody', subtitle: 'Snug retreat',
           icon: Icons.cottage_rounded,
           description:
               'A snug, nest-like retreat made for staying in and staying put.',
-          imageUrl: '${_img}1499916078039-922301b0eb9b$_imgQ',
+          imageUrl: forgeImageUrl('1499916078039-922301b0eb9b'),
         ),
       ],
     ),
@@ -1118,16 +1060,22 @@ class _StyleEntry {
     required this.roomIdeas,
     required this.icon,
     required this.description,
-    required this.imageUrl,
+    this.imageUrlOverride,
   });
   final String name;
   final int roomIdeas;
   final IconData icon;
   final String description;
 
-  /// Curated Unsplash photo; rendered via [_ExploreImage] with [icon] as the
-  /// offline / load-failure fallback.
-  final String imageUrl;
+  /// An explicit photo URL that wins over the name-based lookup. Only the
+  /// featured card sets this, since its hero photo differs from the catalogue's
+  /// own entry for the same style.
+  final String? imageUrlOverride;
+
+  /// Curated photo for this style: [imageUrlOverride] when set, otherwise the
+  /// shared catalogue photo for [name] (empty when the style has none, which
+  /// [_ExploreImage] degrades to the [icon] placeholder).
+  String get imageUrl => imageUrlOverride ?? styleImageUrl(name) ?? '';
 }
 
 class _MoodEntry {
