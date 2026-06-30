@@ -134,10 +134,17 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       ExploreScreen(
         scrollController: _scrollControllers[1],
-        onStartDesign: ({String? style, String? roomType}) {
+        onStartDesign: ({
+          String? style,
+          String? roomType,
+          String? description,
+          String? mood,
+        }) {
           final flow = context.read<DesignFlowProvider>();
           if (style != null) flow.setStyle(style);
           if (roomType != null) flow.setRoomType(roomType);
+          if (description != null) flow.setDescription(description);
+          if (mood != null) flow.setMood(mood);
           _setTab(2);
         },
       ),

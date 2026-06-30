@@ -48,6 +48,12 @@ class DesignFlowProvider extends ChangeNotifier {
   String style = DefaultStylePreference.fallbackStyle;
   String roomType = 'Bedroom';
 
+  // The Explore mood the current design was started from, if any (e.g.
+  // 'Moody & Bold'). Single source of truth for "Suggested for this mood" in
+  // the style picker — never inferred from the seeded description. Empty when
+  // the design wasn't started from a mood.
+  String mood = '';
+
   // True once the user (or an Explore deep-link) has explicitly chosen a style
   // for the current design. While false, [loadDefaultStyle] may seed the style
   // from the saved preference; once true, an explicit pick always wins.
@@ -92,6 +98,11 @@ class DesignFlowProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setMood(String s) {
+    mood = s;
+    notifyListeners();
+  }
+
   void viewReport(DesignReport r) {
     report = r;
     notifyListeners();
@@ -120,7 +131,8 @@ class DesignFlowProvider extends ChangeNotifier {
       widthM != 3 ||
       heightM != 2.8 ||
       style != _defaultStyle ||
-      roomType != 'Bedroom';
+      roomType != 'Bedroom' ||
+      mood.isNotEmpty;
 
   void reset() {
     roomPhoto = null;
@@ -130,6 +142,7 @@ class DesignFlowProvider extends ChangeNotifier {
     heightM = 2.8;
     style = _defaultStyle;
     _styleChosen = false;
+    mood = '';
     stage = DesignFlowStage.idle;
     error = null;
     report = null;

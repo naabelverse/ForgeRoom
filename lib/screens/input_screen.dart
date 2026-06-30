@@ -7,11 +7,13 @@ import '../providers/design_flow_provider.dart';
 import '../utils/constants.dart';
 import '../utils/forge_animations.dart';
 import '../utils/measurement_unit.dart';
+import '../utils/style_catalog.dart';
 import '../utils/style_icons.dart';
 import '../utils/theme.dart';
 import '../widgets/editorial_header.dart';
 import '../widgets/forge_button.dart';
 import '../widgets/forge_text_field.dart';
+import '../widgets/style_picker_sheet.dart';
 import 'loading_screen.dart';
 
 class InputScreen extends StatefulWidget {
@@ -51,6 +53,9 @@ class _InputScreenState extends State<InputScreen> {
     // once the user (or an Explore deep-link) has already chosen a style for
     // this design, so a per-design choice always wins over the default.
     context.read<DesignFlowProvider>().loadDefaultStyle();
+    // Reflect a description seeded from Explore (moods pre-fill it). Fresh
+    // designs have an empty description, so this is a no-op for them.
+    _description.text = context.read<DesignFlowProvider>().description;
   }
 
   /// Loads the saved measurement unit and converts the current field values
@@ -129,7 +134,27 @@ class _InputScreenState extends State<InputScreen> {
   @override
   Widget build(BuildContext context) {
     final flow = context.watch<DesignFlowProvider>();
-    final canSubmit = flow.roomType.isNotEmpty && flow.style.isNotEmpty;
+    // Style is optional — a mood-started design carries its vibe in the
+    // description instead, so only room type is required to submit.
+    final canSubmit = flow.roomType.isNotEmpty;
+
+    // "Preferred style" is mood-aware: a mood (the single source of truth in
+    // the flow) drives a "Suggested for this mood" featured set; otherwise the
+    // "Popular" presets show. A chosen style outside the featured set (from
+    // Browse all / Explore) is surfaced at the top so it stays visible.
+    final moodSuggestions =
+        flow.mood.isEmpty ? null : StyleCatalog.moodSuggestions[flow.mood];
+    final useMoodSuggestions =
+        moodSuggestions != null && moodSuggestions.isNotEmpty;
+    final featuredStyles = useMoodSuggestions
+        ? moodSuggestions.take(6).toList()
+        : StyleCatalog.popular;
+    final styleLabel =
+        useMoodSuggestions ? 'Suggested for this mood' : 'Popular styles';
+    final styleOptions =
+        flow.style.isNotEmpty && !featuredStyles.contains(flow.style)
+            ? <String>[flow.style, ...featuredStyles]
+            : featuredStyles;
 
     return Scaffold(
       backgroundColor: ForgeColors.forgeSurface,
@@ -175,12 +200,113 @@ class _InputScreenState extends State<InputScreen> {
                 step: 2,
                 title: 'Preferred style',
                 subtitle: 'Pick a vibe — we will design around it.',
-                child: _OptionList(
-                  options: AppConstants.designStyles,
-                  selected: flow.style,
-                  iconFor: styleIcon,
-                  onSelect: (s) =>
-                      context.read<DesignFlowProvider>().setStyle(s),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            styleLabel,
+                            style: GoogleFonts.inter(
+                              color: ForgeColors.forgeSlate,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.2,
+                            ),
+                          ),
+                        ),
+                        if (flow.style.isNotEmpty)
+                          InkWell(
+                            onTap: () =>
+                                context.read<DesignFlowProvider>().setStyle(''),
+                            borderRadius: BorderRadius.circular(6),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 4, vertical: 2),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.close_rounded,
+                                      size: 14, color: ForgeColors.forgeRust),
+                                  const SizedBox(width: 3),
+                                  Text(
+                                    'Clear',
+                                    style: GoogleFonts.inter(
+                                      color: ForgeColors.forgeRust,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    if (flow.style.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Text(
+                          'No style selected — the AI will follow your '
+                          'description.',
+                          style: GoogleFonts.fraunces(
+                            color: ForgeColors.forgeSlate,
+                            fontSize: 12,
+                            fontStyle: FontStyle.italic,
+                          ),
+                        ),
+                      ),
+                    _OptionList(
+                      options: styleOptions,
+                      selected: flow.style,
+                      iconFor: styleIcon,
+                      onSelect: (s) =>
+                          context.read<DesignFlowProvider>().setStyle(s),
+                    ),
+                    const SizedBox(height: 12),
+                    Material(
+                      color: Colors.transparent,
+                      borderRadius: BorderRadius.circular(14),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () async {
+                          final picked = await showStylePickerSheet(
+                            context,
+                            selected: flow.style.isEmpty ? null : flow.style,
+                          );
+                          if (!context.mounted || picked == null) return;
+                          context.read<DesignFlowProvider>().setStyle(picked);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            border:
+                                Border.all(color: ForgeColors.forgeBorder),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.grid_view_rounded,
+                                  size: 16, color: ForgeColors.forgeRust),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Browse all styles',
+                                style: GoogleFonts.inter(
+                                  color: ForgeColors.forgeBlack,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -252,7 +378,7 @@ class _InputScreenState extends State<InputScreen> {
               const SizedBox(height: 10),
               Center(
                 child: Text(
-                  'Pick a room type and style to continue.',
+                  'Pick a room type to continue.',
                   style: GoogleFonts.fraunces(
                     color: ForgeColors.forgeSlate,
                     fontSize: 12,
