@@ -132,15 +132,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
     }
   }
 
-  // Distinct hero photo — intentionally different from the catalogue's Japandi
-  // entry, so it carries an explicit override rather than the name lookup.
-  static final _featured = _StyleEntry(
+  // Mirrors the catalogue's Japandi entry — same name lookup, so the featured
+  // hero shows the exact photo the Styles grid and the picker use for Japandi.
+  static const _featured = _StyleEntry(
     name: 'Japandi',
     description:
         'Where Scandinavian warmth meets Japanese restraint — natural wood, soft neutrals, and uncluttered calm.',
     roomIdeas: 14,
     icon: Icons.spa_rounded,
-    imageUrlOverride: forgeImageUrl('1616627561839-074385245ff6'),
   );
 
   // The full catalogue of 56 styles, grouped by category. Each style carries
@@ -1060,22 +1059,16 @@ class _StyleEntry {
     required this.roomIdeas,
     required this.icon,
     required this.description,
-    this.imageUrlOverride,
   });
   final String name;
   final int roomIdeas;
   final IconData icon;
   final String description;
 
-  /// An explicit photo URL that wins over the name-based lookup. Only the
-  /// featured card sets this, since its hero photo differs from the catalogue's
-  /// own entry for the same style.
-  final String? imageUrlOverride;
-
-  /// Curated photo for this style: [imageUrlOverride] when set, otherwise the
-  /// shared catalogue photo for [name] (empty when the style has none, which
-  /// [_ExploreImage] degrades to the [icon] placeholder).
-  String get imageUrl => imageUrlOverride ?? styleImageUrl(name) ?? '';
+  /// Curated photo for this style: the shared catalogue photo for [name] (empty
+  /// when the style has none, which [_ExploreImage] degrades to the [icon]
+  /// placeholder).
+  String get imageUrl => styleImageUrl(name) ?? '';
 }
 
 class _MoodEntry {
