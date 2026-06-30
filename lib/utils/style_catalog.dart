@@ -35,18 +35,54 @@ class StyleCatalog {
   /// preference. Edit freely — values must exist in [all].
   static const List<String> popular = AppConstants.designStyles;
 
-  /// TODO(naabel): fill in the mood → suggested style names mapping.
-  /// Keys are mood names exactly as they appear in the Explore Moods catalogue
-  /// (e.g. 'Moody & Bold', 'Cool & Calm', 'Warm Tones'). Values must be names
-  /// from [all]; list the strongest matches first (only the first 6 are shown).
-  /// Any mood without an entry here falls back to [popular].
-  ///
-  /// Example:
-  ///   'Moody & Bold': [
-  ///     'Industrial', 'Dark Academia', 'Maximalist', 'Art Deco', 'Baroque',
-  ///     'Maximalist Boho',
-  ///   ],
-  static const Map<String, List<String>> moodSuggestions = {};
+  /// Mood → suggested style names. Keys are mood names exactly as they appear
+  /// in the Explore Moods catalogue; values are names from [all], strongest
+  /// match first (only the first 6 are shown). Any mood without an entry here
+  /// falls back to [popular]. To add a mood, copy its name verbatim from the
+  /// catalogues.
+  static const Map<String, List<String>> moodSuggestions = {
+    // By feeling / atmosphere
+    'Warm & Cosy': ['Warm Minimalist', 'Japandi', 'Farmhouse', 'Cottagecore', 'French Country', 'Tuscan'],
+    'Cool & Calm': ['Scandinavian', 'Minimalist', 'Japandi', 'Coastal / Hamptons', 'Korean Minimal', 'Japanese Zen'],
+    'Natural & Earthy': ['Organic Modern', 'Wabi-Sabi', 'Biophilic', 'Rustic', 'Japandi', 'Mediterranean'],
+    'Moody & Bold': ['Industrial', 'Dark Academia', 'Art Deco', 'Maximalist', 'Baroque', 'Moroccan'],
+    'Light & Airy': ['Scandinavian', 'Coastal / Hamptons', 'Minimalist', 'Shabby Chic', 'French Country', 'Warm Minimalist'],
+    'Bright & Cheerful': ['Tropical / Balinese', 'Bohemian (Boho)', 'Mediterranean', 'Eclectic', 'Southwestern', 'Cottagecore'],
+    'Dark & Dramatic': ['Dark Academia', 'Baroque', 'Victorian', 'Industrial', 'Art Deco', 'Maximalist'],
+    'Soft & Romantic': ['Shabby Chic', 'French Country', 'Cottagecore', 'Victorian', 'Grandmillennial', 'Art Nouveau'],
+    'Fresh & Clean': ['Minimalist', 'Scandinavian', 'Korean Minimal', 'Muji-style', 'Contemporary', 'Coastal / Hamptons'],
+    'Cosy & Hygge': ['Scandinavian', 'Warm Minimalist', 'Japandi', 'Farmhouse', 'Cottagecore', 'Lodge / Cabin'],
+
+    // By energy level
+    'Energising': ['Tropical / Balinese', 'Bohemian (Boho)', 'Retrofuturism', 'Maximalist', 'Southwestern', 'Mid-Century Modern'],
+    'Relaxing': ['Japandi', 'Coastal / Hamptons', 'Scandinavian', 'Wabi-Sabi', 'Korean Minimal', 'Warm Minimalist'],
+    'Meditative / Zen': ['Japanese Zen', 'Japandi', 'Wabi-Sabi', 'Minimalist', 'Korean Minimal', 'Muji-style'],
+    'Playful & Fun': ['Maximalist', 'Eclectic', 'Bohemian (Boho)', 'Retrofuturism', 'Mid-Century Modern', 'Southwestern'],
+    'Sophisticated & Serious': ['Quiet Luxury', 'Old Money Aesthetic', 'Art Deco', 'Neoclassical', 'Luxe Modern', 'Transitional'],
+
+    // By colour tone
+    'Neutral & Tonal': ['Warm Minimalist', 'Quiet Luxury', 'Japandi', 'Minimalist', 'Organic Modern', 'Muji-style'],
+    'Warm Tones': ['Tuscan', 'Mediterranean', 'French Country', 'Farmhouse', 'Southwestern', 'Moroccan'],
+    'Cool Tones': ['Scandinavian', 'Coastal / Hamptons', 'Minimalist', 'Korean Minimal', 'Contemporary', 'Japanese Zen'],
+    'Monochromatic': ['Minimalist', 'Modern', 'Quiet Luxury', 'Contemporary', 'Urban Modern', 'High-Tech'],
+    'Black & White': ['Modern', 'Minimalist', 'Industrial', 'Contemporary', 'Art Deco', 'Urban Modern'],
+    'Earthy & Muted': ['Wabi-Sabi', 'Organic Modern', 'Rustic', 'Mediterranean', 'Biophilic', 'Tuscan'],
+    'Pastel & Soft': ['Shabby Chic', 'Cottagecore', 'French Country', 'Grandmillennial', 'Scandinavian', 'Art Nouveau'],
+    'Rich & Jewel-toned': ['Art Deco', 'Baroque', 'Hollywood Regency', 'Maximalist', 'Moroccan', 'Victorian'],
+    'Bold & Colourful': ['Maximalist', 'Bohemian (Boho)', 'Eclectic', 'Southwestern', 'Moroccan', 'Maximalist Boho'],
+
+    // By lifestyle / personality
+    'Minimalist Mind': ['Minimalist', 'Muji-style', 'Japandi', 'Korean Minimal', 'Warm Minimalist', 'Scandinavian'],
+    'Nature Lover': ['Biophilic', 'Organic Modern', 'Wabi-Sabi', 'Tropical / Balinese', 'Cottagecore', 'Rustic'],
+    'City Dweller': ['Urban Modern', 'Industrial Chic', 'High-Tech', 'Modern', 'Contemporary', 'Luxe Modern'],
+    'Free Spirit': ['Bohemian (Boho)', 'Maximalist Boho', 'Eclectic', 'Cottagecore Eclectic', 'Moroccan', 'Tropical / Balinese'],
+    'Classic & Timeless': ['Traditional', 'Transitional', 'Neoclassical', 'Grandmillennial', 'Preppy / Ivy League', 'French Country'],
+    'Adventurer / Worldly': ['Moroccan', 'Indian / Ethnic', 'Eclectic', 'Bohemian (Boho)', 'Southwestern', 'Mediterranean'],
+    'Luxe & Polished': ['Luxe Modern', 'Modern Glam', 'Hollywood Regency', 'Old Money Aesthetic', 'Quiet Luxury', 'Art Deco'],
+    'Laid-back & Casual': ['Coastal / Hamptons', 'Farmhouse', 'Bohemian (Boho)', 'Scandinavian', 'Modern Farmhouse', 'Rustic'],
+    'Creative & Artistic': ['Eclectic', 'Maximalist', 'Art Nouveau', 'Bohemian (Boho)', 'Maximalist Boho', 'Retrofuturism'],
+    'Cosy Homebody': ['Cottagecore', 'Farmhouse', 'Warm Minimalist', 'Japandi', 'Shabby Chic', 'Lodge / Cabin'],
+  };
 
   /// The featured styles to show for [mood]: its mapped suggestions (up to 6),
   /// or [popular] when no (non-empty) mapping exists yet.
