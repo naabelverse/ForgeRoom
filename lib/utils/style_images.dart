@@ -17,7 +17,8 @@ const _imgQ = '?fm=jpg&q=85&w=1200&auto=format&fit=crop';
 String forgeImageUrl(String id) => '$_img$id$_imgQ';
 
 /// Style name → Unsplash photo id. Keys mirror the Explore Styles catalogue
-/// names exactly (see `explore_screen.dart` `_categories`).
+/// names exactly (see `explore_screen.dart` `_categories`), plus the one
+/// StyleCatalog preset ('Tropical') that has no catalogue entry of its own.
 const Map<String, String> _styleImageIds = {
   // Minimalist & Scandinavian
   'Minimalist': '1605774337664-7a846e9cdf17',
@@ -66,6 +67,9 @@ const Map<String, String> _styleImageIds = {
   'Coastal / Hamptons': '1748957368338-ff3224693be3',
   'Mediterranean': '1505576391880-b3f9d713dc4f',
   'Tropical / Balinese': '1683914791868-69e86700fee1',
+  // 'Tropical' is the StyleCatalog preset (not an Explore catalogue name); it
+  // shares the Tropical / Balinese resort interior, the closest aesthetic.
+  'Tropical': '1683914791868-69e86700fee1',
   // Eclectic & Bohemian
   'Bohemian (Boho)': '1622763853951-ded5a33cb724',
   'Eclectic': '1648425731270-ebd373a19149',

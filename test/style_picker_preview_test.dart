@@ -88,16 +88,41 @@ void main() {
     expect(result, isNull);
   });
 
-  testWidgets('a style with no Explore image still previews (no crash)',
+  testWidgets('a style with no image still previews (synthetic, no crash)',
       (tester) async {
-    await pumpPicker(tester, onResult: (_) {});
+    bool? confirmed;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => Center(
+              child: ElevatedButton(
+                // A name absent from the photo map → styleImageUrl returns null
+                // → the popup must fall back to the neutral placeholder, not
+                // blank or crash. (Every real StyleCatalog style now has a
+                // photo, so this uses a synthetic name.)
+                onPressed: () async {
+                  confirmed = await showStylePreviewDialog(
+                    context,
+                    name: '__no_such_style__',
+                  );
+                },
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
 
-    // 'Tropical' is a preset with no Explore catalogue image → neutral
-    // placeholder. The popup must still open with Select/Cancel.
-    await tester.tap(find.text('Tropical'));
+    await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     expect(find.text('Select'), findsOneWidget);
     expect(find.text('Cancel'), findsOneWidget);
     expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(confirmed, isFalse);
   });
 }
