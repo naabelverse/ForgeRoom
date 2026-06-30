@@ -132,15 +132,62 @@ class _ExploreScreenState extends State<ExploreScreen> {
     }
   }
 
-  // Mirrors the catalogue's Japandi entry — same name lookup, so the featured
-  // hero shows the exact photo the Styles grid and the picker use for Japandi.
-  static const _featured = _StyleEntry(
-    name: 'Japandi',
-    description:
-        'Where Scandinavian warmth meets Japanese restraint — natural wood, soft neutrals, and uncluttered calm.',
-    roomIdeas: 14,
-    icon: Icons.spa_rounded,
-  );
+  // The featured carousel set, shown as swipeable hero cards atop the Styles
+  // landing view. Hardcoded and easy to edit: tweak `name`, `description`,
+  // `badge` (nullable), and `roomIdeas` freely. Each `name` MUST match a
+  // styleImageUrl() key exactly (see style_images.dart) so the card reuses the
+  // same catalogue photo as the grid and picker. `icon` is only the
+  // load-failure placeholder glyph (set to the style's category icon).
+  static const _featuredStyles = <_StyleEntry>[
+    _StyleEntry(
+      name: 'Japandi',
+      description:
+          'Where Scandinavian warmth meets Japanese restraint — natural wood, soft neutrals, and uncluttered calm.',
+      badge: 'Trending',
+      roomIdeas: 14,
+      icon: Icons.spa_rounded,
+    ),
+    _StyleEntry(
+      name: 'Mid-Century Modern',
+      description:
+          'Clean lines, warm woods, and bold retro silhouettes — timeless 1950s confidence, reimagined.',
+      badge: 'Popular',
+      roomIdeas: 18,
+      icon: Icons.architecture_rounded,
+    ),
+    _StyleEntry(
+      name: 'Scandinavian',
+      description:
+          'Light, airy, and effortless — pale woods, cosy textures, and a calm that never feels cold.',
+      badge: null,
+      roomIdeas: 16,
+      icon: Icons.spa_rounded,
+    ),
+    _StyleEntry(
+      name: 'Bohemian (Boho)',
+      description:
+          'Layered, lived-in, and full of soul — rich textiles, plants, and globally-gathered treasures.',
+      badge: 'Trending',
+      roomIdeas: 12,
+      icon: Icons.auto_awesome_rounded,
+    ),
+    _StyleEntry(
+      name: 'Coastal / Hamptons',
+      description:
+          'Breezy and bright — soft blues, natural linen, and that just-back-from-the-beach calm.',
+      badge: null,
+      roomIdeas: 10,
+      icon: Icons.beach_access_rounded,
+    ),
+    _StyleEntry(
+      name: 'Industrial',
+      description:
+          'Raw and honest — exposed brick, blackened steel, and the beauty of unfinished edges.',
+      badge: null,
+      roomIdeas: 11,
+      icon: Icons.architecture_rounded,
+    ),
+  ];
 
   // The full catalogue of 56 styles, grouped by category. Each style carries
   // its category icon for its placeholder tile; tapping "Start a design" seeds
@@ -961,12 +1008,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
     if (filter == 'All' && !searching) {
       out
         ..add(const SizedBox(height: 22))
-        ..add(const _SectionLabel('Featured style'))
+        ..add(const _SectionLabel('Featured styles'))
         ..add(const SizedBox(height: 10))
-        ..add(_FeaturedCard(
-          entry: _featured,
-          onTry: () => widget.onStartDesign(style: _featured.name),
-          onTap: () => _openStyle(_featured),
+        ..add(_FeaturedCarousel(
+          styles: _featuredStyles,
+          onTry: (e) => widget.onStartDesign(style: e.name),
+          onTap: _openStyle,
         ));
     }
 
@@ -1059,11 +1106,17 @@ class _StyleEntry {
     required this.roomIdeas,
     required this.icon,
     required this.description,
+    this.badge,
   });
   final String name;
   final int roomIdeas;
   final IconData icon;
   final String description;
+
+  /// Optional badge label shown top-left on the featured carousel card (e.g.
+  /// 'Trending' / 'Popular'). Null hides the pill. Only the featured set sets
+  /// this; catalogue/grid entries leave it null.
+  final String? badge;
 
   /// Curated photo for this style: the shared catalogue photo for [name] (empty
   /// when the style has none, which [_ExploreImage] degrades to the [icon]
@@ -1688,6 +1741,99 @@ class _SectionLabel extends StatelessWidget {
   }
 }
 
+/// Swipeable rail of featured hero cards. Wraps a [PageView] so cards snap one
+/// per swipe with a sliver of the next card peeking (the [viewportFraction]),
+/// and tracks the page for the [_CarouselDots] indicator below. [PageView]
+/// builds pages lazily and pre-warms the neighbour (`allowImplicitScrolling`),
+/// so each card's [CachedNetworkImage] only loads as it comes into view.
+class _FeaturedCarousel extends StatefulWidget {
+  const _FeaturedCarousel({
+    required this.styles,
+    required this.onTry,
+    required this.onTap,
+  });
+  final List<_StyleEntry> styles;
+  final ValueChanged<_StyleEntry> onTry;
+  final ValueChanged<_StyleEntry> onTap;
+
+  @override
+  State<_FeaturedCarousel> createState() => _FeaturedCarouselState();
+}
+
+class _FeaturedCarouselState extends State<_FeaturedCarousel> {
+  // Fixed so the horizontal pager is bounded inside the vertical feed list; sized
+  // to fit the 160px image + content with the description capped at 3 lines.
+  static const _cardHeight = 352.0;
+
+  final _controller = PageController(viewportFraction: 0.9);
+  int _page = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final styles = widget.styles;
+    return Column(
+      children: [
+        SizedBox(
+          height: _cardHeight,
+          child: PageView.builder(
+            controller: _controller,
+            allowImplicitScrolling: true,
+            onPageChanged: (i) => setState(() => _page = i),
+            itemCount: styles.length,
+            itemBuilder: (_, i) => Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: _FeaturedCard(
+                entry: styles[i],
+                onTry: () => widget.onTry(styles[i]),
+                onTap: () => widget.onTap(styles[i]),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        _CarouselDots(count: styles.length, active: _page),
+      ],
+    );
+  }
+}
+
+/// Page-indicator dots beneath [_FeaturedCarousel]. The active page is a wider
+/// rust pill; the rest are small muted circles. Purely decorative.
+class _CarouselDots extends StatelessWidget {
+  const _CarouselDots({required this.count, required this.active});
+  final int count;
+  final int active;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (var i = 0; i < count; i++)
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOut,
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            width: i == active ? 18 : 6,
+            height: 6,
+            decoration: BoxDecoration(
+              color: i == active
+                  ? ForgeColors.forgeRust
+                  : ForgeColors.forgeSlate.withValues(alpha: 0.25),
+              borderRadius: BorderRadius.circular(999),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 class _FeaturedCard extends StatelessWidget {
   const _FeaturedCard({
     required this.entry,
@@ -1697,6 +1843,18 @@ class _FeaturedCard extends StatelessWidget {
   final _StyleEntry entry;
   final VoidCallback onTry;
   final VoidCallback onTap;
+
+  /// Glyph for a badge label so each pill keeps an icon like the original card.
+  static IconData _badgeIcon(String badge) {
+    switch (badge) {
+      case 'Popular':
+        return Icons.local_fire_department_rounded;
+      case 'Trending':
+        return Icons.trending_up_rounded;
+      default:
+        return Icons.auto_awesome_rounded;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1723,87 +1881,103 @@ class _FeaturedCard extends StatelessWidget {
                     height: 160,
                     radius: 20,
                   ),
-                  Positioned(
-                    top: 12,
-                    left: 12,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: ForgeColors.forgeRust,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.trending_up_rounded,
-                            size: 13,
-                            color: Colors.white,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            'Trending',
-                            style: GoogleFonts.inter(
+                  if (entry.badge != null)
+                    Positioned(
+                      top: 12,
+                      left: 12,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: ForgeColors.forgeRust,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _badgeIcon(entry.badge!),
+                              size: 13,
                               color: Colors.white,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0.2,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 5),
+                            Text(
+                              entry.badge!,
+                              style: GoogleFonts.inter(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.2,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
                 ],
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      entry.name,
-                      style: GoogleFonts.playfairDisplay(
-                        color: ForgeColors.forgeBlack,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      entry.description,
-                      style: GoogleFonts.inter(
-                        color: ForgeColors.forgeSlate,
-                        fontSize: 13,
-                        height: 1.4,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.dashboard_outlined,
-                          size: 15,
-                          color: ForgeColors.forgeSlate,
+              // Expanded fills the card to the carousel's fixed height so every
+              // card is the same size; the Flexible description and the flexing
+              // room-ideas text keep any copy / narrow card from overflowing.
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        entry.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.playfairDisplay(
+                          color: ForgeColors.forgeBlack,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -0.3,
                         ),
-                        const SizedBox(width: 6),
-                        Text(
-                          '${entry.roomIdeas} room ideas',
-                          style: GoogleFonts.fraunces(
+                      ),
+                      const SizedBox(height: 6),
+                      Flexible(
+                        child: Text(
+                          entry.description,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.inter(
                             color: ForgeColors.forgeSlate,
-                            fontSize: 12.5,
-                            fontStyle: FontStyle.italic,
+                            fontSize: 13,
+                            height: 1.4,
                           ),
                         ),
-                        const Spacer(),
-                        _TryButton(onTap: onTry),
-                      ],
-                    ),
-                  ],
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.dashboard_outlined,
+                            size: 15,
+                            color: ForgeColors.forgeSlate,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              '${entry.roomIdeas} room ideas',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.fraunces(
+                                color: ForgeColors.forgeSlate,
+                                fontSize: 12.5,
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          _TryButton(onTap: onTry),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
