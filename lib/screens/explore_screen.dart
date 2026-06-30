@@ -838,6 +838,28 @@ class _ExploreScreenState extends State<ExploreScreen> {
     ),
   ];
 
+  /// Finds a mood by its exact name across [_moodGroups]; throws if missing so a
+  /// mistyped featured-mood name fails loudly instead of silently dropping.
+  static _MoodEntry _moodByName(String name) =>
+      _moodGroups.expand((g) => g.moods).firstWhere((m) => m.name == name);
+
+  // The featured moods carousel set, shown atop the Moods landing view. Edit
+  // freely: the moods (in order) and each one's badge. Each name MUST match a
+  // _MoodEntry in _moodGroups exactly; its image / subtitle / description are
+  // reused from that entry — only the badge is set here.
+  static const _featuredMoodPicks = <(String, String?)>[
+    ('Moody & Bold', 'Trending'),
+    ('Cosy & Hygge', 'Popular'),
+    ('Meditative / Zen', null),
+    ('Rich & Jewel-toned', 'Trending'),
+    ('Natural & Earthy', null),
+    ('Luxe & Polished', null),
+  ];
+
+  static final List<_MoodEntry> _featuredMoods = [
+    for (final (name, badge) in _featuredMoodPicks) _moodByName(name).withBadge(badge),
+  ];
+
   void _openStyle(_StyleEntry style) {
     Navigator.push(
       context,
@@ -1011,9 +1033,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
         ..add(const _SectionLabel('Featured styles'))
         ..add(const SizedBox(height: 10))
         ..add(_FeaturedCarousel(
-          styles: _featuredStyles,
-          onTry: (e) => widget.onStartDesign(style: e.name),
-          onTap: _openStyle,
+          itemCount: _featuredStyles.length,
+          itemBuilder: (_, i) => _FeaturedCard(
+            entry: _featuredStyles[i],
+            onTry: () => widget.onStartDesign(style: _featuredStyles[i].name),
+            onTap: () => _openStyle(_featuredStyles[i]),
+          ),
         ));
     }
 
@@ -1074,6 +1099,27 @@ class _ExploreScreenState extends State<ExploreScreen> {
       return out;
     }
 
+    // Featured only on the unfiltered, unsearched landing view (mirrors Styles).
+    if (filter == 'All' && !searching) {
+      out
+        ..add(const SizedBox(height: 22))
+        ..add(const _SectionLabel('Featured moods'))
+        ..add(const SizedBox(height: 10))
+        ..add(_FeaturedCarousel(
+          itemCount: _featuredMoods.length,
+          itemBuilder: (_, i) => _FeaturedMoodCard(
+            entry: _featuredMoods[i],
+            onTry: () => widget.onStartDesign(
+              style: '',
+              description:
+                  '${_featuredMoods[i].name} — ${_featuredMoods[i].description}',
+              mood: _featuredMoods[i].name,
+            ),
+            onTap: () => _openMood(_featuredMoods[i]),
+          ),
+        ));
+    }
+
     for (final g in groups) {
       out
         ..add(const SizedBox(height: 20))
@@ -1131,6 +1177,7 @@ class _MoodEntry {
     required this.icon,
     required this.description,
     required this.imageUrl,
+    this.badge,
   });
   final String name;
   final String subtitle;
@@ -1140,6 +1187,22 @@ class _MoodEntry {
   /// Curated Unsplash photo; rendered via [_ExploreImage] with [icon] as the
   /// offline / load-failure fallback.
   final String imageUrl;
+
+  /// Optional badge label shown top-left on the featured carousel card (e.g.
+  /// 'Trending' / 'Popular'). Null hides the pill. Only the featured set sets
+  /// this; grid entries leave it null.
+  final String? badge;
+
+  /// This mood with its featured [badge] set — lets the featured list reuse an
+  /// existing grid entry (image/subtitle/description) and only attach a badge.
+  _MoodEntry withBadge(String? badge) => _MoodEntry(
+        name: name,
+        subtitle: subtitle,
+        icon: icon,
+        description: description,
+        imageUrl: imageUrl,
+        badge: badge,
+      );
 }
 
 class _StyleCategory {
@@ -1746,15 +1809,18 @@ class _SectionLabel extends StatelessWidget {
 /// and tracks the page for the [_CarouselDots] indicator below. [PageView]
 /// builds pages lazily and pre-warms the neighbour (`allowImplicitScrolling`),
 /// so each card's [CachedNetworkImage] only loads as it comes into view.
+/// Content-agnostic swipeable hero rail shared by Featured Styles and Featured
+/// Moods. Owns the [PageController] (with a peek of the next card), snap paging,
+/// page state, and the [_CarouselDots] indicator; callers supply the per-page
+/// card via [itemBuilder]. [PageView] builds pages lazily and pre-warms the
+/// neighbour, so each card's image only loads as it comes into view.
 class _FeaturedCarousel extends StatefulWidget {
   const _FeaturedCarousel({
-    required this.styles,
-    required this.onTry,
-    required this.onTap,
+    required this.itemCount,
+    required this.itemBuilder,
   });
-  final List<_StyleEntry> styles;
-  final ValueChanged<_StyleEntry> onTry;
-  final ValueChanged<_StyleEntry> onTap;
+  final int itemCount;
+  final IndexedWidgetBuilder itemBuilder;
 
   @override
   State<_FeaturedCarousel> createState() => _FeaturedCarouselState();
@@ -1776,7 +1842,6 @@ class _FeaturedCarouselState extends State<_FeaturedCarousel> {
 
   @override
   Widget build(BuildContext context) {
-    final styles = widget.styles;
     return Column(
       children: [
         SizedBox(
@@ -1785,19 +1850,15 @@ class _FeaturedCarouselState extends State<_FeaturedCarousel> {
             controller: _controller,
             allowImplicitScrolling: true,
             onPageChanged: (i) => setState(() => _page = i),
-            itemCount: styles.length,
-            itemBuilder: (_, i) => Padding(
+            itemCount: widget.itemCount,
+            itemBuilder: (context, i) => Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: _FeaturedCard(
-                entry: styles[i],
-                onTry: () => widget.onTry(styles[i]),
-                onTap: () => widget.onTap(styles[i]),
-              ),
+              child: widget.itemBuilder(context, i),
             ),
           ),
         ),
         const SizedBox(height: 14),
-        _CarouselDots(count: styles.length, active: _page),
+        _CarouselDots(count: widget.itemCount, active: _page),
       ],
     );
   }
@@ -1844,18 +1905,6 @@ class _FeaturedCard extends StatelessWidget {
   final VoidCallback onTry;
   final VoidCallback onTap;
 
-  /// Glyph for a badge label so each pill keeps an icon like the original card.
-  static IconData _badgeIcon(String badge) {
-    switch (badge) {
-      case 'Popular':
-        return Icons.local_fire_department_rounded;
-      case 'Trending':
-        return Icons.trending_up_rounded;
-      default:
-        return Icons.auto_awesome_rounded;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Material(
@@ -1898,7 +1947,7 @@ class _FeaturedCard extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
-                              _badgeIcon(entry.badge!),
+                              _featuredBadgeIcon(entry.badge!),
                               size: 13,
                               color: Colors.white,
                             ),
@@ -1988,9 +2037,168 @@ class _FeaturedCard extends StatelessWidget {
   }
 }
 
-class _TryButton extends StatelessWidget {
-  const _TryButton({required this.onTap});
+/// Featured mood hero card — the same design as [_FeaturedCard], but it shows
+/// the mood's icon + subtitle where a style card shows "N room ideas", and its
+/// CTA reads "Try this mood". Reuses the mood's existing curated image.
+class _FeaturedMoodCard extends StatelessWidget {
+  const _FeaturedMoodCard({
+    required this.entry,
+    required this.onTry,
+    required this.onTap,
+  });
+  final _MoodEntry entry;
+  final VoidCallback onTry;
   final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: ForgeColors.forgeBorder),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Stack(
+                children: [
+                  _ExploreImage(
+                    imageUrl: entry.imageUrl,
+                    icon: entry.icon,
+                    height: 160,
+                    radius: 20,
+                  ),
+                  if (entry.badge != null)
+                    Positioned(
+                      top: 12,
+                      left: 12,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: ForgeColors.forgeRust,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _featuredBadgeIcon(entry.badge!),
+                              size: 13,
+                              color: Colors.white,
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              entry.badge!,
+                              style: GoogleFonts.inter(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.2,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              // Expanded fills the card to the carousel's fixed height; the
+              // Flexible description and flexing subtitle keep any copy / narrow
+              // card from overflowing.
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        entry.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.playfairDisplay(
+                          color: ForgeColors.forgeBlack,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Flexible(
+                        child: Text(
+                          entry.description,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.inter(
+                            color: ForgeColors.forgeSlate,
+                            fontSize: 13,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Icon(
+                            entry.icon,
+                            size: 15,
+                            color: ForgeColors.forgeSlate,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              entry.subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.fraunces(
+                                color: ForgeColors.forgeSlate,
+                                fontSize: 12.5,
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          _TryButton(onTap: onTry, label: 'Try this mood'),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Glyph for a featured badge label so each pill keeps an icon like the
+/// original card. Shared by the style and mood featured cards.
+IconData _featuredBadgeIcon(String badge) {
+  switch (badge) {
+    case 'Popular':
+      return Icons.local_fire_department_rounded;
+    case 'Trending':
+      return Icons.trending_up_rounded;
+    default:
+      return Icons.auto_awesome_rounded;
+  }
+}
+
+class _TryButton extends StatelessWidget {
+  const _TryButton({required this.onTap, this.label = 'Try this style'});
+  final VoidCallback onTap;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
@@ -2006,7 +2214,7 @@ class _TryButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Try this style',
+                label,
                 style: GoogleFonts.inter(
                   color: ForgeColors.forgeCream,
                   fontSize: 12.5,
