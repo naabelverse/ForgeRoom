@@ -26,8 +26,5 @@ macos/
 windows/
 linux/
 
-# External tooling drop — not part of this project
-pixel-agents/
-
 # Claude Code local config / agents — keep local, not in repo
 .claude/
