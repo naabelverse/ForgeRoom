@@ -27,11 +27,11 @@ class DesignFlowProvider extends ChangeNotifier {
     FurnitureApiService? furniture,
     StorageService? storage,
     ImageGenService? imageGen,
-  })  : vlm = vlm ?? VlmService(),
-        llm = llm ?? LlmService(),
-        furniture = furniture ?? FurnitureApiService(),
+  })  : vlm = vlm ?? VlmService(auth),
+        llm = llm ?? LlmService(auth),
+        furniture = furniture ?? FurnitureApiService(auth),
         storage = storage ?? StorageService(auth),
-        imageGen = imageGen ?? ImageGenService();
+        imageGen = imageGen ?? ImageGenService(auth);
 
   final AuthService auth;
   final VlmService vlm;

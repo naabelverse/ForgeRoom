@@ -1,7 +1,8 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../utils/constants.dart';
 import '../utils/prompt_builder.dart';
+import 'auth_service.dart';
 
 class LlmDesignDraft {
   final String title;
@@ -37,6 +38,9 @@ class LlmDesignDraft {
 }
 
 class LlmService {
+  LlmService(this._auth);
+  final AuthService _auth;
+
   Future<LlmDesignDraft> generateDesign({
     required String vlmAnalysis,
     required String userDescription,
@@ -46,7 +50,6 @@ class LlmService {
     required String style,
     required String roomType,
   }) async {
-    final apiKey = AppConstants.anthropicApiKey;
     final prompt = PromptBuilder.designPrompt(
       vlmAnalysis: vlmAnalysis,
       userDescription: userDescription,
@@ -57,26 +60,20 @@ class LlmService {
       roomType: roomType,
     );
 
-    if (apiKey.isEmpty) {
-      return _mockDraft(style: style, roomType: roomType);
-    }
-
     final res = await http.post(
-      Uri.parse('https://api.anthropic.com/v1/messages'),
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
-      },
+      Uri.parse('${AppConstants.apiBaseUrl}/api/ai/llm'),
+      headers: _auth.authHeaders(),
       body: jsonEncode({
-        'model': AppConstants.llmModel,
-        'max_tokens': 1500,
         'messages': [
           {'role': 'user', 'content': prompt},
         ],
       }),
     );
 
+    // 503: the backend has no Anthropic key configured.
+    if (res.statusCode == 503) {
+      return _mockDraft(style: style, roomType: roomType);
+    }
     if (res.statusCode != 200) {
       throw Exception('LLM request failed (${res.statusCode}): ${res.body}');
     }

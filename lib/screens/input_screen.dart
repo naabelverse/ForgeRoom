@@ -105,7 +105,8 @@ class _InputScreenState extends State<InputScreen> {
   }
 
   Future<void> _pickImage(ImageSource source) async {
-    final x = await _picker.pickImage(source: source, maxWidth: 1600);
+    final x = await _picker.pickImage(
+        source: source, maxWidth: 1600, imageQuality: 85);
     if (x == null) return;
     // Read bytes via XFile so the flow works on web too, where dart:io File
     // and Image.file are unsupported (the picked path is a transient blob URL).

@@ -10,12 +10,20 @@ const authRoutes = require('./routes/auth');
 const designRoutes = require('./routes/designs');
 const imageRoutes = require('./routes/images');
 const announcementRoutes = require('./routes/announcements');
+const aiRoutes = require('./routes/ai');
+const { authRequired } = require('./middleware/auth');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Behind Railway's (or any host's) reverse proxy: take the client IP from the
+// first X-Forwarded-For hop, otherwise the rate limiter sees one shared IP.
+app.set('trust proxy', 1);
 app.use(helmet());
 app.use(cors());
+// Room photos travel base64 in the VLM body, so /api/ai gets a bigger limit —
+// but only after auth. The 2mb parser below skips bodies already parsed here.
+app.use('/api/ai', authRequired, express.json({ limit: '8mb' }));
 app.use(express.json({ limit: '2mb' }));
 app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 
@@ -34,6 +42,7 @@ app.get('/health', (_req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/designs', designRoutes);
 app.use('/api/announcements', announcementRoutes);
+app.use('/api/ai', aiRoutes);
 app.use(
   '/api/images',
   express.raw({ type: ['image/*', 'application/octet-stream'], limit: '12mb' }),

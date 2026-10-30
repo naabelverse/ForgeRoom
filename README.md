@@ -1,4 +1,4 @@
-﻿# ForgeRoom
+# ForgeRoom
 
 Multi-Modal AI-Assisted Interior Design Mobile Application (PSM project).
 
@@ -63,9 +63,11 @@ Requires Flutter SDK 3.19+. Then:
 
 ```bash
 flutter pub get
-# Edit ./.env with your API keys (OpenAI, Anthropic, Zyla)
 flutter run                # Android device or emulator
 ```
+
+AI keys (OpenAI, Anthropic, Zyla) live in `backend/.env`; the app reaches them
+through the backend's `/api/ai` proxy, so they never ship in the app bundle.
 
 Note: the app falls back to **mock VLM / LLM / IKEA responses** when keys are
 missing, so the full UI flow works without API credentials for demos and alpha

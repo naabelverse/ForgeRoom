@@ -1,4 +1,4 @@
-﻿import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class AppConstants {
@@ -25,15 +25,6 @@ class AppConstants {
         !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
     return isAndroid ? 'http://10.0.2.2:3000' : 'http://localhost:3000';
   }
-
-  static String get openAiApiKey => dotenv.maybeGet('OPENAI_API_KEY') ?? '';
-  static String get anthropicApiKey => dotenv.maybeGet('ANTHROPIC_API_KEY') ?? '';
-  static String get zylaApiKey => dotenv.maybeGet('ZYLA_API_KEY') ?? '';
-  static String get apifyToken => dotenv.maybeGet('APIFY_TOKEN') ?? '';
-
-  static const String vlmModel = 'gpt-4o';
-  static const String llmModel = 'claude-sonnet-4-6';
-  static const String imageModel = 'gpt-image-1';
 
   static const List<String> designStyles = [
     'Minimalist',

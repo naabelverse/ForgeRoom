@@ -1,9 +1,13 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/furniture_product.dart';
 import '../utils/constants.dart';
+import 'auth_service.dart';
 
 class FurnitureApiService {
+  FurnitureApiService(this._auth);
+  final AuthService _auth;
+
   Future<List<FurnitureProduct>> searchProducts(List<String> keywords) async {
     final results = <FurnitureProduct>[];
     for (final raw in keywords.take(6)) {
@@ -23,15 +27,10 @@ class FurnitureApiService {
   }
 
   Future<FurnitureProduct?> _searchIkea(String keyword) async {
-    final apiKey = AppConstants.zylaApiKey;
-    if (apiKey.isEmpty) return null;
-
     final uri = Uri.parse(
-        'https://zylalabs.com/api/2543/ikea+product+details+api/2557/search?keyword=${Uri.encodeComponent(keyword)}&country=my');
-    final res = await http.get(uri, headers: {
-      'Authorization': 'Bearer $apiKey',
-    });
-    if (res.statusCode != 200) return null;
+        '${AppConstants.apiBaseUrl}/api/ai/ikea?keyword=${Uri.encodeComponent(keyword)}');
+    final res = await http.get(uri, headers: _auth.authHeaders(json: false));
+    if (res.statusCode != 200) return null; // incl. 503: no Zyla key on backend
 
     final body = jsonDecode(res.body);
     if (body is! Map<String, dynamic>) return null;

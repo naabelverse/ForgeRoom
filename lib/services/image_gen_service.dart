@@ -2,20 +2,21 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import '../utils/constants.dart';
+import 'auth_service.dart';
 
 /// Generates a photoreal room render from the finalized design brief using
 /// OpenAI's image model. Returns the raw PNG bytes, or `null` when generation
-/// is unavailable (no key) or fails — callers fall back to the placeholder.
+/// is unavailable (no key on the backend) or fails — callers fall back to the placeholder.
 class ImageGenService {
+  ImageGenService(this._auth);
+  final AuthService _auth;
+
   Future<Uint8List?> generateRoomImage({
     required String style,
     required String roomType,
     required String description,
     List<String> paletteNames = const [],
   }) async {
-    final apiKey = AppConstants.openAiApiKey;
-    if (apiKey.isEmpty) return null;
-
     final palette =
         paletteNames.isEmpty ? '' : ' Colour palette: ${paletteNames.join(', ')}.';
     final brief =
@@ -27,17 +28,9 @@ class ImageGenService {
 
     try {
       final res = await http.post(
-        Uri.parse('https://api.openai.com/v1/images/generations'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer $apiKey',
-        },
-        body: jsonEncode({
-          'model': AppConstants.imageModel,
-          'prompt': prompt,
-          'size': '1024x1024',
-          'n': 1,
-        }),
+        Uri.parse('${AppConstants.apiBaseUrl}/api/ai/image'),
+        headers: _auth.authHeaders(),
+        body: jsonEncode({'prompt': prompt}),
       );
       if (res.statusCode != 200) return null;
       final body = jsonDecode(res.body) as Map<String, dynamic>;

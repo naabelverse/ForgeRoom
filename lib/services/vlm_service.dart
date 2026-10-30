@@ -1,27 +1,21 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import '../utils/constants.dart';
 import '../utils/prompt_builder.dart';
+import 'auth_service.dart';
 
 class VlmService {
-  Future<String> analyzeRoom({required Uint8List imageBytes}) async {
-    final apiKey = AppConstants.openAiApiKey;
-    if (apiKey.isEmpty) {
-      return _mockAnalysis();
-    }
+  VlmService(this._auth);
+  final AuthService _auth;
 
+  Future<String> analyzeRoom({required Uint8List imageBytes}) async {
     final base64Image = base64Encode(imageBytes);
 
     final res = await http.post(
-      Uri.parse('https://api.openai.com/v1/chat/completions'),
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $apiKey',
-      },
+      Uri.parse('${AppConstants.apiBaseUrl}/api/ai/vlm'),
+      headers: _auth.authHeaders(),
       body: jsonEncode({
-        'model': AppConstants.vlmModel,
-        'max_tokens': 600,
         'messages': [
           {
             'role': 'user',
@@ -37,6 +31,8 @@ class VlmService {
       }),
     );
 
+    // 503: the backend has no OpenAI key configured.
+    if (res.statusCode == 503) return _mockAnalysis();
     if (res.statusCode != 200) {
       throw Exception('VLM request failed (${res.statusCode}): ${res.body}');
     }
