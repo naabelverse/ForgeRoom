@@ -92,10 +92,10 @@ class _LoginScreenState extends State<LoginScreen> {
     } on AuthException catch (e) {
       setState(() => _error = e.message);
     } catch (e, s) {
-      // Surface the raw error during integration so we can diagnose web flow.
+      // Raw error goes to the console for diagnosis; users get a short message.
       // ignore: avoid_print
       print('[google_sign_in] error: $e\n$s');
-      setState(() => _error = 'Google sign-in failed: $e');
+      setState(() => _error = 'Google sign-in failed. Please try again.');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
