@@ -43,6 +43,8 @@ app.use(
 app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
 
 app.use((err, _req, res, _next) => {
+  // Malformed ObjectId in a route param: the resource can't exist.
+  if (err.name === 'CastError') return res.status(404).json({ error: 'Not found' });
   console.error('[error]', err);
   const status = err.status || 500;
   res.status(status).json({ error: err.message || 'Internal server error' });
