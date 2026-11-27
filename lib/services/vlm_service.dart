@@ -9,41 +9,35 @@ class VlmService {
   VlmService(this._auth);
   final AuthService _auth;
 
+  /// Claude vision analysis of the room photo (via the backend proxy).
   Future<String> analyzeRoom({required Uint8List imageBytes}) async {
-    final base64Image = base64Encode(imageBytes);
-
     final res = await http.post(
       Uri.parse('${AppConstants.apiBaseUrl}/api/ai/vlm'),
       headers: _auth.authHeaders(),
       body: jsonEncode({
-        'messages': [
-          {
-            'role': 'user',
-            'content': [
-              {'type': 'text', 'text': PromptBuilder.vlmAnalysisPrompt()},
-              {
-                'type': 'image_url',
-                'image_url': {'url': 'data:image/jpeg;base64,$base64Image'},
-              },
-            ],
-          },
-        ],
+        'prompt': PromptBuilder.vlmAnalysisPrompt(),
+        'image': base64Encode(imageBytes),
       }),
     );
 
-    // 503: the backend has no OpenAI key configured.
+    // 503: the backend has no Anthropic key configured.
     if (res.statusCode == 503) return _mockAnalysis();
     if (res.statusCode != 200) {
-      throw Exception('VLM request failed (${res.statusCode}): ${res.body}');
+      throw Exception('Photo analysis failed (${res.statusCode}): ${res.body}');
     }
     final body = jsonDecode(res.body) as Map<String, dynamic>;
-    final choices = (body['choices'] as List?) ?? const [];
-    if (choices.isEmpty) throw Exception('Empty VLM response.');
-    final msg = (choices.first as Map<String, dynamic>)['message'] as Map<String, dynamic>?;
-    return msg?['content']?.toString().trim() ?? '';
+    final text = ((body['content'] as List?) ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .where((b) => b['type'] == 'text')
+        .map((b) => b['text'].toString())
+        .join('\n')
+        .trim();
+    if (text.isEmpty) throw Exception('Empty photo analysis.');
+    return text;
   }
 
   String _mockAnalysis() => '''
+Demo analysis — not based on your photo.
 A medium-sized bedroom with light cream walls and a window on the longer wall.
 A single bed is centered against the wall opposite the window, with a small wooden desk in the corner.
 Lighting is mostly natural during the day, with a single warm-toned ceiling fixture.

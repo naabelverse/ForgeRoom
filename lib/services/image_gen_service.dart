@@ -15,16 +15,24 @@ class ImageGenService {
     required String style,
     required String roomType,
     required String description,
+    String? roomAnalysis,
     List<String> paletteNames = const [],
   }) async {
     final palette =
         paletteNames.isEmpty ? '' : ' Colour palette: ${paletteNames.join(', ')}.';
     final brief =
         description.trim().isEmpty ? '' : ' Brief: ${description.trim()}.';
+    // Keep the user's actual room shell (windows, doors, proportions) so the
+    // render reads as *their* room restyled, not a generic stock interior.
+    final room = (roomAnalysis == null || roomAnalysis.trim().isEmpty)
+        ? ''
+        : ' Keep the existing room shell described here (same window/door '
+            'positions, proportions and camera angle), restyled: '
+            '${roomAnalysis.trim()}';
     final prompt =
         'Photorealistic interior design render of a $style $roomType, '
         'professionally staged, natural daylight, wide-angle, magazine quality.'
-        '$palette$brief';
+        '$palette$brief$room';
 
     try {
       final res = await http.post(

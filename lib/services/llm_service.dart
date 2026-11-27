@@ -11,12 +11,17 @@ class LlmDesignDraft {
   final List<String> decorationIdeas;
   final List<String> furnitureKeywords;
 
+  /// True when this is canned demo data (backend has no AI key), not a plan
+  /// generated from the user's photo and inputs.
+  final bool isMock;
+
   LlmDesignDraft({
     required this.title,
     required this.layoutRecommendations,
     required this.colorPalette,
     required this.decorationIdeas,
     required this.furnitureKeywords,
+    this.isMock = false,
   });
 
   factory LlmDesignDraft.fromJson(Map<String, dynamic> j) => LlmDesignDraft(
@@ -79,9 +84,12 @@ class LlmService {
     }
 
     final body = jsonDecode(res.body) as Map<String, dynamic>;
-    final content = (body['content'] as List?) ?? const [];
-    if (content.isEmpty) throw Exception('Empty LLM response.');
-    final text = (content.first as Map<String, dynamic>)['text']?.toString() ?? '';
+    final text = ((body['content'] as List?) ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .where((b) => b['type'] == 'text')
+        .map((b) => b['text'].toString())
+        .join('\n');
+    if (text.trim().isEmpty) throw Exception('Empty LLM response.');
     return _parseJsonDraft(text);
   }
 
@@ -98,6 +106,7 @@ class LlmService {
 
   LlmDesignDraft _mockDraft({required String style, required String roomType}) =>
       LlmDesignDraft(
+        isMock: true,
         title: '$style $roomType refresh',
         layoutRecommendations: [
           'Anchor the bed (or sofa) against the longest unbroken wall to free up floor space.',

@@ -69,6 +69,10 @@ class DesignReport {
   /// completion row it came from — even when two unsaved designs share a title.
   final String? localId;
 
+  /// Client-only: true when the plan is canned demo data because the backend
+  /// has no AI key. Not serialized; the report screen shows a banner for it.
+  final bool isDemo;
+
   const DesignReport({
     this.id,
     required this.title,
@@ -86,6 +90,7 @@ class DesignReport {
     this.createdAt,
     this.isFavourite = false,
     this.localId,
+    this.isDemo = false,
   });
 
   DesignReport copyWith({
@@ -110,6 +115,7 @@ class DesignReport {
         createdAt: createdAt,
         isFavourite: isFavourite ?? this.isFavourite,
         localId: localId ?? this.localId,
+        isDemo: isDemo,
       );
 
   factory DesignReport.fromJson(Map<String, dynamic> json) => DesignReport(

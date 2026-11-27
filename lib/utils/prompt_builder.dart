@@ -2,14 +2,22 @@
   PromptBuilder._();
 
   static String vlmAnalysisPrompt() => '''
-You are an expert interior designer analyzing a user's room photograph.
-Describe the following in 4-6 short sentences:
-1. Room type and likely use.
-2. Existing furniture and major objects you can see.
-3. Lighting conditions (natural / artificial, warm / cool).
-4. Apparent spatial constraints (narrow walls, sloped ceilings, awkward corners).
-5. Wall, floor, and ceiling colors/materials.
-Be concrete, factual, and concise — no aesthetic opinions yet.
+You are an interior designer surveying a client's room from the photo above.
+A second designer will write the redesign plan using ONLY your notes, without
+seeing the photo, so record what is actually visible in this specific room.
+
+Write plain text (no markdown symbols) under these labels, one short line per item:
+
+Room: what kind of room this is, roughly how big it looks, and where the camera is standing.
+Fixed features: each window, door, built-in cabinet, power socket, aircon unit, fan or radiator you can see, with its position (e.g. "window on the left wall, about 1.2m wide").
+Furniture and objects: each item you can see, with its colour or material, approximate size and where it sits (e.g. "grey 3-seater fabric sofa against the back wall").
+Surfaces: wall colour and finish, flooring material and colour, ceiling.
+Lighting: natural light direction and strength, the light fittings you can see, warm or cool tone.
+Problems: clutter, blocked walkways, empty or awkward corners, poor lighting, mismatched colours, anything that limits the layout.
+
+Only describe what you can actually see. If something is unclear, say "unclear"
+rather than guessing. If the photo does not show a room interior, begin your
+reply with "NOT A ROOM:" and say what the photo shows instead.
 ''';
 
   static String designPrompt({
@@ -30,17 +38,27 @@ USER ROOM CONTEXT
 - Preferred style: $style
 - User description: $userDescription
 
-VLM PHOTO ANALYSIS
+SURVEY OF THE USER'S ACTUAL ROOM (from their photo)
 $vlmAnalysis
 
 TASK
+Write a plan for THIS room, not a generic room. The user should recognise
+their own room in it: refer to the specific furniture, windows, doors and
+problems from the survey by name and position (e.g. "Turn the grey sofa
+against the back wall to face the window"). Decide which existing pieces
+to keep, move or replace, and fix each problem the survey lists. Choose the
+palette to work with the existing wall and floor colours unless the user asks
+for a change. Only suggest buying furniture the room is missing or that should
+be replaced. If the survey says there is no photo, or begins with "NOT A ROOM:",
+base the plan on the user's description and dimensions instead.
+
 Return a STRICT JSON object (no markdown, no commentary) with these fields:
 {
   "title": "<short title for the design, max 60 chars>",
-  "layoutRecommendations": ["<1-2 sentence concrete furniture placement tip>", "... 4-6 items"],
+  "layoutRecommendations": ["<1-2 sentences naming an existing item or feature and where it should go>", "... 4-6 items"],
   "colorPalette": [{"name": "<color name>", "hex": "#RRGGBB"}],
-  "decorationIdeas": ["<rental-friendly, no-drill decoration idea>"],
-  "furnitureKeywords": ["<short search keyword for IKEA/Dania>"]
+  "decorationIdeas": ["<rental-friendly, no-drill idea tied to a specific wall, corner or problem in this room>"],
+  "furnitureKeywords": ["<short IKEA/Dania search keyword for an item to buy>"]
 }
 
 CONSTRAINTS

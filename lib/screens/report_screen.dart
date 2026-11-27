@@ -85,6 +85,28 @@ class _ReportScreenState extends State<ReportScreen> {
           : ListView(
               padding: const EdgeInsets.all(20),
               children: [
+                if (r.isDemo)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 16),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.amber.shade100,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(Icons.info_outline, color: Colors.brown),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Demo mode: AI is not configured, so this plan is '
+                            'sample data and was not generated from your photo.',
+                            style: TextStyle(color: Colors.brown),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ForgeAnimations.fadeInUp(SectionHeader(
                   title: r.title,
                   subtitle: '${r.style} · ${r.roomType}',

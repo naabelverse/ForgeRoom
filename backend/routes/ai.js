@@ -1,4 +1,5 @@
 const express = require('express');
+const Anthropic = require('@anthropic-ai/sdk');
 
 const router = express.Router();
 
@@ -8,9 +9,42 @@ const router = express.Router();
 // authRequired and the larger JSON parser are mounted in server.js. Models and
 // output caps are pinned here so a logged-in client can't pick a pricier model.
 
-const VLM_MODEL = 'gpt-4o';
-const LLM_MODEL = 'claude-sonnet-4-6';
+// Claude does both the photo analysis and the design plan, so one
+// ANTHROPIC_API_KEY drives the whole pipeline. OpenAI is only the optional
+// room render.
+const CLAUDE_MODEL = 'claude-sonnet-4-6';
 const IMAGE_MODEL = 'gpt-image-1';
+
+// Built lazily so a key added to the env is picked up without code changes;
+// null means "not configured" and the client falls back to demo data.
+function claude() {
+  return process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
+}
+
+// Claude needs the real media type; sniff it from the base64 magic bytes
+// (web uploads can be PNG/WebP even though the picker asks for JPEG).
+function mediaType(b64) {
+  if (b64.startsWith('iVBOR')) return 'image/png';
+  if (b64.startsWith('R0lGOD')) return 'image/gif';
+  if (b64.startsWith('UklGR')) return 'image/webp';
+  return 'image/jpeg';
+}
+
+// Sends one Claude request and replies with the Message JSON
+// ({ content: [{ type: 'text', text }] , ... }), or the upstream error status.
+async function askClaude(res, messages, maxTokens) {
+  const client = claude();
+  if (!client) return res.status(503).json({ error: 'AI provider not configured' });
+  try {
+    const msg = await client.messages.create({ model: CLAUDE_MODEL, max_tokens: maxTokens, messages });
+    res.json(msg);
+  } catch (err) {
+    if (err instanceof Anthropic.APIError) {
+      return res.status(err.status || 502).json({ error: err.message });
+    }
+    throw err;
+  }
+}
 
 // Relays the upstream status + JSON body verbatim. 503 when the key isn't
 // configured, which the client treats as "use mock data".
@@ -24,22 +58,24 @@ async function relay(res, key, url, { headers, body }) {
   res.status(upstream.status).type('application/json').send(await upstream.text());
 }
 
-// POST /api/ai/vlm  { messages } -> OpenAI chat completions (room photo analysis)
+// POST /api/ai/vlm  { prompt, image (base64) } -> Claude vision (room photo analysis)
 router.post('/vlm', (req, res, next) => {
-  const key = process.env.OPENAI_API_KEY;
-  relay(res, key, 'https://api.openai.com/v1/chat/completions', {
-    headers: { Authorization: `Bearer ${key}` },
-    body: { model: VLM_MODEL, max_tokens: 600, messages: req.body.messages },
-  }).catch(next);
+  const { prompt, image } = req.body;
+  if (typeof prompt !== 'string' || typeof image !== 'string' || !image) {
+    return res.status(400).json({ error: 'prompt and image are required' });
+  }
+  askClaude(res, [{
+    role: 'user',
+    content: [
+      { type: 'image', source: { type: 'base64', media_type: mediaType(image), data: image } },
+      { type: 'text', text: prompt },
+    ],
+  }], 1500).catch(next);
 });
 
-// POST /api/ai/llm  { messages } -> Anthropic messages (design draft)
+// POST /api/ai/llm  { messages } -> Claude (design draft)
 router.post('/llm', (req, res, next) => {
-  const key = process.env.ANTHROPIC_API_KEY;
-  relay(res, key, 'https://api.anthropic.com/v1/messages', {
-    headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-    body: { model: LLM_MODEL, max_tokens: 1500, messages: req.body.messages },
-  }).catch(next);
+  askClaude(res, req.body.messages, 3000).catch(next);
 });
 
 // POST /api/ai/image  { prompt } -> OpenAI image generation (room render)

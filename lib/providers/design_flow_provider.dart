@@ -196,6 +196,7 @@ class DesignFlowProvider extends ChangeNotifier {
           style: style,
           roomType: roomType,
           description: description,
+          roomAnalysis: roomPhoto != null ? vlmAnalysis : null,
           paletteNames: draft.colorPalette
               .map((m) => m['name'] ?? '')
               .where((s) => s.isNotEmpty)
@@ -229,6 +230,7 @@ class DesignFlowProvider extends ChangeNotifier {
             .toList(),
         decorationIdeas: draft.decorationIdeas,
         furniture: products,
+        isDemo: draft.isMock,
       );
 
       stage = DesignFlowStage.done;
