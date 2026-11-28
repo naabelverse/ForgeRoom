@@ -2,19 +2,21 @@
 
 Multi-Modal AI-Assisted Interior Design Mobile Application (PSM project).
 
-A Flutter Android app + Node.js/Express/MongoDB backend that takes a room photo,
+A Flutter app + Node.js/Express/MongoDB backend that takes a room photo,
 description, dimensions, and style preference, and returns a personalized design plan
-(layout, color palette, decoration ideas, real furniture product links).
+(layout, color palette, decoration ideas, real furniture product links) and a render
+of the room furnished with the suggested products. It ships as a PWA at
+https://forgeroom.naabel.com (API at https://api.forgeroom.naabel.com).
 
 ## Stack
 
 | Layer | Tech |
 |---|---|
-| Mobile | Flutter (Dart), Provider state management, Android API 29+ |
-| Backend | Node.js + Express, MongoDB Atlas, JWT auth |
+| App | Flutter (Dart), Provider state management; web (PWA) and Android API 29+ |
+| Backend | Node.js + Express, MongoDB Atlas, JWT auth, Google sign-in |
 | VLM | Anthropic Claude (`claude-sonnet-5-5`, vision) for room photo analysis |
 | LLM | Same Claude model for the design plan (one `ANTHROPIC_API_KEY` covers both); OpenAI `gpt-image-2` is optional, for the room render only |
-| Furniture | IKEA Product Details API (Zyla API Hub) with graceful mock fallback |
+| Furniture | IKEA Malaysia search via RapidAPI (`ikea10.p.rapidapi.com`), cached per keyword in MongoDB for 24h; a failed search falls back to an IKEA search link |
 
 ## Modules (per Chapter 1)
 
@@ -30,17 +32,21 @@ description, dimensions, and style preference, and returns a personalized design
 forgeroom/
   backend/                    Node.js + Express API
     server.js
-    models/   User.js, Design.js
-    routes/   auth.js, designs.js
+    models/   User, Design, Image, Otp, Feedback, Announcement, IkeaCache
+    routes/   auth, designs, images, ai, feedback, announcements
     middleware/ auth.js
+    test/     api.test.js (node:test)
   lib/                        Flutter app
     main.dart
-    models/   user.dart, design_report.dart, furniture_product.dart
-    services/ auth, vlm, llm, furniture_api, storage
-    providers/ auth_notifier, design_flow_provider
-    widgets/  forge_button, forge_card, ...
-    screens/  splash, login, register, home, input, loading, report, history, profile
-    utils/    theme, constants, animations, prompt_builder
+    models/   user, design_report, furniture_product, app_notification
+    services/ auth, vlm, llm, image_gen, furniture_api, storage, notification, announcements_api
+    providers/ auth_notifier, design_flow_provider, notifications_provider
+    widgets/  forge_button, forge_card, product_card, ...
+    screens/  splash, landing, login, register, forgot_password, home, explore,
+              input, loading, report, history, profile, license
+    utils/    theme, constants, prompt_builder, style_catalog, measurement_unit, ...
+  test/                       Flutter tests
+  web/                        PWA shell + Caddyfile for hosting build/web
   pubspec.yaml
   .env / .env.example
 ```
@@ -66,12 +72,13 @@ flutter pub get
 flutter run                # Android device or emulator
 ```
 
-AI keys (OpenAI, Anthropic, Zyla) live in `backend/.env`; the app reaches them
-through the backend's `/api/ai` proxy, so they never ship in the app bundle.
+AI and catalogue keys (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `RAPID_API_KEY`)
+live in `backend/.env`; the app reaches them through the backend's `/api/ai`
+proxy, so they never ship in the app bundle.
 
-Note: the app falls back to **mock VLM / LLM / IKEA responses** when keys are
-missing, so the full UI flow works without API credentials for demos and alpha
-testing.
+Without keys the full UI flow still works: no Anthropic key gives a demo
+design plan (flagged as demo on the report), no OpenAI key skips the room
+render, and no RapidAPI key turns each furniture card into an IKEA search link.
 
 ### 3. Run on web vs Android emulator
 
@@ -97,13 +104,32 @@ Make sure the backend (`cd backend && npm run dev`) and MongoDB are running firs
 
 | Method | Path | Body | Auth |
 |---|---|---|---|
+| GET  | `/health` | — | — |
 | POST | `/api/auth/register` | `{name,email,password}` | — |
 | POST | `/api/auth/login` | `{email,password}` | — |
+| POST | `/api/auth/google` | Google ID token | — |
+| POST | `/api/auth/forgot-password/request-otp` | `{email}` | — |
+| POST | `/api/auth/forgot-password/verify-otp` | `{email,code}` | — |
+| POST | `/api/auth/reset-password` | email, code, new password | — |
 | GET  | `/api/auth/me` | — | Bearer |
+| PATCH | `/api/auth/me` | profile fields | Bearer |
+| POST | `/api/auth/change-password` | current + new password | Bearer |
 | GET  | `/api/designs` | — | Bearer |
+| GET  | `/api/designs/favourites` | — | Bearer |
 | GET  | `/api/designs/:id` | — | Bearer |
 | POST | `/api/designs` | DesignReport JSON | Bearer |
 | DELETE | `/api/designs/:id` | — | Bearer |
+| PATCH | `/api/designs/:id/favourite` | — | Bearer |
+| POST | `/api/images` | image upload | Bearer |
+| GET  | `/api/images/:id` | — | — |
+| POST | `/api/ai/vlm` | room photo | Bearer |
+| POST | `/api/ai/llm` | design prompt | Bearer |
+| POST | `/api/ai/image` | render prompt + reference photos | Bearer |
+| GET  | `/api/ai/ikea?keyword=` | — | Bearer |
+| POST | `/api/feedback` | `{rating,comment}` | Bearer |
+| GET  | `/api/announcements` | — | — |
+
+Exact request fields are validated in `backend/routes/`.
 
 ## Special features (per PSM Chapter 1, section 1.4.2)
 
