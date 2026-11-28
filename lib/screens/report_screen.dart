@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+﻿import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../models/design_report.dart';
@@ -111,6 +112,23 @@ class _ReportScreenState extends State<ReportScreen> {
                   title: r.title,
                   subtitle: '${r.style} · ${r.roomType}',
                 )),
+                if (r.generatedImageUrl?.isNotEmpty ?? false)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(18),
+                      child: AspectRatio(
+                        aspectRatio: 1,
+                        child: CachedNetworkImage(
+                          imageUrl: r.generatedImageUrl!,
+                          fit: BoxFit.cover,
+                          placeholder: (_, __) =>
+                              const Center(child: CircularProgressIndicator()),
+                          errorWidget: (_, __, ___) => const SizedBox.shrink(),
+                        ),
+                      ),
+                    ),
+                  ),
                 ForgeAnimations.fadeInUp(
                   delay: const Duration(milliseconds: 60),
                   ForgeCard(
