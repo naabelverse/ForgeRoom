@@ -1,32 +1,21 @@
-const nodemailer = require('nodemailer');
-
-let transporter = null;
-
-function getTransporter() {
-  if (transporter) return transporter;
-  const user = process.env.GMAIL_USER;
-  const pass = process.env.GMAIL_APP_PASSWORD;
-  if (!user || !pass) {
-    throw new Error(
-      'Email is not configured. Set GMAIL_USER and GMAIL_APP_PASSWORD in backend/.env'
-    );
-  }
-  transporter = nodemailer.createTransport({
-    service: 'gmail',
-    auth: { user, pass },
-  });
-  return transporter;
-}
-
+// OTP emails go through Resend's HTTPS API: Railway blocks outbound SMTP
+// (ports 25/465/587) below the Pro plan, so Gmail SMTP timed out there.
 async function sendOtpEmail(to, code) {
-  const from = process.env.GMAIL_USER;
-  const tx = getTransporter();
-  await tx.sendMail({
-    from: `"ForgeRoom" <${from}>`,
-    to,
-    subject: 'Your ForgeRoom password reset code',
-    text: `Your ForgeRoom password reset code is ${code}. It expires in 5 minutes. If you didn't request this, you can ignore this email.`,
-    html: `
+  const key = process.env.RESEND_API_KEY;
+  const from = process.env.MAIL_FROM;
+  if (!key || !from) {
+    throw new Error('Email is not configured. Set RESEND_API_KEY and MAIL_FROM in backend/.env');
+  }
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(10000),
+    body: JSON.stringify({
+      from,
+      to: [to],
+      subject: 'Your ForgeRoom password reset code',
+      text: `Your ForgeRoom password reset code is ${code}. It expires in 5 minutes. If you didn't request this, you can ignore this email.`,
+      html: `
       <div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;padding:32px;color:#101010;">
         <h2 style="margin:0 0 12px;font-family:'Playfair Display',Georgia,serif;color:#101010;">Reset your password</h2>
         <p style="color:#555;font-size:14px;line-height:1.5;">Use the code below to reset your ForgeRoom password. It expires in 5 minutes.</p>
@@ -36,7 +25,9 @@ async function sendOtpEmail(to, code) {
         <p style="color:#888;font-size:12px;line-height:1.5;">If you didn't request this, you can safely ignore this email.</p>
       </div>
     `,
+    }),
   });
+  if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 200)}`);
 }
 
 module.exports = { sendOtpEmail };
