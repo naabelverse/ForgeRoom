@@ -14,15 +14,13 @@ class FurnitureApiService {
     for (final raw in keywords.take(4)) {
       final keyword = raw.trim();
       if (keyword.isEmpty) continue;
+      FurnitureProduct? ikea;
       try {
-        final ikea = await _searchIkea(keyword);
-        if (ikea != null) results.add(ikea);
-      } catch (_) {
-        // fall through to mock
-      }
-    }
-    if (results.isEmpty) {
-      return _mockResults(keywords);
+        ikea = await _searchIkea(keyword);
+      } catch (_) {}
+      // Quota spent (429), no key, timeout or no match: link to IKEA's own
+      // search for this keyword instead of dropping it.
+      results.add(ikea ?? _searchLink(keyword));
     }
     return results;
   }
@@ -47,15 +45,11 @@ class FurnitureApiService {
     );
   }
 
-  List<FurnitureProduct> _mockResults(List<String> keywords) {
-    return keywords.take(5).map((k) => FurnitureProduct(
-          name: '${_titleCase(k)} (sample)',
-          imageUrl: null,
-          price: 'RM —',
-          retailerLink: 'https://www.ikea.com/my/en/search/?q=${Uri.encodeComponent(k)}',
-          retailer: 'IKEA Malaysia',
-        )).toList();
-  }
+  FurnitureProduct _searchLink(String keyword) => FurnitureProduct(
+        name: _titleCase(keyword),
+        retailerLink: 'https://www.ikea.com/my/en/search/?q=${Uri.encodeComponent(keyword)}',
+        retailer: 'Search on IKEA Malaysia',
+      );
 
   String _titleCase(String s) {
     if (s.isEmpty) return s;
