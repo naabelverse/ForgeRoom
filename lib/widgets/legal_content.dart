@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../utils/theme.dart';
 
 /// Single source of truth for ForgeRoom's Terms of Service and Privacy Policy.
@@ -123,10 +122,10 @@ class LegalContent extends StatelessWidget {
             const SizedBox(width: 6),
             Text(
               'Last updated · $legalLastUpdated',
-              style: GoogleFonts.inter(
+              style: ForgeType.ui(
                 color: ForgeColors.forgeSlate.withValues(alpha: 0.75),
                 fontSize: 11,
-                fontStyle: FontStyle.italic,
+
               ),
             ),
           ],
@@ -193,7 +192,7 @@ class _LegalViewerDialogState extends State<_LegalViewerDialog> {
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(ForgeRadius.card)),
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxWidth, maxHeight: maxHeight),
         child: Column(
@@ -249,7 +248,7 @@ class _LegalViewerDialogState extends State<_LegalViewerDialog> {
               children: [
                 Text(
                   'Terms & Privacy',
-                  style: GoogleFonts.playfairDisplay(
+                  style: ForgeType.display(
                     color: ForgeColors.forgeBlack,
                     fontSize: 20,
                     fontWeight: FontWeight.w600,
@@ -259,7 +258,7 @@ class _LegalViewerDialogState extends State<_LegalViewerDialog> {
                 const SizedBox(height: 4),
                 Text(
                   'The terms and privacy policy you agreed to when you joined.',
-                  style: GoogleFonts.inter(
+                  style: ForgeType.ui(
                     color: ForgeColors.forgeSlate,
                     fontSize: 12.5,
                     height: 1.4,
@@ -284,14 +283,14 @@ class _LegalViewerDialogState extends State<_LegalViewerDialog> {
             backgroundColor: ForgeColors.forgeAmber,
             foregroundColor: ForgeColors.forgeCream,
             padding: const EdgeInsets.symmetric(vertical: 14),
-            elevation: 4,
+            elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),
           ),
           child: Text(
             'Done',
-            style: GoogleFonts.inter(
+            style: ForgeType.ui(
               fontSize: 14,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.4,
@@ -323,18 +322,11 @@ class LegalSectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFFBF6EF),
-        borderRadius: BorderRadius.circular(18),
+        color: ForgeColors.chalk,
+        borderRadius: BorderRadius.circular(ForgeRadius.card),
         border: Border.all(
           color: ForgeColors.forgeBorder.withValues(alpha: 0.55),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
-          ),
-        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -353,13 +345,6 @@ class LegalSectionCard extends StatelessWidget {
                     border: Border.all(
                       color: ForgeColors.forgeAmber.withValues(alpha: 0.45),
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: ForgeColors.forgeAmber.withValues(alpha: 0.10),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
                   ),
                   child: Icon(
                     icon,
@@ -374,7 +359,7 @@ class LegalSectionCard extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: GoogleFonts.playfairDisplay(
+                        style: ForgeType.display(
                           color: ForgeColors.forgeBlack,
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
@@ -385,10 +370,10 @@ class LegalSectionCard extends StatelessWidget {
                       const SizedBox(height: 3),
                       Text(
                         tagline,
-                        style: GoogleFonts.fraunces(
+                        style: ForgeType.display(
                           color: ForgeColors.forgeSlate,
                           fontSize: 11.5,
-                          fontStyle: FontStyle.italic,
+
                           height: 1.3,
                         ),
                       ),
@@ -445,7 +430,7 @@ class _ClauseItem extends StatelessWidget {
           ),
           child: Text(
             '$index',
-            style: GoogleFonts.jetBrainsMono(
+            style: ForgeType.ui(
               color: ForgeColors.forgeRust,
               fontSize: 11,
               fontWeight: FontWeight.w700,
@@ -461,7 +446,7 @@ class _ClauseItem extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(
                   clause.lead,
-                  style: GoogleFonts.inter(
+                  style: ForgeType.ui(
                     color: ForgeColors.forgeBlack,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -472,7 +457,7 @@ class _ClauseItem extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 clause.body,
-                style: GoogleFonts.inter(
+                style: ForgeType.ui(
                   color: ForgeColors.forgeBlack.withValues(alpha: 0.78),
                   fontSize: 12.5,
                   height: 1.55,
@@ -490,43 +475,6 @@ class _OrnamentDivider extends StatelessWidget {
   const _OrnamentDivider();
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Container(
-            height: 1,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  ForgeColors.forgeBorder.withValues(alpha: 0.0),
-                  ForgeColors.forgeBorder.withValues(alpha: 0.7),
-                ],
-              ),
-            ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: Icon(
-            Icons.diamond_outlined,
-            size: 11,
-            color: ForgeColors.forgeAmber.withValues(alpha: 0.85),
-          ),
-        ),
-        Expanded(
-          child: Container(
-            height: 1,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  ForgeColors.forgeBorder.withValues(alpha: 0.7),
-                  ForgeColors.forgeBorder.withValues(alpha: 0.0),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
+    return const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Divider());
   }
 }

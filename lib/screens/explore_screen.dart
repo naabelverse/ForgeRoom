@@ -1,7 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../utils/forge_animations.dart';
 import '../utils/style_images.dart';
@@ -978,7 +977,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   // Chip active colour is darker than the tab bar so the two never read alike.
-  static const _chipActive = Color(0xFF2D2218);
+  static const _chipActive = ForgeColors.ink;
 
   List<Widget> _buildStylesTab() {
     final q = _query.trim().toLowerCase();
@@ -1133,7 +1132,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   Widget _resultCount(int total, String query) {
     return Text(
       "$total ${total == 1 ? 'result' : 'results'} for '$query'",
-      style: GoogleFonts.inter(
+      style: ForgeType.ui(
         color: ForgeColors.forgeSlate,
         fontSize: 12.5,
         fontWeight: FontWeight.w500,
@@ -1231,11 +1230,7 @@ class _ImagePlaceholder extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFEFE7D6), Color(0xFFE0CFB8)],
-        ),
+        color: ForgeColors.greenTint,
       ),
       alignment: Alignment.center,
       child: Icon(
@@ -1294,7 +1289,7 @@ class _SearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const border = Color(0xFFE8DDD4);
+    const border = ForgeColors.line;
     return ValueListenableBuilder<TextEditingValue>(
       valueListenable: controller,
       builder: (context, value, _) {
@@ -1303,11 +1298,11 @@ class _SearchBar extends StatelessWidget {
           controller: controller,
           onChanged: onChanged,
           textInputAction: TextInputAction.search,
-          style: GoogleFonts.inter(fontSize: 14, color: ForgeColors.forgeBlack),
+          style: ForgeType.ui(fontSize: 14, color: ForgeColors.forgeBlack),
           decoration: InputDecoration(
             hintText: 'Search styles or moods...',
             hintStyle:
-                GoogleFonts.inter(color: ForgeColors.forgeSlate, fontSize: 14),
+                ForgeType.ui(color: ForgeColors.forgeSlate, fontSize: 14),
             prefixIcon: const Icon(
               Icons.search_rounded,
               color: ForgeColors.forgeSlate,
@@ -1418,8 +1413,8 @@ class _FilterChipState extends State<_FilterChip> {
 
   @override
   Widget build(BuildContext context) {
-    const inactiveText = Color(0xFFA08C7A);
-    const border = Color(0xFFE8DDD4);
+    const inactiveText = ForgeColors.inkSoft;
+    const border = ForgeColors.line;
     final active = widget.active;
     return GestureDetector(
       onTapDown: (_) => setState(() => _pressed = true),
@@ -1440,24 +1435,15 @@ class _FilterChipState extends State<_FilterChip> {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: active ? widget.activeColor : Colors.white,
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: BorderRadius.circular(ForgeRadius.control),
             border: Border.all(
               color: active ? widget.activeColor : border,
               width: 0.5,
             ),
-            boxShadow: active
-                ? [
-                    BoxShadow(
-                      color: widget.activeColor.withValues(alpha: 0.26),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ]
-                : null,
           ),
           child: Text(
             widget.label,
-            style: GoogleFonts.inter(
+            style: ForgeType.ui(
               color: active ? Colors.white : inactiveText,
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
@@ -1493,9 +1479,9 @@ class _TabSwitcherState extends State<_TabSwitcher> {
 
   @override
   Widget build(BuildContext context) {
-    const active = Color(0xFFC17A5A);
-    const inactiveText = Color(0xFFA08C7A);
-    const border = Color(0xFFE8DDD4);
+    const active = ForgeColors.ink;
+    const inactiveText = ForgeColors.inkSoft;
+    const border = ForgeColors.line;
     final n = widget.tabs.length;
     // Selected index → fractional alignment (-1 = far left, 1 = far right) so a
     // single thumb can slide to any tab's slot.
@@ -1525,13 +1511,6 @@ class _TabSwitcherState extends State<_TabSwitcher> {
                   decoration: BoxDecoration(
                     color: active,
                     borderRadius: BorderRadius.circular(9),
-                    boxShadow: [
-                      BoxShadow(
-                        color: active.withValues(alpha: 0.32),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
                   ),
                 ),
               ),
@@ -1559,7 +1538,7 @@ class _TabSwitcherState extends State<_TabSwitcher> {
                           child: AnimatedDefaultTextStyle(
                             duration: const Duration(milliseconds: 220),
                             curve: Curves.easeOut,
-                            style: GoogleFonts.inter(
+                            style: ForgeType.ui(
                               color: i == widget.selected
                                   ? Colors.white
                                   : inactiveText,
@@ -1592,7 +1571,7 @@ class _GroupLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: GoogleFonts.inter(
+      style: ForgeType.ui(
         color: ForgeColors.forgeSlate,
         fontSize: 11,
         fontWeight: FontWeight.w600,
@@ -1619,7 +1598,7 @@ class _FilterIconButtonState extends State<_FilterIconButton> {
 
   @override
   Widget build(BuildContext context) {
-    const accent = Color(0xFFC17A5A);
+    const accent = ForgeColors.ink;
     final active = widget.active;
     return Semantics(
       label: active ? 'Advanced filters, active' : 'Advanced filters',
@@ -1715,7 +1694,7 @@ class _EmptyState extends StatelessWidget {
         Text(
           isSearch ? 'No results found' : 'Nothing matches',
           textAlign: TextAlign.center,
-          style: GoogleFonts.playfairDisplay(
+          style: ForgeType.display(
             color: ForgeColors.forgeBlack,
             fontSize: 17,
             fontWeight: FontWeight.w600,
@@ -1727,7 +1706,7 @@ class _EmptyState extends StatelessWidget {
               ? "No $noun found for '$query'"
               : 'No $noun match your filters',
           textAlign: TextAlign.center,
-          style: GoogleFonts.inter(
+          style: ForgeType.ui(
             color: ForgeColors.forgeSlate,
             fontSize: 13,
             height: 1.4,
@@ -1749,12 +1728,12 @@ class _ResetButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const accent = Color(0xFFC17A5A);
+    const accent = ForgeColors.ink;
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: BorderRadius.circular(ForgeRadius.control),
       child: InkWell(
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(ForgeRadius.control),
         onTap: () {
           HapticFeedback.selectionClick();
           onTap();
@@ -1762,7 +1741,7 @@ class _ResetButton extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: BorderRadius.circular(ForgeRadius.control),
             border: Border.all(color: accent),
           ),
           child: Row(
@@ -1772,7 +1751,7 @@ class _ResetButton extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 'Reset filters',
-                style: GoogleFonts.inter(
+                style: ForgeType.ui(
                   color: accent,
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
@@ -1793,12 +1772,12 @@ class _SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text(
-      text.toUpperCase(),
-      style: GoogleFonts.inter(
-        color: ForgeColors.forgeSlate,
-        fontSize: 10.5,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 1.2,
+      text,
+      style: ForgeType.ui(
+        color: ForgeColors.ink,
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.1,
       ),
     );
   }
@@ -1887,7 +1866,7 @@ class _CarouselDots extends StatelessWidget {
               color: i == active
                   ? ForgeColors.forgeRust
                   : ForgeColors.forgeSlate.withValues(alpha: 0.25),
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: BorderRadius.circular(ForgeRadius.control),
             ),
           ),
       ],
@@ -1909,14 +1888,14 @@ class _FeaturedCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(ForgeRadius.card),
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(ForgeRadius.card),
         onTap: onTap,
         child: Container(
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(ForgeRadius.card),
             border: Border.all(color: ForgeColors.forgeBorder),
           ),
           child: Column(
@@ -1941,7 +1920,7 @@ class _FeaturedCard extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: ForgeColors.forgeRust,
-                          borderRadius: BorderRadius.circular(999),
+                          borderRadius: BorderRadius.circular(ForgeRadius.control),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -1954,7 +1933,7 @@ class _FeaturedCard extends StatelessWidget {
                             const SizedBox(width: 5),
                             Text(
                               entry.badge!,
-                              style: GoogleFonts.inter(
+                              style: ForgeType.ui(
                                 color: Colors.white,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
@@ -1980,7 +1959,7 @@ class _FeaturedCard extends StatelessWidget {
                         entry.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.playfairDisplay(
+                        style: ForgeType.display(
                           color: ForgeColors.forgeBlack,
                           fontSize: 22,
                           fontWeight: FontWeight.w600,
@@ -1993,7 +1972,7 @@ class _FeaturedCard extends StatelessWidget {
                           entry.description,
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.inter(
+                          style: ForgeType.ui(
                             color: ForgeColors.forgeSlate,
                             fontSize: 13,
                             height: 1.4,
@@ -2014,10 +1993,10 @@ class _FeaturedCard extends StatelessWidget {
                               '${entry.roomIdeas} room ideas',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.fraunces(
+                              style: ForgeType.display(
                                 color: ForgeColors.forgeSlate,
                                 fontSize: 12.5,
-                                fontStyle: FontStyle.italic,
+
                               ),
                             ),
                           ),
@@ -2054,14 +2033,14 @@ class _FeaturedMoodCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(ForgeRadius.card),
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(ForgeRadius.card),
         onTap: onTap,
         child: Container(
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(ForgeRadius.card),
             border: Border.all(color: ForgeColors.forgeBorder),
           ),
           child: Column(
@@ -2086,7 +2065,7 @@ class _FeaturedMoodCard extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: ForgeColors.forgeRust,
-                          borderRadius: BorderRadius.circular(999),
+                          borderRadius: BorderRadius.circular(ForgeRadius.control),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -2099,7 +2078,7 @@ class _FeaturedMoodCard extends StatelessWidget {
                             const SizedBox(width: 5),
                             Text(
                               entry.badge!,
-                              style: GoogleFonts.inter(
+                              style: ForgeType.ui(
                                 color: Colors.white,
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
@@ -2125,7 +2104,7 @@ class _FeaturedMoodCard extends StatelessWidget {
                         entry.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.playfairDisplay(
+                        style: ForgeType.display(
                           color: ForgeColors.forgeBlack,
                           fontSize: 22,
                           fontWeight: FontWeight.w600,
@@ -2138,7 +2117,7 @@ class _FeaturedMoodCard extends StatelessWidget {
                           entry.description,
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.inter(
+                          style: ForgeType.ui(
                             color: ForgeColors.forgeSlate,
                             fontSize: 13,
                             height: 1.4,
@@ -2159,10 +2138,10 @@ class _FeaturedMoodCard extends StatelessWidget {
                               entry.subtitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.fraunces(
+                              style: ForgeType.display(
                                 color: ForgeColors.forgeSlate,
                                 fontSize: 12.5,
-                                fontStyle: FontStyle.italic,
+
                               ),
                             ),
                           ),
@@ -2204,9 +2183,9 @@ class _TryButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: ForgeColors.forgeBlack,
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: BorderRadius.circular(ForgeRadius.control),
       child: InkWell(
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(ForgeRadius.control),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -2215,7 +2194,7 @@ class _TryButton extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: GoogleFonts.inter(
+                style: ForgeType.ui(
                   color: ForgeColors.forgeCream,
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
@@ -2267,15 +2246,15 @@ class _StyleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(ForgeRadius.card),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(ForgeRadius.card),
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(ForgeRadius.card),
             border: Border.all(color: ForgeColors.forgeBorder),
           ),
           child: Column(
@@ -2290,7 +2269,7 @@ class _StyleCard extends StatelessWidget {
                 entry.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.fraunces(
+                style: ForgeType.display(
                   color: ForgeColors.forgeBlack,
                   fontSize: 14.5,
                   fontWeight: FontWeight.w600,
@@ -2300,7 +2279,7 @@ class _StyleCard extends StatelessWidget {
               const SizedBox(height: 3),
               Text(
                 '${entry.roomIdeas} room ideas',
-                style: GoogleFonts.inter(
+                style: ForgeType.ui(
                   color: ForgeColors.forgeSlate,
                   fontSize: 11.5,
                 ),
@@ -2346,15 +2325,15 @@ class _MoodCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(ForgeRadius.card),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(ForgeRadius.card),
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(ForgeRadius.card),
             border: Border.all(color: ForgeColors.forgeBorder),
           ),
           child: Column(
@@ -2369,7 +2348,7 @@ class _MoodCard extends StatelessWidget {
                 entry.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.fraunces(
+                style: ForgeType.display(
                   color: ForgeColors.forgeBlack,
                   fontSize: 13.5,
                   fontWeight: FontWeight.w600,
@@ -2381,7 +2360,7 @@ class _MoodCard extends StatelessWidget {
                 entry.subtitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.inter(
+                style: ForgeType.ui(
                   color: ForgeColors.forgeSlate,
                   fontSize: 11.5,
                 ),
@@ -2416,7 +2395,7 @@ class _AdvancedFilterSheet extends StatefulWidget {
 }
 
 class _AdvancedFilterSheetState extends State<_AdvancedFilterSheet> {
-  static const _accent = Color(0xFFC17A5A);
+  static const _accent = ForgeColors.ink;
 
   late _SortOrder _sort = widget.sort;
 
@@ -2444,7 +2423,7 @@ class _AdvancedFilterSheetState extends State<_AdvancedFilterSheet> {
     return Container(
       decoration: const BoxDecoration(
         color: ForgeColors.forgeSurface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(ForgeRadius.sheet)),
       ),
       padding: EdgeInsets.fromLTRB(
         20,
@@ -2469,7 +2448,7 @@ class _AdvancedFilterSheetState extends State<_AdvancedFilterSheet> {
           ),
           Text(
             'Refine',
-            style: GoogleFonts.playfairDisplay(
+            style: ForgeType.display(
               color: ForgeColors.forgeBlack,
               fontSize: 20,
               fontWeight: FontWeight.w600,
@@ -2536,7 +2515,7 @@ class _AdvancedFilterSheetState extends State<_AdvancedFilterSheet> {
             Expanded(
               child: Text(
                 _sortLabel(s),
-                style: GoogleFonts.inter(
+                style: ForgeType.ui(
                   color:
                       selected ? ForgeColors.forgeBlack : ForgeColors.forgeSlate,
                   fontSize: 14,
@@ -2568,11 +2547,11 @@ class _SheetLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: GoogleFonts.inter(
-        color: ForgeColors.forgeSlate,
-        fontSize: 10.5,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 1.2,
+      style: ForgeType.ui(
+        color: ForgeColors.ink,
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.1,
       ),
     );
   }
@@ -2591,7 +2570,7 @@ class _SheetButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const accent = Color(0xFFC17A5A);
+    const accent = ForgeColors.ink;
     return Material(
       color: filled ? accent : Colors.white,
       borderRadius: BorderRadius.circular(12),
@@ -2610,7 +2589,7 @@ class _SheetButton extends StatelessWidget {
           ),
           child: Text(
             label,
-            style: GoogleFonts.inter(
+            style: ForgeType.ui(
               color: filled ? Colors.white : accent,
               fontSize: 14,
               fontWeight: FontWeight.w600,
@@ -2670,7 +2649,7 @@ class _ExploreDetailScreen extends StatelessWidget {
             const SizedBox(height: 18),
             Text(
               title,
-              style: GoogleFonts.playfairDisplay(
+              style: ForgeType.display(
                 color: ForgeColors.forgeBlack,
                 fontSize: 26,
                 fontWeight: FontWeight.w700,
@@ -2680,16 +2659,16 @@ class _ExploreDetailScreen extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               subtitle,
-              style: GoogleFonts.fraunces(
+              style: ForgeType.display(
                 color: ForgeColors.forgeSlate,
                 fontSize: 13,
-                fontStyle: FontStyle.italic,
+
               ),
             ),
             const SizedBox(height: 16),
             Text(
               description,
-              style: GoogleFonts.inter(
+              style: ForgeType.ui(
                 color: ForgeColors.forgeBlack,
                 fontSize: 14.5,
                 height: 1.5,

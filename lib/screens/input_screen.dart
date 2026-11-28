@@ -1,8 +1,9 @@
 import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+
 import '../providers/design_flow_provider.dart';
 import '../utils/constants.dart';
 import '../utils/forge_animations.dart';
@@ -12,7 +13,6 @@ import '../utils/style_icons.dart';
 import '../utils/theme.dart';
 import '../widgets/editorial_header.dart';
 import '../widgets/forge_button.dart';
-import '../widgets/forge_text_field.dart';
 import '../widgets/style_picker_sheet.dart';
 import 'loading_screen.dart';
 
@@ -105,8 +105,7 @@ class _InputScreenState extends State<InputScreen> {
   }
 
   Future<void> _pickImage(ImageSource source) async {
-    final x = await _picker.pickImage(
-        source: source, maxWidth: 1600, imageQuality: 85);
+    final x = await _picker.pickImage(source: source, maxWidth: 1600, imageQuality: 85);
     if (x == null) return;
     // Read bytes via XFile so the flow works on web too, where dart:io File
     // and Image.file are unsupported (the picked path is a transient blob URL).
@@ -125,10 +124,7 @@ class _InputScreenState extends State<InputScreen> {
       w: _metresFrom(_width.text) ?? p.widthM,
       h: _metresFrom(_height.text) ?? p.heightM,
     );
-    Navigator.push(
-      context,
-      ForgeAnimations.fadeThrough(const LoadingScreen()),
-    );
+    Navigator.push(context, ForgeAnimations.fadeThrough(const LoadingScreen()));
     p.runDesignPipeline();
   }
 
@@ -139,259 +135,113 @@ class _InputScreenState extends State<InputScreen> {
     // description instead, so only room type is required to submit.
     final canSubmit = flow.roomType.isNotEmpty;
 
-    // "Preferred style" is mood-aware: a mood (the single source of truth in
-    // the flow) drives a "Suggested for this mood" featured set; otherwise the
-    // "Popular" presets show. A chosen style outside the featured set (from
-    // Browse all / Explore) is surfaced at the top so it stays visible.
-    final moodSuggestions =
-        flow.mood.isEmpty ? null : StyleCatalog.moodSuggestions[flow.mood];
-    final useMoodSuggestions =
-        moodSuggestions != null && moodSuggestions.isNotEmpty;
-    final featuredStyles = useMoodSuggestions
-        ? moodSuggestions.take(6).toList()
-        : StyleCatalog.popular;
-    final styleLabel =
-        useMoodSuggestions ? 'Suggested for this mood' : 'Popular styles';
-    final styleOptions =
-        flow.style.isNotEmpty && !featuredStyles.contains(flow.style)
-            ? <String>[flow.style, ...featuredStyles]
-            : featuredStyles;
+    // "Style" is mood-aware: a mood (the single source of truth in the flow)
+    // drives a "Suggested for this mood" featured set; otherwise the "Popular"
+    // presets show. A chosen style outside the featured set (from Browse all /
+    // Explore) is surfaced first so it stays visible.
+    final moodSuggestions = flow.mood.isEmpty ? null : StyleCatalog.moodSuggestions[flow.mood];
+    final useMoodSuggestions = moodSuggestions != null && moodSuggestions.isNotEmpty;
+    final featuredStyles = useMoodSuggestions ? moodSuggestions.take(6).toList() : StyleCatalog.popular;
+    final styleOptions = flow.style.isNotEmpty && !featuredStyles.contains(flow.style)
+        ? <String>[flow.style, ...featuredStyles]
+        : featuredStyles;
 
-    return Scaffold(
-      backgroundColor: ForgeColors.forgeSurface,
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-          children: [
-            ForgeAnimations.fadeInUp(const EditorialPageHeader(
-              title: 'Tell us about\nyour room.',
-            )),
-            const SizedBox(height: 20),
-            ForgeAnimations.fadeInUp(
-              delay: const Duration(milliseconds: 80),
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(ForgeSpace.gutter, ForgeSpace.md, ForgeSpace.gutter, ForgeSpace.xxl),
+            children: [
+              const EditorialPageHeader(title: 'New design', eyebrow: 'A photo and a room type are enough to start.'),
+              const SizedBox(height: ForgeSpace.xl),
               _PhotoPicker(
                 bytes: flow.roomPhoto,
                 onCamera: () => _pickImage(ImageSource.camera),
                 onGallery: () => _pickImage(ImageSource.gallery),
-                onClear: flow.roomPhoto == null
-                    ? null
-                    : () => context.read<DesignFlowProvider>().setPhoto(null),
+                onClear: flow.roomPhoto == null ? null : () => context.read<DesignFlowProvider>().setPhoto(null),
               ),
-            ),
-            const SizedBox(height: 18),
-            ForgeAnimations.fadeInUp(
-              delay: const Duration(milliseconds: 140),
-              _ChoiceCard(
-                step: 1,
-                title: 'Room type',
-                subtitle: 'What space are we styling?',
-                child: _OptionList(
-                  options: AppConstants.roomTypes,
-                  selected: flow.roomType,
-                  iconFor: _roomIcon,
-                  onSelect: (r) =>
-                      context.read<DesignFlowProvider>().setRoomType(r),
-                ),
+              const _Section(title: 'Room type', hint: 'Required'),
+              _ChoiceWrap(
+                options: AppConstants.roomTypes,
+                selected: flow.roomType,
+                iconFor: _roomIcon,
+                onSelect: (r) => context.read<DesignFlowProvider>().setRoomType(r),
               ),
-            ),
-            const SizedBox(height: 14),
-            ForgeAnimations.fadeInUp(
-              delay: const Duration(milliseconds: 200),
-              _ChoiceCard(
-                step: 2,
-                title: 'Preferred style',
-                subtitle: 'Pick a vibe — we will design around it.',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            styleLabel,
-                            style: GoogleFonts.inter(
-                              color: ForgeColors.forgeSlate,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0.2,
-                            ),
-                          ),
-                        ),
-                        if (flow.style.isNotEmpty)
-                          InkWell(
-                            onTap: () =>
-                                context.read<DesignFlowProvider>().setStyle(''),
-                            borderRadius: BorderRadius.circular(6),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 4, vertical: 2),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(Icons.close_rounded,
-                                      size: 14, color: ForgeColors.forgeRust),
-                                  const SizedBox(width: 3),
-                                  Text(
-                                    'Clear',
-                                    style: GoogleFonts.inter(
-                                      color: ForgeColors.forgeRust,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    if (flow.style.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Text(
-                          'No style selected — the AI will follow your '
-                          'description.',
-                          style: GoogleFonts.fraunces(
-                            color: ForgeColors.forgeSlate,
-                            fontSize: 12,
-                            fontStyle: FontStyle.italic,
-                          ),
-                        ),
-                      ),
-                    _OptionList(
-                      options: styleOptions,
-                      selected: flow.style,
-                      iconFor: styleIcon,
-                      onSelect: (s) =>
-                          context.read<DesignFlowProvider>().setStyle(s),
-                    ),
-                    const SizedBox(height: 12),
-                    Material(
-                      color: Colors.transparent,
-                      borderRadius: BorderRadius.circular(14),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(14),
-                        onTap: () async {
-                          final picked = await showStylePickerSheet(
-                            context,
-                            selected: flow.style.isEmpty ? null : flow.style,
-                          );
-                          if (!context.mounted || picked == null) return;
-                          context.read<DesignFlowProvider>().setStyle(picked);
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 13),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(14),
-                            border:
-                                Border.all(color: ForgeColors.forgeBorder),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.grid_view_rounded,
-                                  size: 16, color: ForgeColors.forgeRust),
-                              const SizedBox(width: 8),
-                              Text(
-                                'Browse all styles',
-                                style: GoogleFonts.inter(
-                                  color: ForgeColors.forgeBlack,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+              _Section(
+                title: 'Style',
+                hint: flow.style.isEmpty
+                    ? (useMoodSuggestions ? 'Suggested for this mood. Optional.' : 'Optional. Without one, ForgeRoom follows your description.')
+                    : (useMoodSuggestions ? 'Suggested for this mood' : 'Popular styles'),
+                action: flow.style.isEmpty ? null : 'Clear',
+                onAction: () => context.read<DesignFlowProvider>().setStyle(''),
               ),
-            ),
-            const SizedBox(height: 14),
-            ForgeAnimations.fadeInUp(
-              delay: const Duration(milliseconds: 260),
-              _ChoiceCard(
-                step: 3,
-                title: 'Describe your room',
-                subtitle: 'Lighting, windows, things you want to keep.',
-                child: ForgeTextField(
-                  controller: _description,
-                  label: '',
-                  hint: 'e.g. bright corner bedroom with a window facing west…',
-                  maxLines: 4,
-                ),
+              _ChoiceWrap(
+                options: styleOptions,
+                selected: flow.style,
+                iconFor: styleIcon,
+                onSelect: (s) => context.read<DesignFlowProvider>().setStyle(s),
               ),
-            ),
-            const SizedBox(height: 14),
-            ForgeAnimations.fadeInUp(
-              delay: const Duration(milliseconds: 320),
-              _ChoiceCard(
-                step: 4,
-                title: 'Dimensions',
-                subtitle:
-                    'In ${_unit.label.toLowerCase()} — rough estimates work too.',
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _DimField(
-                        controller: _length,
-                        label: 'Length',
-                        suffix: _unit.code,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _DimField(
-                        controller: _width,
-                        label: 'Width',
-                        suffix: _unit.code,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _DimField(
-                        controller: _height,
-                        label: 'Height',
-                        suffix: _unit.code,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
-            ForgeAnimations.fadeInUp(
-              delay: const Duration(milliseconds: 380),
-              Opacity(
-                opacity: canSubmit ? 1 : 0.55,
+              const SizedBox(height: ForgeSpace.md),
+              Align(
+                alignment: Alignment.centerLeft,
                 child: ForgeButton(
-                  label: 'Generate design',
-                  icon: Icons.auto_awesome,
-                  onPressed: canSubmit ? _submit : null,
+                  label: 'Browse all styles',
+                  icon: Icons.grid_view_rounded,
+                  style: ForgeButtonStyle.outline,
+                  expand: false,
+                  onPressed: () async {
+                    final picked = await showStylePickerSheet(context, selected: flow.style.isEmpty ? null : flow.style);
+                    if (!context.mounted || picked == null) return;
+                    context.read<DesignFlowProvider>().setStyle(picked);
+                  },
                 ),
               ),
-            ),
-            if (!canSubmit) ...[
-              const SizedBox(height: 10),
-              Center(
-                child: Text(
-                  'Pick a room type to continue.',
-                  style: GoogleFonts.fraunces(
-                    color: ForgeColors.forgeSlate,
-                    fontSize: 12,
-                    fontStyle: FontStyle.italic,
-                  ),
-                ),
+              const _Section(title: 'About the room', hint: 'Light, windows, anything you want to keep. Optional.'),
+              TextField(
+                controller: _description,
+                maxLines: 4,
+                minLines: 3,
+                style: ForgeType.ui(fontSize: 16, height: 1.45, color: ForgeColors.ink),
+                decoration: const InputDecoration(hintText: 'Bright corner bedroom, window facing west, keep the wardrobe…'),
+              ),
+              _Section(title: 'Size', hint: 'In ${_unit.label.toLowerCase()}. A rough guess is fine.'),
+              Row(
+                children: [
+                  Expanded(child: _DimField(controller: _length, label: 'Length', suffix: _unit.code)),
+                  const SizedBox(width: ForgeSpace.sm),
+                  Expanded(child: _DimField(controller: _width, label: 'Width', suffix: _unit.code)),
+                  const SizedBox(width: ForgeSpace.sm),
+                  Expanded(child: _DimField(controller: _height, label: 'Height', suffix: _unit.code)),
+                ],
               ),
             ],
-            const SizedBox(height: 8),
-          ],
+          ),
         ),
-      ),
+        // Pinned action: always reachable, says why it's disabled.
+        Container(
+          padding: const EdgeInsets.fromLTRB(ForgeSpace.gutter, ForgeSpace.md, ForgeSpace.gutter, ForgeSpace.md),
+          decoration: const BoxDecoration(
+            color: ForgeColors.chalk,
+            border: Border(top: BorderSide(color: ForgeColors.line)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ForgeButton(label: 'Generate design', icon: Icons.auto_awesome, onPressed: canSubmit ? _submit : null),
+              AnimatedSize(
+                duration: ForgeMotion.fast,
+                curve: ForgeMotion.easeOut,
+                child: canSubmit
+                    ? const SizedBox(width: double.infinity)
+                    : Padding(
+                        padding: const EdgeInsets.only(top: ForgeSpace.sm),
+                        child: Text('Pick a room type to continue.', style: ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft)),
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -399,31 +249,57 @@ class _InputScreenState extends State<InputScreen> {
 IconData _roomIcon(String room) {
   switch (room) {
     case 'Bedroom':
-      return Icons.bed_rounded;
+      return Icons.bed_outlined;
     case 'Living Room':
-      return Icons.weekend_rounded;
+      return Icons.weekend_outlined;
     case 'Studio Apartment':
-      return Icons.apartment_rounded;
+      return Icons.apartment_outlined;
     case 'Home Office':
-      return Icons.computer_rounded;
+      return Icons.computer_outlined;
     case 'Dining Room':
-      return Icons.restaurant_rounded;
+      return Icons.restaurant_outlined;
     case 'Kitchen':
-      return Icons.kitchen_rounded;
+      return Icons.kitchen_outlined;
     default:
-      return Icons.chair_alt_rounded;
+      return Icons.chair_alt_outlined;
   }
 }
 
-/// Full-width single-select list. Larger, clearer tap targets than wrapped
-/// chips, and each row carries an icon + check so choices read at a glance.
-class _OptionList extends StatelessWidget {
-  const _OptionList({
-    required this.options,
-    required this.selected,
-    required this.iconFor,
-    required this.onSelect,
-  });
+/// Section title with a one-line hint and an optional text action.
+class _Section extends StatelessWidget {
+  const _Section({required this.title, required this.hint, this.action, this.onAction});
+  final String title;
+  final String hint;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: ForgeSpace.xxl, bottom: ForgeSpace.md),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 2),
+                Text(hint, style: ForgeType.ui(fontSize: 13.5, color: ForgeColors.inkSoft)),
+              ],
+            ),
+          ),
+          if (action != null) TextButton(onPressed: onAction, child: Text(action!)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Single-select chips: paper with a hairline, ink when chosen.
+class _ChoiceWrap extends StatelessWidget {
+  const _ChoiceWrap({required this.options, required this.selected, required this.iconFor, required this.onSelect});
   final List<String> options;
   final String selected;
   final IconData Function(String) iconFor;
@@ -431,29 +307,18 @@ class _OptionList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    return Wrap(
+      spacing: ForgeSpace.sm,
+      runSpacing: ForgeSpace.sm,
       children: [
-        for (var i = 0; i < options.length; i++) ...[
-          if (i > 0) const SizedBox(height: 8),
-          _OptionTile(
-            icon: iconFor(options[i]),
-            label: options[i],
-            selected: selected == options[i],
-            onTap: () => onSelect(options[i]),
-          ),
-        ],
+        for (final o in options) _Choice(icon: iconFor(o), label: o, selected: selected == o, onTap: () => onSelect(o)),
       ],
     );
   }
 }
 
-class _OptionTile extends StatelessWidget {
-  const _OptionTile({
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
+class _Choice extends StatelessWidget {
+  const _Choice({required this.icon, required this.label, required this.selected, required this.onTap});
   final IconData icon;
   final String label;
   final bool selected;
@@ -461,79 +326,30 @@ class _OptionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
+    final fg = selected ? ForgeColors.forgeCream : ForgeColors.ink;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: Pressable(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          duration: ForgeMotion.fast,
+          curve: ForgeMotion.easeOut,
+          height: 48,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            color: selected
-                ? ForgeColors.forgeAmber.withValues(alpha: 0.12)
-                : Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: selected ? ForgeColors.forgeRust : ForgeColors.forgeBorder,
-              width: selected ? 1.5 : 1,
-            ),
+            color: selected ? ForgeColors.ink : ForgeColors.paper,
+            borderRadius: BorderRadius.circular(ForgeRadius.control),
+            border: Border.all(color: selected ? ForgeColors.ink : ForgeColors.line),
           ),
           child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: selected
-                      ? ForgeColors.forgeRust
-                      : ForgeColors.forgeAmber.withValues(alpha: 0.14),
-                ),
-                alignment: Alignment.center,
-                child: Icon(
-                  icon,
-                  size: 18,
-                  color:
-                      selected ? ForgeColors.forgeCream : ForgeColors.forgeRust,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  label,
-                  style: GoogleFonts.inter(
-                    color: ForgeColors.forgeBlack,
-                    fontSize: 14,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                  ),
-                ),
-              ),
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                width: 22,
-                height: 22,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: selected ? ForgeColors.forgeRust : Colors.transparent,
-                  border: Border.all(
-                    color: selected
-                        ? ForgeColors.forgeRust
-                        : ForgeColors.forgeBorder,
-                    width: 1.5,
-                  ),
-                ),
-                alignment: Alignment.center,
-                child: selected
-                    ? const Icon(
-                        Icons.check_rounded,
-                        size: 14,
-                        color: ForgeColors.forgeCream,
-                      )
-                    : null,
-              ),
+              Icon(icon, size: 18, color: fg),
+              const SizedBox(width: ForgeSpace.sm),
+              Text(label, style: ForgeType.ui(fontSize: 14.5, fontWeight: FontWeight.w600, color: fg)),
             ],
           ),
         ),
@@ -542,93 +358,8 @@ class _OptionTile extends StatelessWidget {
   }
 }
 
-class _ChoiceCard extends StatelessWidget {
-  const _ChoiceCard({
-    required this.step,
-    required this.title,
-    required this.subtitle,
-    required this.child,
-  });
-  final int step;
-  final String title;
-  final String subtitle;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: ForgeColors.forgeBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 24,
-                height: 24,
-                decoration: BoxDecoration(
-                  color: ForgeColors.forgeAmber.withValues(alpha: 0.14),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: ForgeColors.forgeAmber.withValues(alpha: 0.35),
-                  ),
-                ),
-                child: Center(
-                  child: Text(
-                    '$step',
-                    style: GoogleFonts.inter(
-                      color: ForgeColors.forgeRust,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  title,
-                  style: GoogleFonts.playfairDisplay(
-                    color: ForgeColors.forgeBlack,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.2,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 2),
-          Padding(
-            padding: const EdgeInsets.only(left: 34),
-            child: Text(
-              subtitle,
-              style: GoogleFonts.fraunces(
-                color: ForgeColors.forgeSlate,
-                fontSize: 12.5,
-                fontStyle: FontStyle.italic,
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          child,
-        ],
-      ),
-    );
-  }
-}
-
 class _DimField extends StatelessWidget {
-  const _DimField({
-    required this.controller,
-    required this.label,
-    required this.suffix,
-  });
+  const _DimField({required this.controller, required this.label, required this.suffix});
   final TextEditingController controller;
   final String label;
   final String suffix;
@@ -638,51 +369,17 @@ class _DimField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: GoogleFonts.inter(
-            color: ForgeColors.forgeSlate,
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.3,
-          ),
-        ),
+        Text(label, style: Theme.of(context).textTheme.labelMedium),
         const SizedBox(height: 6),
         TextField(
           controller: controller,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          textAlign: TextAlign.center,
-          style: GoogleFonts.playfairDisplay(
-            color: ForgeColors.forgeBlack,
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-          ),
+          style: ForgeType.ui(fontSize: 17, fontWeight: FontWeight.w600, color: ForgeColors.ink, fontFeatures: ForgeType.tabular),
           decoration: InputDecoration(
             isDense: true,
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-            filled: true,
-            fillColor: ForgeColors.forgeSurface,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: ForgeColors.forgeBorder),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: ForgeColors.forgeBorder),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(
-                color: ForgeColors.forgeAmber,
-                width: 1.5,
-              ),
-            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
             suffixText: suffix,
-            suffixStyle: GoogleFonts.inter(
-              color: ForgeColors.forgeSlate,
-              fontSize: 12,
-            ),
+            suffixStyle: ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft),
           ),
         ),
       ],
@@ -690,55 +387,8 @@ class _DimField extends StatelessWidget {
   }
 }
 
-/// Soft, borderless pill button used for the Camera / Gallery photo actions.
-class _PickerButton extends StatelessWidget {
-  const _PickerButton({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: ForgeColors.forgeSurface,
-      borderRadius: BorderRadius.circular(999),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(999),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 18, color: ForgeColors.forgeBlack),
-              const SizedBox(width: 8),
-              Text(
-                label,
-                style: GoogleFonts.inter(
-                  color: ForgeColors.forgeBlack,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _PhotoPicker extends StatelessWidget {
-  const _PhotoPicker({
-    required this.bytes,
-    required this.onCamera,
-    required this.onGallery,
-    required this.onClear,
-  });
+  const _PhotoPicker({required this.bytes, required this.onCamera, required this.onGallery, required this.onClear});
   final Uint8List? bytes;
   final VoidCallback onCamera;
   final VoidCallback onGallery;
@@ -746,119 +396,71 @@ class _PhotoPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: ForgeColors.forgeBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final actions = Row(
+      children: [
+        Expanded(child: ForgeButton(label: 'Camera', icon: Icons.photo_camera_outlined, style: ForgeButtonStyle.outline, onPressed: onCamera)),
+        const SizedBox(width: ForgeSpace.sm),
+        Expanded(child: ForgeButton(label: 'Gallery', icon: Icons.photo_library_outlined, style: ForgeButtonStyle.outline, onPressed: onGallery)),
+      ],
+    );
+
+    if (bytes != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (bytes != null) ...[
-            Stack(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: AspectRatio(
-                    aspectRatio: 4 / 3,
-                    child: Image.memory(bytes!, fit: BoxFit.cover),
-                  ),
-                ),
-                if (onClear != null)
-                  Positioned(
-                    top: 6,
-                    right: 6,
-                    child: Material(
-                      color: Colors.black.withValues(alpha: 0.55),
-                      shape: const CircleBorder(),
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: onClear,
-                        child: const SizedBox(
-                          width: 44,
-                          height: 44,
-                          child: Icon(
-                            Icons.close_rounded,
-                            color: Colors.white,
-                            size: 18,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-          ] else ...[
-            SizedBox(
-              width: double.infinity,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 24, 8, 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: ForgeColors.forgeAmber.withValues(alpha: 0.12),
-                      ),
-                      alignment: Alignment.center,
-                      child: const Icon(
-                        Icons.add_a_photo_outlined,
-                        color: ForgeColors.forgeRust,
-                        size: 25,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Add a room photo',
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.playfairDisplay(
-                        color: ForgeColors.forgeBlack,
-                        fontSize: 16.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      'Optional, but a photo gives you a sharper result.',
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.fraunces(
-                        color: ForgeColors.forgeSlate,
-                        fontSize: 12,
-                        fontStyle: FontStyle.italic,
-                        height: 1.35,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 4),
-          ],
-          Row(
+          Stack(
             children: [
-              Expanded(
-                child: _PickerButton(
-                  icon: Icons.camera_alt,
-                  label: 'Camera',
-                  onTap: onCamera,
-                ),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(ForgeRadius.card),
+                child: AspectRatio(aspectRatio: 4 / 3, child: Image.memory(bytes!, fit: BoxFit.cover)),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _PickerButton(
-                  icon: Icons.image,
-                  label: 'Gallery',
-                  onTap: onGallery,
+              if (onClear != null)
+                Positioned(
+                  top: ForgeSpace.sm,
+                  right: ForgeSpace.sm,
+                  child: IconButton.filled(
+                    tooltip: 'Remove photo',
+                    onPressed: onClear,
+                    style: IconButton.styleFrom(backgroundColor: ForgeColors.ink.withValues(alpha: 0.7), foregroundColor: Colors.white),
+                    icon: const Icon(Icons.close_rounded, size: 20),
+                  ),
                 ),
-              ),
             ],
           ),
+          const SizedBox(height: ForgeSpace.sm),
+          actions,
+        ],
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(ForgeSpace.lg),
+      decoration: BoxDecoration(
+        color: ForgeColors.paper,
+        borderRadius: BorderRadius.circular(ForgeRadius.card),
+        border: Border.all(color: ForgeColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AspectRatio(
+            aspectRatio: 16 / 7,
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: ForgeColors.chalk, borderRadius: BorderRadius.circular(ForgeRadius.control)),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.add_a_photo_outlined, size: 28, color: ForgeColors.ink),
+                  const SizedBox(height: ForgeSpace.sm),
+                  Text('Add a photo of the room', style: ForgeType.ui(fontSize: 16, fontWeight: FontWeight.w700, color: ForgeColors.ink)),
+                  const SizedBox(height: 2),
+                  Text('Optional, but it makes the result fit your space.', style: ForgeType.ui(fontSize: 13.5, color: ForgeColors.inkSoft)),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: ForgeSpace.md),
+          actions,
         ],
       ),
     );

@@ -18,18 +18,14 @@ void main() {
       ),
     );
 
-    // Advance past the type-in + tagline, but before the ~7.2s route so the
-    // splash is still mounted. (Don't use pumpAndSettle — the blink/glow/spin
-    // controllers repeat forever and would hang it.)
-    await tester.pump(const Duration(milliseconds: 5500));
+    // Mid chip-strip, before the 1.4s hand-off, so the splash is mounted.
+    await tester.pump(const Duration(milliseconds: 700));
 
-    // The wordmark is a single Text now; the type-in clip must not throw.
     expect(tester.takeException(), isNull);
-    expect(find.text('FORGEROOM'), findsOneWidget);
-    expect(find.text('AI-ASSISTED INTERIOR DESIGN'), findsOneWidget);
+    expect(find.text('ForgeRoom'), findsOneWidget);
+    expect(find.text('AI interior design'), findsOneWidget);
 
-    // Replace the tree so all four AnimationControllers are disposed cleanly
-    // (avoids pending-timer / active-ticker test failures).
+    // Replace the tree so the controller is disposed before it routes.
     await tester.pumpWidget(const SizedBox());
   });
 }

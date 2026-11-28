@@ -1,7 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../utils/style_catalog.dart';
 import '../utils/style_icons.dart';
@@ -20,7 +19,7 @@ Future<String?> showStylePickerSheet(
     backgroundColor: Colors.white,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(ForgeRadius.sheet)),
     ),
     builder: (_) => _StylePickerSheet(selected: selected),
   );
@@ -101,7 +100,7 @@ class _StylePickerSheetState extends State<_StylePickerSheet> {
                       Expanded(
                         child: Text(
                           'Browse all styles',
-                          style: GoogleFonts.dmSerifDisplay(
+                          style: ForgeType.display(
                             color: ForgeColors.forgeBlack,
                             fontSize: 22,
                             letterSpacing: -0.3,
@@ -121,13 +120,13 @@ class _StylePickerSheetState extends State<_StylePickerSheet> {
                     controller: _search,
                     autofocus: true,
                     onChanged: (v) => setState(() => _query = v),
-                    style: GoogleFonts.inter(
+                    style: ForgeType.ui(
                       color: ForgeColors.forgeBlack,
                       fontSize: 14,
                     ),
                     decoration: InputDecoration(
                       hintText: 'Search styles…',
-                      hintStyle: GoogleFonts.inter(
+                      hintStyle: ForgeType.ui(
                         color: ForgeColors.forgeSlate,
                         fontSize: 14,
                       ),
@@ -174,10 +173,10 @@ class _StylePickerSheetState extends State<_StylePickerSheet> {
                         ? Center(
                             child: Text(
                               'No styles match “${_query.trim()}”.',
-                              style: GoogleFonts.fraunces(
+                              style: ForgeType.display(
                                 color: ForgeColors.forgeSlate,
                                 fontSize: 13,
-                                fontStyle: FontStyle.italic,
+
                               ),
                             ),
                           )
@@ -228,9 +227,9 @@ class _StyleRow extends StatelessWidget {
       label: name,
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(ForgeRadius.card),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(ForgeRadius.card),
           onTap: onTap,
           child: Container(
             padding: const EdgeInsets.all(14),
@@ -238,7 +237,7 @@ class _StyleRow extends StatelessWidget {
               color: selected
                   ? ForgeColors.forgeAmber.withValues(alpha: 0.08)
                   : ForgeColors.forgeSurface,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(ForgeRadius.card),
               border: Border.all(
                 color:
                     selected ? ForgeColors.forgeRust : ForgeColors.forgeBorder,
@@ -250,7 +249,7 @@ class _StyleRow extends StatelessWidget {
                 Expanded(
                   child: Text(
                     name,
-                    style: GoogleFonts.inter(
+                    style: ForgeType.ui(
                       color: ForgeColors.forgeBlack,
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
@@ -263,16 +262,7 @@ class _StyleRow extends StatelessWidget {
                   height: 22,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: selected
-                        ? const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              ForgeColors.forgeAmber,
-                              ForgeColors.forgeRust
-                            ],
-                          )
-                        : null,
+                    color: selected ? ForgeColors.ink : null,
                     border: selected
                         ? null
                         : Border.all(
@@ -316,7 +306,7 @@ Future<bool?> showStylePreviewDialog(
         clipBehavior: Clip.antiAlias,
         insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(ForgeRadius.card),
         ),
         child: _StylePreview(name: name),
       ),
@@ -367,7 +357,7 @@ class _StylePreview extends StatelessWidget {
               Text(
                 name,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.dmSerifDisplay(
+                style: ForgeType.display(
                   color: ForgeColors.forgeBlack,
                   fontSize: 24,
                   letterSpacing: -0.3,
@@ -440,11 +430,7 @@ class _PreviewPlaceholder extends StatelessWidget {
       height: _PreviewImage._height,
       width: double.infinity,
       decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFEFE7D6), Color(0xFFE0CFB8)],
-        ),
+        color: ForgeColors.greenTint,
       ),
       alignment: Alignment.center,
       child: Icon(
@@ -487,7 +473,7 @@ class _PreviewButton extends StatelessWidget {
           ),
           child: Text(
             label,
-            style: GoogleFonts.inter(
+            style: ForgeType.ui(
               color: filled ? ForgeColors.forgeCream : ForgeColors.forgeBlack,
               fontSize: 14,
               fontWeight: FontWeight.w600,

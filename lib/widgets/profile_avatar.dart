@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../utils/theme.dart';
 
 /// Initials for the generated avatar: the first letter of each word, up to two.
 ///
@@ -18,7 +18,7 @@ String initialsFromName(String? name) {
 
 /// The profile picture shown across the app. When [avatarUrl] is present
 /// (a Google photo or a custom upload) it is displayed; otherwise a generated
-/// initials avatar is shown — a warm-beige circle with terracotta initials —
+/// initials avatar is shown — ink initials on a pale green circle —
 /// for email/password users who have no real photo.
 class ProfileAvatar extends StatelessWidget {
   const ProfileAvatar({
@@ -34,11 +34,11 @@ class ProfileAvatar extends StatelessWidget {
   final String? avatarUrl;
   final BoxBorder? border;
 
-  /// Warm beige avatar background for the initials fallback.
-  static const Color initialsBackground = Color(0xFFF0D9CC);
+  /// Pale green background for the initials fallback.
+  static const Color initialsBackground = ForgeColors.greenTint;
 
-  /// Terracotta initials drawn on [initialsBackground].
-  static const Color initialsForeground = Color(0xFFC17A5A);
+  /// Ink initials drawn on [initialsBackground].
+  static const Color initialsForeground = ForgeColors.ink;
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +68,7 @@ class ProfileAvatar extends StatelessWidget {
   Widget _initials() {
     return Text(
       initialsFromName(name),
-      style: GoogleFonts.fraunces(
+      style: ForgeType.display(
         color: initialsForeground,
         fontSize: size * 0.4,
         fontWeight: FontWeight.w600,

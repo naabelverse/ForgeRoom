@@ -1,18 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+
 import '../utils/theme.dart';
 
-/// Page-level editorial header used on Home / Design / History / Profile.
-///
-/// Layout: optional small italic eyebrow + large Fraunces title (matching the
-/// home page's display font), with an optional trailing widget.
+/// Page title for the tab screens (Explore, Design, History, Profile).
+/// [eyebrow] is shown as a one-line note *under* the title: nothing sits
+/// above a heading.
 class EditorialPageHeader extends StatelessWidget {
-  const EditorialPageHeader({
-    super.key,
-    this.eyebrow,
-    required this.title,
-    this.trailing,
-  });
+  const EditorialPageHeader({super.key, this.eyebrow, required this.title, this.trailing});
 
   final String? eyebrow;
   final String title;
@@ -20,6 +14,7 @@ class EditorialPageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -27,28 +22,11 @@ class EditorialPageHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Text(title, style: text.headlineLarge),
               if (eyebrow != null) ...[
-                Text(
-                  eyebrow!,
-                  style: GoogleFonts.fraunces(
-                    color: ForgeColors.forgeSlate,
-                    fontSize: 13,
-                    fontStyle: FontStyle.italic,
-                    letterSpacing: 0.3,
-                  ),
-                ),
-                const SizedBox(height: 4),
+                const SizedBox(height: ForgeSpace.xs),
+                Text(eyebrow!, style: text.bodyMedium?.copyWith(color: ForgeColors.inkSoft)),
               ],
-              Text(
-                title,
-                style: GoogleFonts.dmSerifDisplay(
-                  color: ForgeColors.forgeBlack,
-                  fontSize: 30,
-                  fontWeight: FontWeight.w400,
-                  height: 1.05,
-                  letterSpacing: -0.3,
-                ),
-              ),
             ],
           ),
         ),
@@ -58,15 +36,9 @@ class EditorialPageHeader extends StatelessWidget {
   }
 }
 
-/// Section-level title used inside a page. Amber rule + Playfair title.
+/// Section title inside a page, with an optional text action on the right.
 class EditorialSectionTitle extends StatelessWidget {
-  const EditorialSectionTitle({
-    super.key,
-    required this.title,
-    this.subtitle,
-    this.action,
-    this.onAction,
-  });
+  const EditorialSectionTitle({super.key, required this.title, this.subtitle, this.action, this.onAction});
 
   final String title;
   final String? subtitle;
@@ -75,6 +47,7 @@ class EditorialSectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -82,81 +55,15 @@ class EditorialSectionTitle extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 4,
-                    height: 22,
-                    decoration: BoxDecoration(
-                      color: ForgeColors.forgeAmber,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Flexible(
-                    child: Text(
-                      title,
-                      style: GoogleFonts.playfairDisplay(
-                        color: ForgeColors.forgeBlack,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              Text(title, style: text.headlineSmall),
               if (subtitle != null) ...[
-                const SizedBox(height: 6),
-                Padding(
-                  padding: const EdgeInsets.only(left: 16),
-                  child: Text(
-                    subtitle!,
-                    style: GoogleFonts.fraunces(
-                      color: ForgeColors.forgeSlate,
-                      fontSize: 12.5,
-                      fontStyle: FontStyle.italic,
-                    ),
-                  ),
-                ),
+                const SizedBox(height: 2),
+                Text(subtitle!, style: text.bodyMedium?.copyWith(color: ForgeColors.inkSoft)),
               ],
             ],
           ),
         ),
-        if (action != null)
-          Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: onAction,
-              borderRadius: BorderRadius.circular(999),
-              child: Container(
-                constraints: const BoxConstraints(minHeight: 44),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                alignment: Alignment.center,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      action!,
-                      style: GoogleFonts.inter(
-                        color: ForgeColors.forgeRust,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(width: 2),
-                    const Icon(
-                      Icons.arrow_forward_rounded,
-                      color: ForgeColors.forgeRust,
-                      size: 14,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
+        if (action != null) TextButton(onPressed: onAction, child: Text(action!)),
       ],
     );
   }

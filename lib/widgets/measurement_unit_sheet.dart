@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../utils/measurement_unit.dart';
 import '../utils/theme.dart';
@@ -16,7 +15,7 @@ void showMeasurementUnitSheet(
     backgroundColor: Colors.white,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(ForgeRadius.sheet)),
     ),
     builder: (ctx) => _MeasurementUnitSheet(onChanged: onChanged),
   );
@@ -100,7 +99,7 @@ class _MeasurementUnitSheetState extends State<_MeasurementUnitSheet> {
                     children: [
                       Text(
                         'Measurement unit',
-                        style: GoogleFonts.dmSerifDisplay(
+                        style: ForgeType.display(
                           color: ForgeColors.forgeBlack,
                           fontSize: 22,
                           fontWeight: FontWeight.w400,
@@ -111,7 +110,7 @@ class _MeasurementUnitSheetState extends State<_MeasurementUnitSheet> {
                       Text(
                         'Choose how room dimensions are displayed and entered '
                         'in ForgeRoom.',
-                        style: GoogleFonts.inter(
+                        style: ForgeType.ui(
                           color: ForgeColors.forgeSlate,
                           fontSize: 12.5,
                           height: 1.35,
@@ -161,9 +160,9 @@ class _UnitCard extends StatelessWidget {
       label: '${unit.label} (${unit.code})',
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(ForgeRadius.card),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(ForgeRadius.card),
           onTap: onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
@@ -172,7 +171,7 @@ class _UnitCard extends StatelessWidget {
               color: selected
                   ? ForgeColors.forgeAmber.withValues(alpha: 0.08)
                   : ForgeColors.forgeSurface,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(ForgeRadius.card),
               border: Border.all(
                 color:
                     selected ? ForgeColors.forgeRust : ForgeColors.forgeBorder,
@@ -203,7 +202,7 @@ class _UnitCard extends StatelessWidget {
                     children: [
                       Text(
                         unit.label,
-                        style: GoogleFonts.inter(
+                        style: ForgeType.ui(
                           color: ForgeColors.forgeBlack,
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
@@ -212,10 +211,10 @@ class _UnitCard extends StatelessWidget {
                       const SizedBox(width: 6),
                       Text(
                         unit.code,
-                        style: GoogleFonts.fraunces(
+                        style: ForgeType.display(
                           color: ForgeColors.forgeSlate,
                           fontSize: 12,
-                          fontStyle: FontStyle.italic,
+
                         ),
                       ),
                     ],
@@ -246,13 +245,7 @@ class _SelectIndicator extends StatelessWidget {
       height: 22,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: selected
-            ? const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [ForgeColors.forgeAmber, ForgeColors.forgeRust],
-              )
-            : null,
+        color: selected ? ForgeColors.ink : null,
         border: selected
             ? null
             : Border.all(color: ForgeColors.forgeBorder, width: 1.5),

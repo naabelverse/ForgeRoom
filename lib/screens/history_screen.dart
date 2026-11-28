@@ -1,13 +1,13 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/design_report.dart';
 import '../providers/design_flow_provider.dart';
 import '../utils/forge_animations.dart';
 import '../utils/theme.dart';
+import '../widgets/color_swatch.dart';
 import '../widgets/editorial_header.dart';
+import '../widgets/forge_button.dart';
 import 'report_screen.dart';
 
 class HistoryScreen extends StatefulWidget {
@@ -183,20 +183,20 @@ class _HistoryScreenState extends State<HistoryScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(ForgeRadius.card),
         ),
         title: Text(
           'Delete design?',
-          style: GoogleFonts.playfairDisplay(
+          style: ForgeType.display(
             color: ForgeColors.forgeBlack,
             fontWeight: FontWeight.w600,
           ),
         ),
         content: Text(
           '"${report.title}" will be removed from your library.',
-          style: GoogleFonts.fraunces(
+          style: ForgeType.display(
             color: ForgeColors.forgeSlate,
-            fontStyle: FontStyle.italic,
+
           ),
         ),
         actions: [
@@ -204,14 +204,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(
               'Cancel',
-              style: GoogleFonts.inter(color: ForgeColors.forgeBlack),
+              style: ForgeType.ui(color: ForgeColors.forgeBlack),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(
               'Delete',
-              style: GoogleFonts.inter(
+              style: ForgeType.ui(
                 color: ForgeColors.forgeError,
                 fontWeight: FontWeight.w600,
               ),
@@ -227,41 +227,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
 }
 
 // ───────────────────────────── Shared helpers ────────────────────────────
-
-/// Maps a room type to a representative outline glyph for the thumbnail.
-IconData _roomIcon(String roomType) {
-  final t = roomType.toLowerCase();
-  if (t.contains('living')) return Icons.weekend_outlined;
-  if (t.contains('bed')) return Icons.bed_outlined;
-  if (t.contains('kitchen')) return Icons.kitchen_outlined;
-  if (t.contains('bath')) return Icons.bathtub_outlined;
-  if (t.contains('dining')) return Icons.restaurant_outlined;
-  if (t.contains('office') || t.contains('study')) return Icons.chair_alt_outlined;
-  if (t.contains('studio')) return Icons.local_florist_outlined;
-  return Icons.chair_outlined;
-}
-
-/// Soft, desaturated thumbnail wash derived from the design's first palette
-/// swatch so each card feels tied to its scheme (falls back to warm sand).
-Color _thumbBackground(DesignReport report) {
-  if (report.colorPalette.isNotEmpty) {
-    return Color.alphaBlend(
-      report.colorPalette.first.color.withValues(alpha: 0.22),
-      const Color(0xFFF1EBDF),
-    );
-  }
-  return const Color(0xFFE9DFCE);
-}
-
-Color _thumbIconColor(DesignReport report) {
-  if (report.colorPalette.isNotEmpty) {
-    return Color.alphaBlend(
-      report.colorPalette.first.color.withValues(alpha: 0.55),
-      ForgeColors.forgeSlate,
-    );
-  }
-  return ForgeColors.forgeSlate.withValues(alpha: 0.6);
-}
 
 String _relativeTime(DateTime dt) {
   final now = DateTime.now();
@@ -311,7 +276,7 @@ class _FilterChips extends StatelessWidget {
             color: Colors.transparent,
             child: InkWell(
               onTap: () => onSelect(opt),
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: BorderRadius.circular(ForgeRadius.control),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 160),
                 constraints: const BoxConstraints(minHeight: 44),
@@ -320,7 +285,7 @@ class _FilterChips extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: isSelected ? ForgeColors.forgeBlack : Colors.white,
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(ForgeRadius.control),
                   border: Border.all(
                     color: isSelected
                         ? ForgeColors.forgeBlack
@@ -329,7 +294,7 @@ class _FilterChips extends StatelessWidget {
                 ),
                 child: Text(
                   opt,
-                  style: GoogleFonts.inter(
+                  style: ForgeType.ui(
                     color: isSelected
                         ? ForgeColors.forgeCream
                         : ForgeColors.forgeBlack,
@@ -355,12 +320,12 @@ class _SectionLabel extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12, top: 2),
       child: Text(
-        label.toUpperCase(),
-        style: GoogleFonts.inter(
-          color: ForgeColors.forgeSlate,
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 1.6,
+        label,
+        style: ForgeType.ui(
+          color: ForgeColors.ink,
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.1,
         ),
       ),
     );
@@ -378,9 +343,9 @@ class _FilterEmpty extends StatelessWidget {
       child: Center(
         child: Text(
           'Nothing under "$filter" yet.',
-          style: GoogleFonts.fraunces(
+          style: ForgeType.display(
             color: ForgeColors.forgeSlate,
-            fontStyle: FontStyle.italic,
+
           ),
         ),
       ),
@@ -403,7 +368,7 @@ class _FavouritesEmpty extends StatelessWidget {
             height: 56,
             decoration: BoxDecoration(
               color: ForgeColors.forgeAmber.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(ForgeRadius.card),
             ),
             child: const Icon(
               Icons.favorite_border_rounded,
@@ -415,10 +380,10 @@ class _FavouritesEmpty extends StatelessWidget {
           Text(
             'No favourites yet — tap the heart on any design to save it here',
             textAlign: TextAlign.center,
-            style: GoogleFonts.fraunces(
+            style: ForgeType.display(
               color: ForgeColors.forgeSlate,
               fontSize: 13.5,
-              fontStyle: FontStyle.italic,
+
               height: 1.45,
             ),
           ),
@@ -434,173 +399,52 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: ForgeColors.forgeBorder),
-            boxShadow: [
-              BoxShadow(
-                color: ForgeColors.forgeAmber.withValues(alpha: 0.06),
-                blurRadius: 18,
-                offset: const Offset(0, 8),
-              ),
-            ],
-          ),
-          child: Column(
-            children: [
-              // Rounded-square amber chip housing the history glyph — the same
-              // warm icon-chip motif used across the app, in its hero size.
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: ForgeColors.forgeAmber.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: const Icon(
-                  Icons.history_rounded,
-                  color: ForgeColors.forgeRust,
-                  size: 30,
-                ),
-              ),
-              const SizedBox(height: 18),
-              Text(
-                'No designs yet',
-                style: GoogleFonts.playfairDisplay(
-                  color: ForgeColors.forgeBlack,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Your saved room designs will appear here. '
-                'Start your first design to get going.',
-                textAlign: TextAlign.center,
-                style: GoogleFonts.fraunces(
-                  color: ForgeColors.forgeSlate,
-                  fontSize: 13.5,
-                  fontStyle: FontStyle.italic,
-                  height: 1.45,
-                ),
-              ),
-              if (onStartDesign != null) ...[
-                const SizedBox(height: 24),
-                _StartDesignButton(onTap: onStartDesign!),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        const _AutoSaveBanner(),
-      ],
-    );
-  }
-}
-
-/// Tan reassurance banner shown beneath the empty card: explains that designs
-/// are auto-saved, with the key phrase emphasised in rust.
-class _AutoSaveBanner extends StatelessWidget {
-  const _AutoSaveBanner();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: ForgeColors.forgeAmber.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: ForgeColors.forgeAmber.withValues(alpha: 0.18),
-        ),
-      ),
-      child: Row(
+    return Padding(
+      padding: const EdgeInsets.only(top: ForgeSpace.xl),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.auto_awesome,
-            color: ForgeColors.forgeRust,
-            size: 18,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text.rich(
-              TextSpan(
-                style: GoogleFonts.fraunces(
-                  color: ForgeColors.forgeSlate,
-                  fontSize: 13,
-                  height: 1.45,
-                ),
-                children: [
-                  const TextSpan(text: 'Designs you create are '),
-                  TextSpan(
-                    text: 'auto-saved',
-                    style: GoogleFonts.fraunces(
-                      color: ForgeColors.forgeRust,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+          // Three blank sample cards: what this page fills up with.
+          SizedBox(
+            height: 120,
+            child: Row(
+              children: [
+                for (var i = 0; i < 3; i++) ...[
+                  if (i > 0) const SizedBox(width: ForgeSpace.sm),
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.all(5),
+                      decoration: BoxDecoration(
+                        color: ForgeColors.paper,
+                        borderRadius: BorderRadius.circular(ForgeRadius.control),
+                        border: Border.all(color: ForgeColors.line),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: DecoratedBox(decoration: BoxDecoration(color: ForgeColors.chalk, borderRadius: BorderRadius.circular(6)))),
+                          const SizedBox(height: 5),
+                          ChipStrip(colors: [for (var j = 0; j < 4; j++) ForgeColors.line.withValues(alpha: 1 - j * 0.2)], height: 8),
+                        ],
+                      ),
                     ),
                   ),
-                  const TextSpan(
-                    text: ' here so you can revisit, edit, or share '
-                        'them anytime.',
-                  ),
                 ],
-              ),
+              ],
             ),
           ),
+          const SizedBox(height: ForgeSpace.xl),
+          Text('No saved designs yet', style: Theme.of(context).textTheme.headlineSmall),
+          const SizedBox(height: ForgeSpace.sm),
+          Text(
+            'When a design is ready, tap Save to history on its results page. It will appear here with its render, palette and shopping list.',
+            style: ForgeType.ui(fontSize: 15, height: 1.5, color: ForgeColors.inkSoft),
+          ),
+          if (onStartDesign != null) ...[
+            const SizedBox(height: ForgeSpace.xl),
+            ForgeButton(label: 'Start a design', icon: Icons.add, expand: false, onPressed: onStartDesign),
+          ],
         ],
-      ),
-    );
-  }
-}
-
-/// Understated outlined CTA matching the empty-state reference — sparkle +
-/// label inside a soft rounded pill.
-class _StartDesignButton extends StatelessWidget {
-  const _StartDesignButton({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(999),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(999),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            color: ForgeColors.forgeSurface,
-            border: Border.all(color: ForgeColors.forgeBorder),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.auto_awesome,
-                color: ForgeColors.forgeRust,
-                size: 15,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                'Start a design',
-                style: GoogleFonts.inter(
-                  color: ForgeColors.forgeBlack,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.2,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -634,7 +478,7 @@ class _HistoryCard extends StatelessWidget {
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(ForgeRadius.sheet)),
       ),
       builder: (sheetCtx) {
         return SafeArea(
@@ -658,7 +502,7 @@ class _HistoryCard extends StatelessWidget {
                 ),
                 title: Text(
                   'Open design',
-                  style: GoogleFonts.inter(
+                  style: ForgeType.ui(
                     color: ForgeColors.forgeBlack,
                     fontWeight: FontWeight.w500,
                   ),
@@ -675,7 +519,7 @@ class _HistoryCard extends StatelessWidget {
                 ),
                 title: Text(
                   'Delete design',
-                  style: GoogleFonts.inter(
+                  style: ForgeType.ui(
                     color: ForgeColors.forgeError,
                     fontWeight: FontWeight.w500,
                   ),
@@ -697,13 +541,13 @@ class _HistoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(ForgeRadius.card),
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(ForgeRadius.card),
         onTap: () => _open(context),
         child: Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(ForgeRadius.card),
             border: Border.all(color: ForgeColors.forgeBorder),
           ),
           child: Column(
@@ -723,7 +567,7 @@ class _HistoryCard extends StatelessWidget {
                             report.title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.playfairDisplay(
+                            style: ForgeType.display(
                               color: ForgeColors.forgeBlack,
                               fontSize: 17,
                               fontWeight: FontWeight.w600,
@@ -748,7 +592,7 @@ class _HistoryCard extends StatelessWidget {
                                       : 'Saved',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: GoogleFonts.inter(
+                                  style: ForgeType.ui(
                                     color: ForgeColors.forgeSlate,
                                     fontSize: 12,
                                   ),
@@ -796,65 +640,24 @@ class _Thumbnail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final url = report.generatedImageUrl;
-    final hasImage = url != null && url.isNotEmpty;
-
     return SizedBox(
-      height: 110,
+      height: 132,
       width: double.infinity,
-      child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (hasImage)
-              CachedNetworkImage(
-                imageUrl: url,
-                fit: BoxFit.cover,
-                // Subtle loading state: muted palette wash instead of a flash of white.
-                placeholder: (_, __) => Container(color: _thumbBackground(report)),
-                // Falls back to the coloured placeholder + room glyph on failure.
-                errorWidget: (_, __, ___) => _placeholder(),
-              )
-            else
-              _placeholder(),
-            if (report.style.isNotEmpty)
-              Positioned(
-                top: 10,
-                left: 10,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.9),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    report.style,
-                    style: GoogleFonts.inter(
-                      color: ForgeColors.forgeBlack,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          DesignThumb(report: report, borderRadius: const BorderRadius.vertical(top: Radius.circular(ForgeRadius.card))),
+          if (report.style.isNotEmpty)
+            Positioned(
+              top: ForgeSpace.sm,
+              left: ForgeSpace.sm,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(color: ForgeColors.paper, borderRadius: BorderRadius.circular(ForgeRadius.chip)),
+                child: Text(report.style, style: ForgeType.ui(fontSize: 12, fontWeight: FontWeight.w700, color: ForgeColors.ink)),
               ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _placeholder() {
-    return Container(
-      color: _thumbBackground(report),
-      alignment: Alignment.center,
-      child: Icon(
-        _roomIcon(report.roomType),
-        size: 40,
-        color: _thumbIconColor(report),
+            ),
+        ],
       ),
     );
   }
@@ -882,8 +685,8 @@ class _ActionButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(11),
         onTap: onTap,
         child: Container(
-          width: 40,
-          height: 40,
+          width: 44,
+          height: 44,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(11),

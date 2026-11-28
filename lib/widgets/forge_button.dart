@@ -1,8 +1,12 @@
 ﻿import 'package:flutter/material.dart';
+
+import '../utils/forge_animations.dart';
 import '../utils/theme.dart';
 
 enum ForgeButtonStyle { filled, outline, ghost }
 
+/// The one button family: solid ink (primary), paper with a hairline
+/// (secondary), green text (tertiary). Presses scale to 0.97.
 class ForgeButton extends StatelessWidget {
   const ForgeButton({
     super.key,
@@ -24,46 +28,37 @@ class ForgeButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDisabled = onPressed == null || loading;
-    final child = loading
-        ? const SizedBox(
-            width: 18, height: 18,
-            child: CircularProgressIndicator(strokeWidth: 2, color: ForgeColors.forgeCream),
-          )
-        : Row(
-            mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (icon != null) ...[Icon(icon, size: 18), const SizedBox(width: 8)],
-              Text(label),
-            ],
-          );
-
-    switch (style) {
-      case ForgeButtonStyle.filled:
-        return SizedBox(
-          width: expand ? double.infinity : null,
-          child: ElevatedButton(onPressed: isDisabled ? null : onPressed, child: child),
-        );
-      case ForgeButtonStyle.outline:
-        return SizedBox(
-          width: expand ? double.infinity : null,
-          child: OutlinedButton(
-            style: OutlinedButton.styleFrom(
-              foregroundColor: ForgeColors.forgeBlack,
-              side: const BorderSide(color: ForgeColors.forgeBlack),
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    final fg = style == ForgeButtonStyle.filled ? ForgeColors.forgeCream : ForgeColors.ink;
+    final child = AnimatedSwitcher(
+      duration: ForgeMotion.fast,
+      child: loading
+          ? SizedBox(
+              key: const ValueKey('loading'),
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+            )
+          : Row(
+              key: const ValueKey('label'),
+              mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (icon != null) ...[Icon(icon, size: 18), const SizedBox(width: 8)],
+                Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+              ],
             ),
-            onPressed: isDisabled ? null : onPressed,
-            child: child,
-          ),
-        );
-      case ForgeButtonStyle.ghost:
-        return TextButton(
-          style: TextButton.styleFrom(foregroundColor: ForgeColors.forgeBlack),
-          onPressed: isDisabled ? null : onPressed,
-          child: child,
-        );
-    }
+    );
+    final action = isDisabled ? null : onPressed;
+
+    final Widget button = switch (style) {
+      ForgeButtonStyle.filled => FilledButton(onPressed: action, child: child),
+      ForgeButtonStyle.outline => OutlinedButton(onPressed: action, child: child),
+      ForgeButtonStyle.ghost => TextButton(onPressed: action, child: child),
+    };
+
+    return Pressable(
+      enabled: !isDisabled,
+      child: SizedBox(width: expand && style != ForgeButtonStyle.ghost ? double.infinity : null, child: button),
+    );
   }
 }

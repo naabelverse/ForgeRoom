@@ -1,5 +1,9 @@
 ﻿import 'package:flutter/material.dart';
 
+import '../utils/theme.dart';
+
+/// A visible label above the field (never placeholder-only), 16sp input text
+/// so mobile browsers don't zoom on focus.
 class ForgeTextField extends StatelessWidget {
   const ForgeTextField({
     super.key,
@@ -27,17 +31,18 @@ class ForgeTextField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: Theme.of(context).textTheme.bodySmall),
-        const SizedBox(height: 6),
+        Text(label, style: Theme.of(context).textTheme.labelMedium),
+        const SizedBox(height: ForgeSpace.sm),
         TextFormField(
           controller: controller,
           obscureText: obscure,
           keyboardType: keyboardType,
           maxLines: obscure ? 1 : maxLines,
           validator: validator,
+          style: ForgeType.ui(fontSize: 16, color: ForgeColors.ink),
           decoration: InputDecoration(
             hintText: hint,
-            prefixIcon: prefixIcon != null ? Icon(prefixIcon, size: 18) : null,
+            prefixIcon: prefixIcon != null ? Icon(prefixIcon, size: 20) : null,
           ),
         ),
       ],

@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart'
     show LicenseEntry, LicenseParagraph, LicenseRegistry;
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../utils/theme.dart';
 
@@ -43,7 +42,7 @@ class _ForgeLicensePageState extends State<ForgeLicensePage> {
         // Back button is provided automatically and stays accessible.
         title: Text(
           'Licenses',
-          style: GoogleFonts.playfairDisplay(
+          style: ForgeType.display(
             color: ForgeColors.forgeBlack,
             fontSize: 20,
             fontWeight: FontWeight.w600,
@@ -81,7 +80,7 @@ class _ForgeLicensePageState extends State<ForgeLicensePage> {
           child: Text(
             text,
             textAlign: TextAlign.center,
-            style: GoogleFonts.inter(
+            style: ForgeType.ui(
               color: ForgeColors.forgeSlate,
               fontSize: 14,
             ),
@@ -143,19 +142,8 @@ class _LicenseHeader extends StatelessWidget {
             width: 64,
             height: 64,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [ForgeColors.forgeAmber, ForgeColors.forgeRust],
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: ForgeColors.forgeRust.withValues(alpha: 0.30),
-                  blurRadius: 18,
-                  offset: const Offset(0, 8),
-                ),
-              ],
+              borderRadius: BorderRadius.circular(ForgeRadius.card),
+              color: ForgeColors.ink,
             ),
             alignment: Alignment.center,
             child: const Icon(
@@ -167,7 +155,7 @@ class _LicenseHeader extends StatelessWidget {
           const SizedBox(height: 16),
           Text(
             'ForgeRoom',
-            style: GoogleFonts.playfairDisplay(
+            style: ForgeType.display(
               color: ForgeColors.forgeBlack,
               fontSize: 28,
               fontWeight: FontWeight.w700,
@@ -180,14 +168,14 @@ class _LicenseHeader extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             decoration: BoxDecoration(
               color: ForgeColors.forgeAmber.withValues(alpha: 0.13),
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: BorderRadius.circular(ForgeRadius.control),
               border: Border.all(
                 color: ForgeColors.forgeAmber.withValues(alpha: 0.32),
               ),
             ),
             child: Text(
               'Version 1.0.0',
-              style: GoogleFonts.inter(
+              style: ForgeType.ui(
                 color: ForgeColors.forgeRust,
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
@@ -199,7 +187,7 @@ class _LicenseHeader extends StatelessWidget {
           Text(
             'Open-source licenses and acknowledgements used by ForgeRoom.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.inter(
+            style: ForgeType.ui(
               color: ForgeColors.forgeBlack.withValues(alpha: 0.7),
               fontSize: 13.5,
               height: 1.5,
@@ -239,21 +227,14 @@ class _PackageCard extends StatelessWidget {
         child: Container(
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(ForgeRadius.card),
             border: Border.all(color: ForgeColors.forgeBorder),
-            boxShadow: [
-              BoxShadow(
-                color: ForgeColors.forgeAmber.withValues(alpha: 0.05),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
           ),
           child: Material(
             color: Colors.transparent,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(ForgeRadius.card),
             child: InkWell(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(ForgeRadius.card),
               onTap: onTap,
               child: Padding(
                 padding: const EdgeInsets.symmetric(
@@ -286,7 +267,7 @@ class _PackageCard extends StatelessWidget {
                             name,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.inter(
+                            style: ForgeType.ui(
                               color: ForgeColors.forgeBlack,
                               fontSize: 14.5,
                               fontWeight: FontWeight.w600,
@@ -295,7 +276,7 @@ class _PackageCard extends StatelessWidget {
                           const SizedBox(height: 3),
                           Text(
                             countLabel,
-                            style: GoogleFonts.inter(
+                            style: ForgeType.ui(
                               color: ForgeColors.forgeSlate,
                               fontSize: 12.5,
                             ),
@@ -339,12 +320,12 @@ class _ForgeLicenseDetailPage extends StatelessWidget {
 
     final body = <Widget>[
       Text(
-        countLabel.toUpperCase(),
-        style: GoogleFonts.inter(
-          color: ForgeColors.forgeRust,
-          fontSize: 11.5,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 1.0,
+        countLabel,
+        style: ForgeType.ui(
+          color: ForgeColors.ink,
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.1,
         ),
       ),
       const SizedBox(height: 14),
@@ -370,7 +351,7 @@ class _ForgeLicenseDetailPage extends StatelessWidget {
             child: Text(
               paragraph.text,
               textAlign: centered ? TextAlign.center : TextAlign.start,
-              style: GoogleFonts.inter(
+              style: ForgeType.ui(
                 color: ForgeColors.forgeBlack.withValues(alpha: 0.85),
                 fontSize: 13,
                 height: 1.55,
@@ -387,7 +368,7 @@ class _ForgeLicenseDetailPage extends StatelessWidget {
         title: Text(
           package,
           overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.playfairDisplay(
+          style: ForgeType.display(
             color: ForgeColors.forgeBlack,
             fontSize: 19,
             fontWeight: FontWeight.w600,
@@ -415,18 +396,7 @@ class _FadeDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 1,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            ForgeColors.forgeBorder.withValues(alpha: 0),
-            ForgeColors.forgeBorder,
-            ForgeColors.forgeBorder.withValues(alpha: 0),
-          ],
-        ),
-      ),
-    );
+    return const Divider();
   }
 }
 

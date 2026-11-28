@@ -1,51 +1,109 @@
-﻿import 'package:flutter/material.dart';
+﻿import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+
 import '../models/design_report.dart';
 import '../utils/theme.dart';
-import 'forge_card.dart';
 
-class ColorPaletteStrip extends StatelessWidget {
-  const ColorPaletteStrip({super.key, required this.palette});
-  final List<ColorSwatchEntry> palette;
+/// A row of flat paint chips: the app's recurring colour motif.
+class ChipStrip extends StatelessWidget {
+  const ChipStrip({super.key, required this.colors, this.height = 10, this.gap = 2, this.radius = 2});
+  final List<Color> colors;
+  final double height;
+  final double gap;
+  final double radius;
 
   @override
   Widget build(BuildContext context) {
-    return ForgeCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    if (colors.isEmpty) return SizedBox(height: height);
+    return SizedBox(
+      height: height,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Color Palette', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 12, runSpacing: 12,
-            children: palette.map((c) => _Swatch(entry: c)).toList(),
-          ),
+          for (final (i, c) in colors.indexed) ...[
+            if (i > 0) SizedBox(width: gap),
+            Expanded(child: DecoratedBox(decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(radius)))),
+          ],
         ],
       ),
     );
   }
 }
 
-class _Swatch extends StatelessWidget {
-  const _Swatch({required this.entry});
-  final ColorSwatchEntry entry;
+/// The picture for a saved design: its render when there is one, otherwise
+/// its palette laid out as tall chips (never an empty grey box).
+class DesignThumb extends StatelessWidget {
+  const DesignThumb({super.key, required this.report, this.borderRadius = BorderRadius.zero});
+  final DesignReport report;
+  final BorderRadius borderRadius;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 56, height: 56,
-          decoration: BoxDecoration(
-            color: entry.color,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: ForgeColors.forgeBorder),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(entry.name, style: const TextStyle(fontSize: 11)),
-        Text(entry.hex, style: const TextStyle(fontSize: 10, color: ForgeColors.forgeSlate)),
-      ],
+    final url = report.generatedImageUrl;
+    final colors = report.colorPalette.take(5).map((c) => c.color).toList();
+    final fallback = colors.isEmpty
+        ? const ColoredBox(color: ForgeColors.greenTint, child: Center(child: Icon(Icons.chair_outlined, color: ForgeColors.green)))
+        : ChipStrip(colors: colors, height: double.infinity, gap: 0, radius: 0);
+    return ClipRRect(
+      borderRadius: borderRadius,
+      child: (url == null || url.isEmpty)
+          ? fallback
+          : CachedNetworkImage(
+              imageUrl: url,
+              fit: BoxFit.cover,
+              fadeInDuration: ForgeMotion.base,
+              placeholder: (_, __) => fallback,
+              errorWidget: (_, __, ___) => fallback,
+            ),
+    );
+  }
+}
+
+/// The report's palette as a paint card: tall chips with name and hex.
+class ColorPaletteStrip extends StatelessWidget {
+  const ColorPaletteStrip({super.key, required this.palette});
+  final List<ColorSwatchEntry> palette;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: ForgeColors.paper,
+        borderRadius: BorderRadius.circular(ForgeRadius.card),
+        border: Border.all(color: ForgeColors.line),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          for (final (i, c) in palette.indexed) ...[
+            if (i > 0) const Divider(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(ForgeSpace.sm, ForgeSpace.sm, ForgeSpace.lg, ForgeSpace.sm),
+              child: Row(
+                children: [
+                  Container(
+                    width: 64,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: c.color,
+                      borderRadius: BorderRadius.circular(ForgeRadius.chip),
+                      border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
+                    ),
+                  ),
+                  const SizedBox(width: ForgeSpace.md),
+                  Expanded(
+                    child: Text(c.name, style: ForgeType.ui(fontSize: 15, fontWeight: FontWeight.w600, color: ForgeColors.ink)),
+                  ),
+                  SelectableText(
+                    c.hex.toUpperCase(),
+                    style: ForgeType.ui(fontSize: 13.5, color: ForgeColors.inkSoft, fontFeatures: ForgeType.tabular),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

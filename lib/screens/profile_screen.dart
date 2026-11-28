@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -37,20 +36,20 @@ class ProfileScreen extends StatelessWidget {
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(ForgeRadius.card),
         ),
         title: Text(
           'Sign out?',
-          style: GoogleFonts.playfairDisplay(
+          style: ForgeType.display(
             color: ForgeColors.forgeBlack,
             fontWeight: FontWeight.w600,
           ),
         ),
         content: Text(
           'You will need to sign in again to view your saved designs.',
-          style: GoogleFonts.fraunces(
+          style: ForgeType.display(
             color: ForgeColors.forgeSlate,
-            fontStyle: FontStyle.italic,
+
           ),
         ),
         actions: [
@@ -58,14 +57,14 @@ class ProfileScreen extends StatelessWidget {
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(
               'Cancel',
-              style: GoogleFonts.inter(color: ForgeColors.forgeBlack),
+              style: ForgeType.ui(color: ForgeColors.forgeBlack),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(
               'Sign out',
-              style: GoogleFonts.inter(
+              style: ForgeType.ui(
                 color: ForgeColors.forgeError,
                 fontWeight: FontWeight.w600,
               ),
@@ -243,7 +242,7 @@ class ProfileScreen extends StatelessWidget {
       backgroundColor: Colors.white,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(ForgeRadius.sheet)),
       ),
       builder: (ctx) => _EditProfileSheet(
         initialName: currentName,
@@ -265,7 +264,7 @@ class ProfileScreen extends StatelessWidget {
           ),
           content: Text(
             "Your account uses Google sign-in — there's no password to change.",
-            style: GoogleFonts.inter(
+            style: ForgeType.ui(
               color: ForgeColors.forgeCream,
               fontSize: 13,
             ),
@@ -280,7 +279,7 @@ class ProfileScreen extends StatelessWidget {
       backgroundColor: Colors.white,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(ForgeRadius.sheet)),
       ),
       builder: (ctx) => const _ChangePasswordSheet(),
     );
@@ -292,7 +291,7 @@ class ProfileScreen extends StatelessWidget {
       backgroundColor: Colors.white,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(ForgeRadius.sheet)),
       ),
       builder: (ctx) => const _NotificationPreferencesSheet(),
     );
@@ -317,15 +316,8 @@ class _ProfileCard extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(ForgeRadius.card),
         border: Border.all(color: ForgeColors.forgeBorder),
-        boxShadow: [
-          BoxShadow(
-            color: ForgeColors.forgeAmber.withValues(alpha: 0.06),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-        ],
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -358,7 +350,7 @@ class _ProfileCard extends StatelessWidget {
                       name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.playfairDisplay(
+                      style: ForgeType.display(
                         color: ForgeColors.forgeBlack,
                         fontSize: 19,
                         fontWeight: FontWeight.w600,
@@ -373,7 +365,7 @@ class _ProfileCard extends StatelessWidget {
                       email.isEmpty ? 'No email' : email,
                       maxLines: 2,
                       softWrap: true,
-                      style: GoogleFonts.inter(
+                      style: ForgeType.ui(
                         color: ForgeColors.forgeSlate,
                         fontSize: 12.5,
                         height: 1.3,
@@ -407,39 +399,23 @@ class _EditButton extends StatelessWidget {
       button: true,
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(ForgeRadius.control),
         child: InkWell(
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(ForgeRadius.control),
           onTap: onTap,
           child: Container(
             padding: compact
                 ? const EdgeInsets.all(10)
                 : const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(999),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  ForgeColors.forgeAmber.withValues(alpha: 0.22),
-                  ForgeColors.forgeAmber.withValues(alpha: 0.10),
-                ],
-              ),
-              border: Border.all(
-                color: ForgeColors.forgeAmber.withValues(alpha: 0.40),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: ForgeColors.forgeAmber.withValues(alpha: 0.12),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
-                ),
-              ],
+              borderRadius: BorderRadius.circular(ForgeRadius.control),
+              color: ForgeColors.paper,
+              border: Border.all(color: ForgeColors.line),
             ),
             child: compact
                 ? const Icon(
                     Icons.edit_outlined,
-                    color: ForgeColors.forgeRust,
+                    color: ForgeColors.ink,
                     size: 16,
                   )
                 : Row(
@@ -447,14 +423,14 @@ class _EditButton extends StatelessWidget {
                     children: [
                       const Icon(
                         Icons.edit_outlined,
-                        color: ForgeColors.forgeRust,
+                        color: ForgeColors.ink,
                         size: 15,
                       ),
                       const SizedBox(width: 6),
                       Text(
                         'Edit',
-                        style: GoogleFonts.inter(
-                          color: ForgeColors.forgeRust,
+                        style: ForgeType.ui(
+                          color: ForgeColors.ink,
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
                           letterSpacing: 0.2,
@@ -491,7 +467,7 @@ class _AppBranding extends StatelessWidget {
             const SizedBox(width: 8),
             Text(
               'ForgeRoom',
-              style: GoogleFonts.playfairDisplay(
+              style: ForgeType.display(
                 color: ForgeColors.forgeBlack,
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
@@ -505,10 +481,10 @@ class _AppBranding extends StatelessWidget {
         Text(
           'AI-Assisted Interior Design',
           textAlign: TextAlign.center,
-          style: GoogleFonts.fraunces(
+          style: ForgeType.display(
             color: ForgeColors.forgeSlate.withValues(alpha: 0.85),
             fontSize: 12.5,
-            fontStyle: FontStyle.italic,
+
             letterSpacing: 0.2,
           ),
         ),
@@ -517,11 +493,10 @@ class _AppBranding extends StatelessWidget {
         Text(
           'Version 1.0.0',
           textAlign: TextAlign.center,
-          style: GoogleFonts.inter(
-            color: ForgeColors.forgeSlate.withValues(alpha: 0.5),
-            fontSize: 10.5,
+          style: ForgeType.ui(
+            color: ForgeColors.inkSoft,
+            fontSize: 12.5,
             fontWeight: FontWeight.w500,
-            letterSpacing: 0.6,
           ),
         ),
       ],
@@ -568,7 +543,7 @@ class _StatsRow extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(ForgeRadius.card),
         border: Border.all(color: ForgeColors.forgeBorder),
       ),
       child: Column(
@@ -597,10 +572,10 @@ class _StatsRow extends StatelessWidget {
                 const SizedBox(width: 6),
                 Text(
                   memberSince,
-                  style: GoogleFonts.fraunces(
+                  style: ForgeType.display(
                     color: ForgeColors.forgeSlate,
                     fontSize: 12.5,
-                    fontStyle: FontStyle.italic,
+
                   ),
                 ),
               ],
@@ -623,7 +598,7 @@ class _StatBlock extends StatelessWidget {
       children: [
         Text(
           value,
-          style: GoogleFonts.playfairDisplay(
+          style: ForgeType.display(
             color: ForgeColors.forgeBlack,
             fontSize: 22,
             fontWeight: FontWeight.w700,
@@ -633,7 +608,7 @@ class _StatBlock extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           label,
-          style: GoogleFonts.inter(
+          style: ForgeType.ui(
             color: ForgeColors.forgeSlate,
             fontSize: 11,
             letterSpacing: 0.2,
@@ -658,12 +633,12 @@ class _MenuSection extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 8),
             child: Text(
-              title!.toUpperCase(),
-              style: GoogleFonts.inter(
-                color: ForgeColors.forgeSlate,
-                fontSize: 10.5,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 1.2,
+              title!,
+              style: ForgeType.ui(
+                color: ForgeColors.ink,
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.1,
               ),
             ),
           ),
@@ -671,7 +646,7 @@ class _MenuSection extends StatelessWidget {
         Container(
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(ForgeRadius.card),
             border: Border.all(color: ForgeColors.forgeBorder),
           ),
           child: Column(
@@ -746,7 +721,7 @@ class _MenuItem extends StatelessWidget {
               Expanded(
                 child: Text(
                   label,
-                  style: GoogleFonts.inter(
+                  style: ForgeType.ui(
                     color: c,
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
@@ -756,10 +731,10 @@ class _MenuItem extends StatelessWidget {
               if (trailing != null) ...[
                 Text(
                   trailing!,
-                  style: GoogleFonts.fraunces(
+                  style: ForgeType.display(
                     color: ForgeColors.forgeSlate,
                     fontSize: 12,
-                    fontStyle: FontStyle.italic,
+
                   ),
                 ),
                 const SizedBox(width: 6),
@@ -957,7 +932,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(ForgeRadius.sheet)),
       ),
       builder: (ctx) => SafeArea(
         child: Column(
@@ -1047,7 +1022,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       content: Text(
         message,
-        style: GoogleFonts.inter(color: ForgeColors.forgeCream, fontSize: 13),
+        style: ForgeType.ui(color: ForgeColors.forgeCream, fontSize: 13),
       ),
       duration: const Duration(seconds: 2),
     );
@@ -1081,7 +1056,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
       alignment: Alignment.center,
       child: Text(
         initialsFromName(_name.text),
-        style: GoogleFonts.fraunces(
+        style: ForgeType.display(
           color: ProfileAvatar.initialsForeground,
           fontSize: 36,
           fontWeight: FontWeight.w600,
@@ -1133,7 +1108,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                 Expanded(
                   child: Text(
                     'Edit profile',
-                    style: GoogleFonts.dmSerifDisplay(
+                    style: ForgeType.display(
                       color: ForgeColors.forgeBlack,
                       fontSize: 22,
                       fontWeight: FontWeight.w400,
@@ -1157,13 +1132,6 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                       color: ForgeColors.forgeAmber.withValues(alpha: 0.30),
                       width: 1.5,
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: ForgeColors.forgeAmber.withValues(alpha: 0.22),
-                        blurRadius: 18,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
                   ),
                   alignment: Alignment.center,
                   clipBehavior: Clip.antiAlias,
@@ -1175,15 +1143,15 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
             Center(
               child: Material(
                 color: Colors.transparent,
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(ForgeRadius.control),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(999),
+                  borderRadius: BorderRadius.circular(ForgeRadius.control),
                   onTap: _saving ? null : _onChangePhoto,
                   child: Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: BorderRadius.circular(ForgeRadius.control),
                       color: ForgeColors.forgeAmber.withValues(alpha: 0.10),
                       border: Border.all(
                         color: ForgeColors.forgeAmber.withValues(alpha: 0.35),
@@ -1200,7 +1168,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                         const SizedBox(width: 7),
                         Text(
                           'Change photo',
-                          style: GoogleFonts.inter(
+                          style: ForgeType.ui(
                             color: ForgeColors.forgeRust,
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
@@ -1214,12 +1182,11 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
             ),
             const SizedBox(height: 20),
             Text(
-              'NAME',
-              style: GoogleFonts.inter(
-                color: ForgeColors.forgeSlate,
-                fontSize: 10.5,
+              'Name',
+              style: ForgeType.ui(
+                color: ForgeColors.ink,
+                fontSize: 13,
                 fontWeight: FontWeight.w600,
-                letterSpacing: 1.2,
               ),
             ),
             const SizedBox(height: 8),
@@ -1230,18 +1197,18 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _save(),
-              style: GoogleFonts.inter(
+              style: ForgeType.ui(
                 fontSize: 15,
                 color: ForgeColors.forgeBlack,
               ),
               decoration: InputDecoration(
                 hintText: 'Your name',
-                hintStyle: GoogleFonts.inter(
+                hintStyle: ForgeType.ui(
                   color: ForgeColors.forgeSlate,
                   fontSize: 15,
                 ),
                 errorText: _nameError,
-                errorStyle: GoogleFonts.inter(
+                errorStyle: ForgeType.ui(
                   color: ForgeColors.forgeError,
                   fontSize: 12,
                 ),
@@ -1293,15 +1260,15 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                 Expanded(
                   child: Material(
                     color: Colors.transparent,
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(ForgeRadius.control),
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: BorderRadius.circular(ForgeRadius.control),
                       onTap: _saving ? null : () => Navigator.pop(context),
                       child: Container(
                         height: 54,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(999),
+                          borderRadius: BorderRadius.circular(ForgeRadius.control),
                           color: ForgeColors.forgeSurface,
                           border: Border.all(
                             color: ForgeColors.forgeBorder,
@@ -1310,7 +1277,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                         ),
                         child: Text(
                           'Cancel',
-                          style: GoogleFonts.inter(
+                          style: ForgeType.ui(
                             color: _saving
                                 ? ForgeColors.forgeBorder
                                 : ForgeColors.forgeSlate,
@@ -1367,34 +1334,16 @@ class _SaveButton extends StatelessWidget {
       enabled: enabled,
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(ForgeRadius.control),
         child: InkWell(
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(ForgeRadius.control),
           onTap: enabled ? onTap : null,
           child: Container(
             height: 54,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(999),
-              gradient: active
-                  ? const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [ForgeColors.forgeAmber, ForgeColors.forgeRust],
-                    )
-                  : null,
-              color: active
-                  ? null
-                  : ForgeColors.forgeBorder.withValues(alpha: 0.6),
-              boxShadow: active
-                  ? [
-                      BoxShadow(
-                        color: ForgeColors.forgeRust.withValues(alpha: 0.32),
-                        blurRadius: 18,
-                        offset: const Offset(0, 8),
-                      ),
-                    ]
-                  : null,
+              borderRadius: BorderRadius.circular(ForgeRadius.control),
+              color: active ? ForgeColors.ink : ForgeColors.line,
             ),
             child: saving
                 ? const SizedBox(
@@ -1418,7 +1367,7 @@ class _SaveButton extends StatelessWidget {
                       const SizedBox(width: 7),
                       Text(
                         'Save',
-                        style: GoogleFonts.inter(
+                        style: ForgeType.ui(
                           color: active
                               ? ForgeColors.forgeCream
                               : ForgeColors.forgeSlate,
@@ -1461,7 +1410,7 @@ class _PhotoSourceTile extends StatelessWidget {
       ),
       title: Text(
         label,
-        style: GoogleFonts.inter(
+        style: ForgeType.ui(
           color: ForgeColors.forgeBlack,
           fontSize: 14.5,
           fontWeight: FontWeight.w500,
@@ -1493,7 +1442,7 @@ class _AboutForgeRoomDialog extends StatelessWidget {
 
     return Dialog(
       backgroundColor: ForgeColors.forgeSurface,
-      elevation: 14,
+      elevation: 0,
       shadowColor: ForgeColors.forgeBlack.withValues(alpha: 0.28),
       clipBehavior: Clip.antiAlias,
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
@@ -1514,7 +1463,7 @@ class _AboutForgeRoomDialog extends StatelessWidget {
                 Text(
                   'Multi-modal AI-assisted interior design for Malaysian '
                   'first-time homeowners and students.',
-                  style: GoogleFonts.inter(
+                  style: ForgeType.ui(
                     color: _muted,
                     fontSize: 13.5,
                     height: 1.55,
@@ -1550,19 +1499,8 @@ class _AboutForgeRoomDialog extends StatelessWidget {
               width: 58,
               height: 58,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(18),
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [ForgeColors.forgeAmber, ForgeColors.forgeRust],
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: ForgeColors.forgeRust.withValues(alpha: 0.32),
-                    blurRadius: 16,
-                    offset: const Offset(0, 7),
-                  ),
-                ],
+                borderRadius: BorderRadius.circular(ForgeRadius.card),
+                color: ForgeColors.ink,
               ),
               alignment: Alignment.center,
               child: const Icon(
@@ -1579,7 +1517,7 @@ class _AboutForgeRoomDialog extends StatelessWidget {
                 children: [
                   Text(
                     'ForgeRoom',
-                    style: GoogleFonts.playfairDisplay(
+                    style: ForgeType.display(
                       color: ForgeColors.forgeBlack,
                       fontSize: 26,
                       fontWeight: FontWeight.w700,
@@ -1595,14 +1533,14 @@ class _AboutForgeRoomDialog extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: ForgeColors.forgeAmber.withValues(alpha: 0.13),
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: BorderRadius.circular(ForgeRadius.control),
                       border: Border.all(
                         color: ForgeColors.forgeAmber.withValues(alpha: 0.32),
                       ),
                     ),
                     child: Text(
                       'v1.0.0',
-                      style: GoogleFonts.inter(
+                      style: ForgeType.ui(
                         color: ForgeColors.forgeRust,
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -1660,18 +1598,7 @@ class _AboutForgeRoomDialog extends StatelessWidget {
 
   /// Centre-fading hairline divider — softer than a flat rule.
   Widget _fadeDivider() {
-    return Container(
-      height: 1,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            ForgeColors.forgeBorder.withValues(alpha: 0),
-            ForgeColors.forgeBorder,
-            ForgeColors.forgeBorder.withValues(alpha: 0),
-          ],
-        ),
-      ),
-    );
+    return const Divider();
   }
 
   /// Three equal-width feature columns on a warm cream card, parted by faint
@@ -1686,7 +1613,7 @@ class _AboutForgeRoomDialog extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 6),
       decoration: BoxDecoration(
         color: ForgeColors.forgeCream,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(ForgeRadius.card),
         border: Border.all(color: ForgeColors.forgeBorder),
       ),
       child: IntrinsicHeight(
@@ -1734,12 +1661,12 @@ class _AboutForgeRoomDialog extends StatelessWidget {
             foregroundColor: ForgeColors.forgeRust,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: BorderRadius.circular(ForgeRadius.control),
             ),
           ),
           child: Text(
             'View licenses',
-            style: GoogleFonts.inter(
+            style: ForgeType.ui(
               fontSize: 13.5,
               fontWeight: FontWeight.w600,
             ),
@@ -1790,7 +1717,7 @@ class _AboutFeature extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: GoogleFonts.inter(
+            style: ForgeType.ui(
               color: ForgeColors.forgeBlack,
               fontSize: 12.5,
               fontWeight: FontWeight.w700,
@@ -1801,7 +1728,7 @@ class _AboutFeature extends StatelessWidget {
           Text(
             description,
             textAlign: TextAlign.center,
-            style: GoogleFonts.inter(
+            style: ForgeType.ui(
               color: ForgeColors.forgeBlack.withValues(alpha: 0.6),
               fontSize: 10.5,
               height: 1.36,
@@ -1828,30 +1755,19 @@ class _AboutCloseButton extends StatelessWidget {
       button: true,
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(ForgeRadius.control),
         child: InkWell(
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(ForgeRadius.control),
           onTap: onTap,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(999),
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [ForgeColors.forgeAmber, ForgeColors.forgeRust],
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: ForgeColors.forgeRust.withValues(alpha: 0.30),
-                  blurRadius: 14,
-                  offset: const Offset(0, 6),
-                ),
-              ],
+              borderRadius: BorderRadius.circular(ForgeRadius.control),
+              color: ForgeColors.ink,
             ),
             child: Text(
               'Close',
-              style: GoogleFonts.inter(
+              style: ForgeType.ui(
                 color: ForgeColors.forgeCream,
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
@@ -1989,7 +1905,7 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       content: Text(
         message,
-        style: GoogleFonts.inter(color: ForgeColors.forgeCream, fontSize: 13),
+        style: ForgeType.ui(color: ForgeColors.forgeCream, fontSize: 13),
       ),
       duration: const Duration(seconds: 2),
     );
@@ -2037,7 +1953,7 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
                 Expanded(
                   child: Text(
                     'Change password',
-                    style: GoogleFonts.dmSerifDisplay(
+                    style: ForgeType.display(
                       color: ForgeColors.forgeBlack,
                       fontSize: 22,
                       fontWeight: FontWeight.w400,
@@ -2083,15 +1999,15 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
                 Expanded(
                   child: Material(
                     color: Colors.transparent,
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(ForgeRadius.control),
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: BorderRadius.circular(ForgeRadius.control),
                       onTap: _saving ? null : () => Navigator.pop(context),
                       child: Container(
                         height: 54,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(999),
+                          borderRadius: BorderRadius.circular(ForgeRadius.control),
                           color: ForgeColors.forgeSurface,
                           border: Border.all(
                             color: ForgeColors.forgeBorder,
@@ -2100,7 +2016,7 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
                         ),
                         child: Text(
                           'Cancel',
-                          style: GoogleFonts.inter(
+                          style: ForgeType.ui(
                             color: _saving
                                 ? ForgeColors.forgeBorder
                                 : ForgeColors.forgeSlate,
@@ -2161,11 +2077,10 @@ class _PasswordField extends StatelessWidget {
       children: [
         Text(
           label,
-          style: GoogleFonts.inter(
-            color: ForgeColors.forgeSlate,
-            fontSize: 10.5,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 1.2,
+          style: ForgeType.ui(
+            color: ForgeColors.ink,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
           ),
         ),
         const SizedBox(height: 8),
@@ -2176,18 +2091,18 @@ class _PasswordField extends StatelessWidget {
           autofocus: autofocus,
           textInputAction: textInputAction,
           onSubmitted: onSubmitted,
-          style: GoogleFonts.inter(
+          style: ForgeType.ui(
             fontSize: 15,
             color: ForgeColors.forgeBlack,
           ),
           decoration: InputDecoration(
             hintText: '••••••••',
-            hintStyle: GoogleFonts.inter(
+            hintStyle: ForgeType.ui(
               color: ForgeColors.forgeSlate,
               fontSize: 15,
             ),
             errorText: error,
-            errorStyle: GoogleFonts.inter(
+            errorStyle: ForgeType.ui(
               color: ForgeColors.forgeError,
               fontSize: 12,
             ),
@@ -2364,7 +2279,7 @@ class _NotificationPreferencesSheetState
                     children: [
                       Text(
                         'Notifications',
-                        style: GoogleFonts.dmSerifDisplay(
+                        style: ForgeType.display(
                           color: ForgeColors.forgeBlack,
                           fontSize: 22,
                           fontWeight: FontWeight.w400,
@@ -2374,7 +2289,7 @@ class _NotificationPreferencesSheetState
                       const SizedBox(height: 3),
                       Text(
                         'Manage how ForgeRoom keeps you informed.',
-                        style: GoogleFonts.inter(
+                        style: ForgeType.ui(
                           color: ForgeColors.forgeSlate,
                           fontSize: 12.5,
                           height: 1.35,
@@ -2438,10 +2353,10 @@ class _NotificationPreferencesSheetState
                     'Preferences saved. We\'ll only notify you about the '
                     'categories switched on above. On Android, alerts also '
                     'appear in your phone\'s notification tray.',
-                    style: GoogleFonts.inter(
+                    style: ForgeType.ui(
                       color: ForgeColors.forgeSlate,
                       fontSize: 11.5,
-                      fontStyle: FontStyle.italic,
+
                       height: 1.3,
                     ),
                   ),
@@ -2478,7 +2393,7 @@ class _NotificationPrefTile extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
       decoration: BoxDecoration(
         color: ForgeColors.forgeSurface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(ForgeRadius.card),
         border: Border.all(color: ForgeColors.forgeBorder),
       ),
       child: Row(
@@ -2500,7 +2415,7 @@ class _NotificationPrefTile extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: GoogleFonts.inter(
+                  style: ForgeType.ui(
                     color: ForgeColors.forgeBlack,
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -2509,7 +2424,7 @@ class _NotificationPrefTile extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   description,
-                  style: GoogleFonts.inter(
+                  style: ForgeType.ui(
                     color: ForgeColors.forgeSlate,
                     fontSize: 12,
                     height: 1.35,

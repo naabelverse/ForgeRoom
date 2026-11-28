@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../utils/default_style.dart';
 import '../utils/style_icons.dart';
@@ -17,7 +16,7 @@ void showDefaultStyleSheet(
     backgroundColor: Colors.white,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(ForgeRadius.sheet)),
     ),
     builder: (ctx) => _DefaultStyleSheet(onChanged: onChanged),
   );
@@ -104,7 +103,7 @@ class _DefaultStyleSheetState extends State<_DefaultStyleSheet> {
                       children: [
                         Text(
                           'Default style',
-                          style: GoogleFonts.dmSerifDisplay(
+                          style: ForgeType.display(
                             color: ForgeColors.forgeBlack,
                             fontSize: 22,
                             fontWeight: FontWeight.w400,
@@ -115,7 +114,7 @@ class _DefaultStyleSheetState extends State<_DefaultStyleSheet> {
                         Text(
                           'Pick the style new designs start with — you can still '
                           'change it per design.',
-                          style: GoogleFonts.inter(
+                          style: ForgeType.ui(
                             color: ForgeColors.forgeSlate,
                             fontSize: 12.5,
                             height: 1.35,
@@ -172,9 +171,9 @@ class _StyleOptionCard extends StatelessWidget {
       label: value,
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(ForgeRadius.card),
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(ForgeRadius.card),
           onTap: onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
@@ -183,7 +182,7 @@ class _StyleOptionCard extends StatelessWidget {
               color: selected
                   ? ForgeColors.forgeAmber.withValues(alpha: 0.08)
                   : ForgeColors.forgeSurface,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(ForgeRadius.card),
               border: Border.all(
                 color:
                     selected ? ForgeColors.forgeRust : ForgeColors.forgeBorder,
@@ -214,7 +213,7 @@ class _StyleOptionCard extends StatelessWidget {
                     children: [
                       Text(
                         value,
-                        style: GoogleFonts.inter(
+                        style: ForgeType.ui(
                           color: ForgeColors.forgeBlack,
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
@@ -225,10 +224,10 @@ class _StyleOptionCard extends StatelessWidget {
                         Text(
                           'Starts on ${DefaultStylePreference.fallbackStyle} '
                           '— pick per design',
-                          style: GoogleFonts.fraunces(
+                          style: ForgeType.display(
                             color: ForgeColors.forgeSlate,
                             fontSize: 11.5,
-                            fontStyle: FontStyle.italic,
+
                           ),
                         ),
                       ],
@@ -260,13 +259,7 @@ class _SelectIndicator extends StatelessWidget {
       height: 22,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: selected
-            ? const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [ForgeColors.forgeAmber, ForgeColors.forgeRust],
-              )
-            : null,
+        color: selected ? ForgeColors.ink : null,
         border: selected
             ? null
             : Border.all(color: ForgeColors.forgeBorder, width: 1.5),

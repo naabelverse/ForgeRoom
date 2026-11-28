@@ -41,3 +41,10 @@ String? validateStrongPassword(String? v) {
   }
   return null;
 }
+
+String? validateEmail(String? v) {
+  final value = v?.trim() ?? '';
+  if (value.isEmpty) return 'Enter your email';
+  final ok = RegExp(r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$').hasMatch(value);
+  return ok ? null : 'Enter a valid email (e.g. name@example.com)';
+}

@@ -1,159 +1,77 @@
 ﻿import 'package:flutter/material.dart';
 
+import 'theme.dart';
+
 class ForgeAnimations {
   ForgeAnimations._();
 
+  /// Forward navigation: fade + a small rise, ease-out. Exit is faster than
+  /// enter so going back feels immediate.
   static Route<T> fadeThrough<T>(Widget page) {
     return PageRouteBuilder<T>(
       pageBuilder: (_, __, ___) => page,
-      transitionDuration: const Duration(milliseconds: 520),
-      reverseTransitionDuration: const Duration(milliseconds: 320),
-      transitionsBuilder: (_, animation, __, child) {
-        final fade = CurvedAnimation(parent: animation, curve: Curves.easeInOutCubic);
-        final scale = Tween<double>(begin: 1.02, end: 1.0).animate(fade);
+      transitionDuration: ForgeMotion.page,
+      reverseTransitionDuration: ForgeMotion.fast,
+      transitionsBuilder: (context, animation, __, child) {
+        if (MediaQuery.disableAnimationsOf(context)) return child;
+        final curved = CurvedAnimation(parent: animation, curve: ForgeMotion.easeOut);
         return FadeTransition(
-          opacity: fade,
-          child: ScaleTransition(scale: scale, child: child),
-        );
-      },
-    );
-  }
-
-  /// Cross-fade + soft zoom: [page] fades in over the current screen while
-  /// settling from a slight scale-up. Used for the splash → Landing hand-off so
-  /// the dark Landing dissolves over the terracotta with no hard edge.
-  static Route<T> fadeScale<T>(Widget page) {
-    return PageRouteBuilder<T>(
-      pageBuilder: (_, __, ___) => page,
-      transitionDuration: const Duration(milliseconds: 600),
-      reverseTransitionDuration: const Duration(milliseconds: 320),
-      transitionsBuilder: (_, animation, __, child) {
-        final fade =
-            CurvedAnimation(parent: animation, curve: Curves.easeInOutCubic);
-        final scale = Tween<double>(begin: 1.04, end: 1.0).animate(fade);
-        return FadeTransition(
-          opacity: fade,
-          child: ScaleTransition(scale: scale, child: child),
-        );
-      },
-    );
-  }
-
-  /// Cinematic "dip": the incoming [page] fades + scales in while a dark scrim
-  /// dips in and back out (peak darkness at the midpoint), so a warm screen
-  /// dissolves through black into a dark one instead of a hard jump cut.
-  static Route<T> cinematicDip<T>(
-    Widget page, {
-    Color dip = const Color(0xFF101010), // forgeBlack — matches the dark Landing
-  }) {
-    return PageRouteBuilder<T>(
-      pageBuilder: (_, __, ___) => page,
-      transitionDuration: const Duration(milliseconds: 800),
-      reverseTransitionDuration: const Duration(milliseconds: 350),
-      transitionsBuilder: (_, animation, __, child) {
-        final pageFade = CurvedAnimation(
-          parent: animation,
-          curve: const Interval(0.35, 1.0, curve: Curves.easeOut),
-        );
-        final scale = Tween<double>(begin: 1.06, end: 1.0).animate(
-          CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
-        );
-        final scrim = TweenSequence<double>([
-          TweenSequenceItem(
-            tween: Tween<double>(begin: 0.0, end: 1.0)
-                .chain(CurveTween(curve: Curves.easeIn)),
-            weight: 1,
-          ),
-          TweenSequenceItem(
-            tween: Tween<double>(begin: 1.0, end: 0.0)
-                .chain(CurveTween(curve: Curves.easeOut)),
-            weight: 1,
-          ),
-        ]).animate(animation);
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            FadeTransition(
-              opacity: pageFade,
-              child: ScaleTransition(scale: scale, child: child),
-            ),
-            IgnorePointer(
-              child: AnimatedBuilder(
-                animation: scrim,
-                builder: (_, __) => Opacity(
-                  opacity: scrim.value.clamp(0.0, 1.0),
-                  child: ColoredBox(color: dip),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  static Widget fadeInUp(Widget child, {Duration delay = Duration.zero}) {
-    return _FadeInUp(delay: delay, child: child);
-  }
-
-  /// Reveals [page] over the current screen with an expanding circular clip,
-  /// echoing the splash wordmark's glyph "growing to fill" the frame.
-  static Route<T> circleReveal<T>(
-    Widget page, {
-    Alignment origin = Alignment.center,
-  }) {
-    return PageRouteBuilder<T>(
-      pageBuilder: (_, __, ___) => page,
-      transitionDuration: const Duration(milliseconds: 650),
-      reverseTransitionDuration: const Duration(milliseconds: 300),
-      transitionsBuilder: (_, animation, __, child) {
-        final curved = CurvedAnimation(
-          parent: animation,
-          curve: Curves.easeInOutCubic,
-        );
-        return AnimatedBuilder(
-          animation: curved,
-          builder: (_, __) => ClipPath(
-            clipper: _CircleRevealClipper(
-              fraction: curved.value,
-              origin: origin,
-            ),
+          opacity: curved,
+          child: SlideTransition(
+            position: Tween(begin: const Offset(0, 0.015), end: Offset.zero).animate(curved),
             child: child,
           ),
         );
       },
     );
   }
+
+  /// A short settle-in for content that arrives after a load. Delays are
+  /// capped so nothing waits on choreography; Reduce Motion shows it at once.
+  static Widget fadeInUp(Widget child, {Duration delay = Duration.zero}) {
+    return _FadeInUp(delay: delay, child: child);
+  }
 }
 
-class _CircleRevealClipper extends CustomClipper<Path> {
-  const _CircleRevealClipper({required this.fraction, required this.origin});
-
-  final double fraction;
-  final Alignment origin;
+/// Press feedback: scales to 0.97 the instant a finger lands, springs back on
+/// release. Uses raw pointer events, so it can also wrap a Material button
+/// without fighting its gesture. Pass [onTap] to make the child tappable;
+/// pass [enabled] false to keep it still (e.g. a disabled button).
+class Pressable extends StatefulWidget {
+  const Pressable({super.key, required this.child, this.onTap, this.scale = 0.97, this.enabled = true});
+  final Widget child;
+  final VoidCallback? onTap;
+  final double scale;
+  final bool enabled;
 
   @override
-  Path getClip(Size size) {
-    final center = origin.alongSize(size);
-    // Distance from the origin to the farthest corner, so the circle fully
-    // covers the screen at fraction == 1.
-    double maxR = 0;
-    for (final corner in [
-      Offset.zero,
-      Offset(size.width, 0),
-      Offset(0, size.height),
-      Offset(size.width, size.height),
-    ]) {
-      final d = (corner - center).distance;
-      if (d > maxR) maxR = d;
-    }
-    return Path()
-      ..addOval(Rect.fromCircle(center: center, radius: fraction * maxR));
+  State<Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<Pressable> {
+  bool _down = false;
+  void _set(bool v) {
+    if (widget.enabled && _down != v) setState(() => _down = v);
   }
 
   @override
-  bool shouldReclip(_CircleRevealClipper oldClipper) =>
-      oldClipper.fraction != fraction || oldClipper.origin != origin;
+  Widget build(BuildContext context) {
+    Widget child = AnimatedScale(
+      scale: _down ? widget.scale : 1,
+      duration: ForgeMotion.press,
+      curve: ForgeMotion.easeOut,
+      child: widget.child,
+    );
+    if (widget.onTap != null) {
+      child = GestureDetector(behavior: HitTestBehavior.opaque, onTap: widget.onTap, child: child);
+    }
+    return Listener(
+      onPointerDown: (_) => _set(true),
+      onPointerUp: (_) => _set(false),
+      onPointerCancel: (_) => _set(false),
+      child: child,
+    );
+  }
 }
 
 class _FadeInUp extends StatefulWidget {
@@ -166,28 +84,34 @@ class _FadeInUp extends StatefulWidget {
 
 class _FadeInUpState extends State<_FadeInUp> with SingleTickerProviderStateMixin {
   late final AnimationController _c =
-      AnimationController(vsync: this, duration: const Duration(milliseconds: 420));
-  late final Animation<double> _opacity =
-      CurvedAnimation(parent: _c, curve: Curves.easeOut);
-  late final Animation<Offset> _offset = Tween<Offset>(
-    begin: const Offset(0, 0.06),
-    end: Offset.zero,
-  ).animate(CurvedAnimation(parent: _c, curve: Curves.easeOutCubic));
+      AnimationController(vsync: this, duration: ForgeMotion.base);
+  late final Animation<double> _curve =
+      CurvedAnimation(parent: _c, curve: ForgeMotion.easeOut);
 
   @override
   void initState() {
     super.initState();
-    Future.delayed(widget.delay, () { if (mounted) _c.forward(); });
+    final ms = widget.delay.inMilliseconds.clamp(0, 160);
+    Future.delayed(Duration(milliseconds: ms), () {
+      if (mounted) _c.forward();
+    });
   }
 
   @override
-  void dispose() { _c.dispose(); super.dispose(); }
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return widget.child;
     return FadeTransition(
-      opacity: _opacity,
-      child: SlideTransition(position: _offset, child: widget.child),
+      opacity: _curve,
+      child: SlideTransition(
+        position: Tween(begin: const Offset(0, 0.03), end: Offset.zero).animate(_curve),
+        child: widget.child,
+      ),
     );
   }
 }

@@ -26,8 +26,8 @@ Future<void> main() async {
   // aligned to the real text width on the splash screen).
   try {
     await GoogleFonts.pendingFonts([
-      GoogleFonts.bricolageGrotesque(fontWeight: FontWeight.w700),
-      GoogleFonts.spaceMono(fontWeight: FontWeight.w400),
+      ForgeType.display(fontWeight: FontWeight.w700),
+      ForgeType.ui(fontWeight: FontWeight.w400),
     ]).timeout(const Duration(seconds: 2));
   } catch (_) {
     // Falls back to runtime fetch if preload fails/times out.

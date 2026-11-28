@@ -1,4 +1,5 @@
 ﻿import 'package:flutter/material.dart';
+
 import '../utils/theme.dart';
 
 class SectionHeader extends StatelessWidget {
@@ -10,18 +11,18 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: ForgeSpace.md),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: Theme.of(context).textTheme.headlineMedium),
+                Text(title, style: Theme.of(context).textTheme.headlineSmall),
                 if (subtitle != null) ...[
-                  const SizedBox(height: 4),
-                  Text(subtitle!, style: const TextStyle(color: ForgeColors.forgeSlate)),
+                  const SizedBox(height: ForgeSpace.xs),
+                  Text(subtitle!, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: ForgeColors.inkSoft)),
                 ],
               ],
             ),

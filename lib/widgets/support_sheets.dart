@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -55,7 +54,7 @@ void showHelpSupportSheet(BuildContext context) {
     backgroundColor: Colors.white,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(ForgeRadius.sheet)),
     ),
     builder: (ctx) => DraggableScrollableSheet(
       expand: false,
@@ -78,17 +77,17 @@ void showHelpSupportSheet(BuildContext context) {
               childrenPadding: const EdgeInsets.only(bottom: 12),
               shape: const Border(),
               title: Text(q,
-                  style: GoogleFonts.inter(
+                  style: ForgeType.ui(
                       fontSize: 14, fontWeight: FontWeight.w600)),
               children: [
                 Text(a,
-                    style: GoogleFonts.inter(
+                    style: ForgeType.ui(
                         color: ForgeColors.forgeSlate, fontSize: 13, height: 1.45)),
               ],
             ),
           const SizedBox(height: 20),
           Text('Still need help? Email us and include what you were doing when it went wrong.',
-              style: GoogleFonts.inter(color: ForgeColors.forgeSlate, fontSize: 12.5)),
+              style: ForgeType.ui(color: ForgeColors.forgeSlate, fontSize: 12.5)),
           const SizedBox(height: 10),
           ForgeButton(
             label: 'Email support',
@@ -122,7 +121,7 @@ void showRateAppSheet(BuildContext context) {
     backgroundColor: Colors.white,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(ForgeRadius.sheet)),
     ),
     builder: (ctx) => const _RateAppSheet(),
   );
@@ -224,7 +223,7 @@ class _RateAppSheetState extends State<_RateAppSheet> {
             if (_error != null) ...[
               const SizedBox(height: 4),
               Text(_error!,
-                  style: GoogleFonts.inter(color: ForgeColors.forgeError, fontSize: 12.5)),
+                  style: ForgeType.ui(color: ForgeColors.forgeError, fontSize: 12.5)),
             ],
             const SizedBox(height: 12),
             ForgeButton(
@@ -282,11 +281,11 @@ class _SheetTitle extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title,
-                    style: GoogleFonts.dmSerifDisplay(
+                    style: ForgeType.display(
                         color: ForgeColors.forgeBlack, fontSize: 22, letterSpacing: -0.3)),
                 const SizedBox(height: 3),
                 Text(subtitle,
-                    style: GoogleFonts.inter(
+                    style: ForgeType.ui(
                         color: ForgeColors.forgeSlate, fontSize: 12.5, height: 1.35)),
               ],
             ),

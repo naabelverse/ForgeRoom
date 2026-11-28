@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../models/app_notification.dart';
@@ -27,7 +26,7 @@ void showNotificationsSheet(
     backgroundColor: Colors.white,
     isScrollControlled: true,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(ForgeRadius.sheet)),
     ),
     builder: (ctx) {
       final maxListHeight = MediaQuery.of(ctx).size.height * 0.5;
@@ -70,7 +69,7 @@ void showNotificationsSheet(
                   Expanded(
                     child: Text(
                       'Notifications',
-                      style: GoogleFonts.dmSerifDisplay(
+                      style: ForgeType.display(
                         color: ForgeColors.forgeBlack,
                         fontSize: 22,
                         fontWeight: FontWeight.w400,
@@ -86,11 +85,11 @@ void showNotificationsSheet(
                       ),
                       decoration: BoxDecoration(
                         color: ForgeColors.forgeAmber.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(999),
+                        borderRadius: BorderRadius.circular(ForgeRadius.control),
                       ),
                       child: Text(
                         '${items.length}',
-                        style: GoogleFonts.inter(
+                        style: ForgeType.ui(
                           color: ForgeColors.forgeRust,
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
@@ -137,7 +136,7 @@ Widget _notificationsEmptyState() {
     padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 18),
     decoration: BoxDecoration(
       color: ForgeColors.forgeSurface,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(ForgeRadius.card),
       border: Border.all(color: ForgeColors.forgeBorder),
     ),
     child: Column(
@@ -159,7 +158,7 @@ Widget _notificationsEmptyState() {
         const SizedBox(height: 12),
         Text(
           "You're all caught up",
-          style: GoogleFonts.fraunces(
+          style: ForgeType.display(
             color: ForgeColors.forgeBlack,
             fontSize: 15,
             fontWeight: FontWeight.w600,
@@ -169,7 +168,7 @@ Widget _notificationsEmptyState() {
         Text(
           "We'll ping you when a design finishes or new inspiration drops.",
           textAlign: TextAlign.center,
-          style: GoogleFonts.inter(
+          style: ForgeType.ui(
             color: ForgeColors.forgeSlate,
             fontSize: 12.5,
             height: 1.4,
@@ -266,7 +265,7 @@ class _NotificationTile extends StatelessWidget {
                       item.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.inter(
+                      style: ForgeType.ui(
                         color: ForgeColors.forgeBlack,
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
@@ -277,7 +276,7 @@ class _NotificationTile extends StatelessWidget {
                       _subtitle(item),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.inter(
+                      style: ForgeType.ui(
                         color: ForgeColors.forgeSlate,
                         fontSize: 12,
                         height: 1.3,

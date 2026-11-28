@@ -19,11 +19,11 @@
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="AI interior design: snap your room, get a personalised layout, colour palette and furniture picks.">
-  <meta name="theme-color" content="#101010">
+  <meta name="theme-color" content="#EFE6D8">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="ForgeRoom">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
@@ -42,6 +42,13 @@
     input::-ms-reveal,
     input::-ms-clear {
       display: none;
+    }
+    /* Ink ground until Flutter paints the splash (no white flash), no tap
+       highlight flash, and no pull-to-refresh hijacking the app's scroll. */
+    html, body {
+      background: #2B211A;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
     }
   </style>
 
