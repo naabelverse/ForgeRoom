@@ -1,0 +1,91 @@
+// Route tests against the real app wiring, with no database and no AI key.
+// Run: npm test
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+
+// Set before server.js loads dotenv (dotenv never overrides existing vars),
+// so a real key in backend/.env can't make these tests call a paid API.
+process.env.ANTHROPIC_API_KEY = '';
+process.env.JWT_SECRET = 'test-secret';
+
+const app = require('../server');
+const { signToken } = require('../middleware/auth');
+const Feedback = require('../models/Feedback');
+
+let base;
+let server;
+const saved = [];
+const auth = { Authorization: `Bearer ${signToken('64b000000000000000000001')}` };
+
+before(async () => {
+  Feedback.create = async (doc) => saved.push(doc); // no Mongo in tests
+  server = app.listen(0);
+  await new Promise((r) => server.once('listening', r));
+  base = `http://localhost:${server.address().port}`;
+});
+
+after(() => server.close());
+
+const post = (path, body, headers = auth) =>
+  fetch(base + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify(body),
+  });
+
+test('health is public', async () => {
+  const res = await fetch(base + '/health');
+  assert.equal(res.status, 200);
+});
+
+test('AI and feedback routes require a valid token', async () => {
+  for (const path of ['/api/ai/vlm', '/api/ai/llm', '/api/feedback']) {
+    assert.equal((await post(path, {}, {})).status, 401, `${path} without token`);
+    assert.equal(
+      (await post(path, {}, { Authorization: 'Bearer not-a-jwt' })).status,
+      401,
+      `${path} with bad token`
+    );
+  }
+});
+
+test('/api/ai/vlm validates the body before calling the AI', async () => {
+  assert.equal((await post('/api/ai/vlm', { prompt: 'x' })).status, 400);
+  assert.equal((await post('/api/ai/vlm', { image: '/9j/' })).status, 400);
+});
+
+test('/api/ai returns 503 (client demo fallback) when no key is configured', async () => {
+  assert.equal((await post('/api/ai/vlm', { prompt: 'x', image: '/9j/' })).status, 503);
+  assert.equal(
+    (await post('/api/ai/llm', { messages: [{ role: 'user', content: 'hi' }] })).status,
+    503
+  );
+});
+
+test('/api/feedback saves a valid rating with a trimmed comment', async () => {
+  saved.length = 0;
+  const res = await post('/api/feedback', { rating: 5, comment: '  great app  ' });
+  assert.equal(res.status, 201);
+  assert.deepEqual(saved, [
+    { userId: '64b000000000000000000001', rating: 5, comment: 'great app' },
+  ]);
+});
+
+test('/api/feedback rejects bad ratings and long comments', async () => {
+  saved.length = 0;
+  for (const body of [
+    {},
+    { rating: 0 },
+    { rating: 6 },
+    { rating: 3.5 },
+    { rating: '5' },
+    { rating: 4, comment: 'x'.repeat(1001) },
+  ]) {
+    assert.equal((await post('/api/feedback', body)).status, 400, JSON.stringify(body).slice(0, 40));
+  }
+  assert.equal(saved.length, 0);
+});
+
+test('unknown routes return 404', async () => {
+  assert.equal((await fetch(base + '/api/nope')).status, 404);
+});

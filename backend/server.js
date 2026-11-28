@@ -77,4 +77,7 @@ async function start() {
   }
 }
 
-start();
+// Tests require the app without connecting to Mongo or opening a port.
+if (require.main === module) start();
+
+module.exports = app;
