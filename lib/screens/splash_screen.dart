@@ -97,7 +97,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                       opacity: logo,
                       child: Transform.translate(
                         offset: Offset(0, (1 - logo) * 10),
-                        child: Image.asset('assets/logo.png', width: 180, height: 180, color: cream, errorBuilder: (_, __, ___) => const SizedBox(height: 180)),
+                        child: Image.asset('assets/logo.png', width: 200, height: 200, color: cream, errorBuilder: (_, __, ___) => const SizedBox(height: 200)),
                       ),
                     ),
                     Semantics(
@@ -114,17 +114,17 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                                 opacity: l,
                                 child: Transform.translate(
                                   offset: Offset(0, (1 - l) * 14),
-                                  child: Text(_word[i], style: ForgeType.display(fontSize: 46, height: 1.1, color: cream)),
+                                  child: Text(_word[i], style: ForgeType.display(fontSize: 54, height: 1.1, color: cream)),
                                 ),
                               );
                             }),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
                     Opacity(
                       opacity: tagline,
-                      child: Text('AI interior design', style: ForgeType.ui(fontSize: 15.5, fontWeight: FontWeight.w500, color: cream.withValues(alpha: 0.85))),
+                      child: Text('AI interior design', style: ForgeType.ui(fontSize: 20, fontWeight: FontWeight.w600, letterSpacing: 0.2, color: cream.withValues(alpha: 0.92))),
                     ),
                   ],
                 ),
