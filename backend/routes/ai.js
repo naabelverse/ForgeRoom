@@ -93,14 +93,50 @@ router.post('/llm', (req, res, next) => {
   askClaude(res, req.body.messages).catch(next);
 });
 
-// POST /api/ai/image  { prompt } -> OpenAI image generation (room render)
-router.post('/image', (req, res, next) => {
+// Product photos the render may use as references. Only IKEA's site, so a
+// client can't make the server fetch arbitrary URLs.
+const REF_URL = /^https:\/\/www\.ikea\.com\//;
+const MAX_REFS = 4;
+
+// POST /api/ai/image  { prompt, image?: base64 room photo, refs?: [product image urls] }
+// With a photo or refs: OpenAI image edit, so the render keeps the user's room
+// and shows the actual suggested products. Without: plain text-to-image.
+router.post('/image', async (req, res, next) => {
   const key = process.env.OPENAI_API_KEY;
-  relay(res, key, 'https://api.openai.com/v1/images/generations', {
-    headers: { Authorization: `Bearer ${key}` },
-    // quality pinned: the default "auto" often picks high, roughly 4x the cost.
-    body: { model: IMAGE_MODEL, prompt: req.body.prompt, size: '1024x1024', quality: 'medium', n: 1 },
-  }).catch(next);
+  const { prompt, image } = req.body;
+  const refs = (Array.isArray(req.body.refs) ? req.body.refs : [])
+    .filter((u) => typeof u === 'string' && REF_URL.test(u))
+    .slice(0, MAX_REFS);
+  // quality pinned: the default "auto" often picks high, roughly 4x the cost.
+  const opts = { model: IMAGE_MODEL, prompt, size: '1024x1024', quality: 'medium', n: 1 };
+  try {
+    if (!key || (typeof image !== 'string' && !refs.length)) {
+      return await relay(res, key, 'https://api.openai.com/v1/images/generations', {
+        headers: { Authorization: `Bearer ${key}` },
+        body: opts,
+      });
+    }
+    const form = new FormData();
+    for (const [k, v] of Object.entries(opts)) form.append(k, String(v));
+    if (typeof image === 'string' && image) {
+      const type = mediaType(image);
+      form.append('image[]', new Blob([Buffer.from(image, 'base64')], { type }), `room.${type.split('/')[1]}`);
+    }
+    // A product photo that fails to download is skipped, not fatal.
+    const photos = await Promise.all(refs.map((u) =>
+      fetch(u, { signal: AbortSignal.timeout(10000) })
+        .then(async (r) => (r.ok ? new Blob([await r.arrayBuffer()], { type: 'image/jpeg' }) : null))
+        .catch(() => null)));
+    photos.forEach((b, i) => b && form.append('image[]', b, `product${i}.jpg`));
+    const upstream = await fetch('https://api.openai.com/v1/images/edits', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}` },
+      body: form,
+    });
+    res.status(upstream.status).type('application/json').send(await upstream.text());
+  } catch (err) {
+    next(err);
+  }
 });
 
 // IKEA Malaysia search via RapidAPI ("IKEA" by RapidAPI-Org). The Basic plan

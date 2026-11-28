@@ -61,6 +61,11 @@ test('/api/ai returns 503 (client demo fallback) when no key is configured', asy
     (await post('/api/ai/llm', { messages: [{ role: 'user', content: 'hi' }] })).status,
     503
   );
+  process.env.OPENAI_API_KEY = '';
+  assert.equal(
+    (await post('/api/ai/image', { prompt: 'x', image: '/9j/', refs: ['https://evil.test/a.jpg'] })).status,
+    503
+  );
 });
 
 test('/api/feedback saves a valid rating with a trimmed comment', async () => {

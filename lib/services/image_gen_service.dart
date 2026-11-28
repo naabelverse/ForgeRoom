@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:http/http.dart' as http;
+import '../models/furniture_product.dart';
 import '../utils/constants.dart';
 import 'auth_service.dart';
 
@@ -11,44 +12,57 @@ class ImageGenService {
   ImageGenService(this._auth);
   final AuthService _auth;
 
+  /// With [roomPhoto] and/or real IKEA [products], the backend edits the
+  /// user's own photo using the product photos as references, so the render
+  /// shows their room with the suggested products rather than a stock interior.
   Future<Uint8List?> generateRoomImage({
     required String style,
     required String roomType,
     required String description,
-    String? roomAnalysis,
+    Uint8List? roomPhoto,
     List<String> paletteNames = const [],
     List<String> furniture = const [],
+    List<FurnitureProduct> products = const [],
     List<String> layout = const [],
   }) async {
+    // Sample (mock) products have no real photo; the backend only accepts IKEA URLs.
+    final refs = products
+        .where((p) => p.imageUrl?.startsWith('https://www.ikea.com/') ?? false)
+        .take(4)
+        .toList();
+    final room = roomPhoto == null
+        ? ''
+        : " The first image is the client's room: keep its walls, windows, "
+            'floor and camera angle exactly, and remove any watermarks or text.';
+    final items = refs.isNotEmpty
+        ? ' Furnish it with the exact products shown in the '
+            '${roomPhoto == null ? '' : 'other '}reference images, matching '
+            'their shape, colour and material: '
+            '${refs.map((p) => p.name).join(', ')}. Add only small decor '
+            '(plants, cushions, art) beyond these, no other large furniture.'
+        : furniture.isEmpty
+            ? ''
+            : ' Furnish it with: ${furniture.join(', ')}.';
     final palette =
         paletteNames.isEmpty ? '' : ' Colour palette: ${paletteNames.join(', ')}.';
+    final plan = layout.isEmpty ? '' : ' Layout: ${layout.take(3).join(' ')}';
     final brief =
         description.trim().isEmpty ? '' : ' Brief: ${description.trim()}.';
-    final items =
-        furniture.isEmpty ? '' : ' Furnish it with: ${furniture.join(', ')}.';
-    final plan = layout.isEmpty ? '' : ' Layout: ${layout.take(3).join(' ')}';
-    // Only the shell (windows, doors, surfaces) from the photo survey: the full
-    // survey says "room is empty" and mentions watermarks, which the image
-    // model copies literally instead of furnishing the room.
-    final shell = (roomAnalysis ?? '')
-        .split('\n')
-        .where((l) =>
-            l.startsWith('Fixed features:') || l.startsWith('Surfaces:'))
-        .join(' ');
-    final room = shell.isEmpty
-        ? ''
-        : ' Keep the same room shell and camera angle: $shell';
     final prompt =
         'Photorealistic interior design render of a fully furnished, '
         'professionally styled $style $roomType, natural daylight, wide-angle, '
         'magazine quality, no text or watermarks.'
-        '$palette$items$plan$brief$room';
+        '$room$items$palette$plan$brief';
 
     try {
       final res = await http.post(
         Uri.parse('${AppConstants.apiBaseUrl}/api/ai/image'),
         headers: _auth.authHeaders(),
-        body: jsonEncode({'prompt': prompt}),
+        body: jsonEncode({
+          'prompt': prompt,
+          if (roomPhoto != null) 'image': base64Encode(roomPhoto),
+          if (refs.isNotEmpty) 'refs': refs.map((p) => p.imageUrl).toList(),
+        }),
       );
       if (res.statusCode != 200) return null;
       final body = jsonDecode(res.body) as Map<String, dynamic>;

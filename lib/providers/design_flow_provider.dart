@@ -196,7 +196,8 @@ class DesignFlowProvider extends ChangeNotifier {
           style: style,
           roomType: roomType,
           description: description,
-          roomAnalysis: roomPhoto != null ? vlmAnalysis : null,
+          roomPhoto: roomPhoto,
+          products: products,
           paletteNames: draft.colorPalette
               .map((m) => m['name'] ?? '')
               .where((s) => s.isNotEmpty)
