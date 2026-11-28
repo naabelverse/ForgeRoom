@@ -20,6 +20,7 @@ import '../widgets/default_style_sheet.dart';
 import '../widgets/legal_content.dart';
 import '../widgets/measurement_unit_sheet.dart';
 import '../widgets/profile_avatar.dart';
+import '../widgets/support_sheets.dart';
 import 'license_screen.dart';
 import 'login_screen.dart';
 
@@ -179,12 +180,12 @@ class ProfileScreen extends StatelessWidget {
                   _MenuItem(
                     icon: Icons.help_outline_rounded,
                     label: 'Help & support',
-                    onTap: () => _comingSoon(context, 'Help & support'),
+                    onTap: () => showHelpSupportSheet(context),
                   ),
                   _MenuItem(
                     icon: Icons.star_outline_rounded,
                     label: 'Rate ForgeRoom',
-                    onTap: () => _comingSoon(context, 'Rate ForgeRoom'),
+                    onTap: () => showRateAppSheet(context),
                   ),
                 ],
               ),
@@ -294,26 +295,6 @@ class ProfileScreen extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => const _NotificationPreferencesSheet(),
-    );
-  }
-
-  void _comingSoon(BuildContext context, String label) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        backgroundColor: ForgeColors.forgeBlack,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-        content: Text(
-          '$label — coming soon',
-          style: GoogleFonts.inter(
-            color: ForgeColors.forgeCream,
-            fontSize: 13,
-          ),
-        ),
-        duration: const Duration(seconds: 2),
-      ),
     );
   }
 }
