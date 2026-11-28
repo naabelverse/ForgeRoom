@@ -10,7 +10,8 @@ class FurnitureApiService {
 
   Future<List<FurnitureProduct>> searchProducts(List<String> keywords) async {
     final results = <FurnitureProduct>[];
-    for (final raw in keywords.take(6)) {
+    // 4 keywords per design: the RapidAPI IKEA plan is only 250 searches/month.
+    for (final raw in keywords.take(4)) {
       final keyword = raw.trim();
       if (keyword.isEmpty) continue;
       try {
@@ -30,7 +31,7 @@ class FurnitureApiService {
     final uri = Uri.parse(
         '${AppConstants.apiBaseUrl}/api/ai/ikea?keyword=${Uri.encodeComponent(keyword)}');
     final res = await http.get(uri, headers: _auth.authHeaders(json: false));
-    if (res.statusCode != 200) return null; // incl. 503: no Zyla key on backend
+    if (res.statusCode != 200) return null; // incl. 503: no RapidAPI key on backend
 
     final body = jsonDecode(res.body);
     if (body is! Map<String, dynamic>) return null;

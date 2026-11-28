@@ -98,20 +98,49 @@ router.post('/image', (req, res, next) => {
   const key = process.env.OPENAI_API_KEY;
   relay(res, key, 'https://api.openai.com/v1/images/generations', {
     headers: { Authorization: `Bearer ${key}` },
-    body: { model: IMAGE_MODEL, prompt: req.body.prompt, size: '1024x1024', n: 1 },
+    // quality pinned: the default "auto" often picks high, roughly 4x the cost.
+    body: { model: IMAGE_MODEL, prompt: req.body.prompt, size: '1024x1024', quality: 'medium', n: 1 },
   }).catch(next);
 });
 
-// GET /api/ai/ikea?keyword=... -> Zyla IKEA product search (Malaysia)
-router.get('/ikea', (req, res, next) => {
-  const key = process.env.ZYLA_API_KEY;
-  const keyword = encodeURIComponent(String(req.query.keyword || ''));
-  relay(
-    res,
-    key,
-    `https://zylalabs.com/api/2543/ikea+product+details+api/2557/search?keyword=${keyword}&country=my`,
-    { headers: { Authorization: `Bearer ${key}` } }
-  ).catch(next);
+// IKEA Malaysia search via RapidAPI ("IKEA" by RapidAPI-Org). The Basic plan
+// is 250 requests/month, so results are cached per keyword.
+// ponytail: in-memory cache, lost on redeploy and not shared across instances;
+// move to Mongo if the quota still runs out.
+const IKEA_HOST = 'ikea10.p.rapidapi.com';
+const IKEA_TTL_MS = 24 * 60 * 60 * 1000;
+const ikeaCache = new Map(); // keyword -> { at, products }
+
+// GET /api/ai/ikea?keyword=... -> { products: [{ name, image, price, url }] } (top 3)
+router.get('/ikea', async (req, res, next) => {
+  const key = process.env.RAPID_API_KEY;
+  if (!key) return res.status(503).json({ error: 'Furniture search not configured' });
+  const keyword = String(req.query.keyword || '').trim().toLowerCase().slice(0, 100);
+  if (!keyword) return res.status(400).json({ error: 'keyword is required' });
+
+  const hit = ikeaCache.get(keyword);
+  if (hit && Date.now() - hit.at < IKEA_TTL_MS) return res.json({ products: hit.products });
+
+  try {
+    const qs = new URLSearchParams({ country: 'my', language: 'en', query: keyword, page: '1', sort: 'relevance' });
+    const upstream = await fetch(`https://${IKEA_HOST}/api/ikea/v1/search?${qs}`, {
+      headers: { 'x-rapidapi-key': key, 'x-rapidapi-host': IKEA_HOST },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!upstream.ok) return res.status(upstream.status).json({ error: 'Furniture search failed' });
+    const body = await upstream.json();
+    const products = (body.products || []).slice(0, 3).map((p) => ({
+      name: [p.name, p.type_name].filter(Boolean).join(' '),
+      image: p.image || null,
+      price: p.price?.formatted || null,
+      url: p.url || null,
+    }));
+    ikeaCache.set(keyword, { at: Date.now(), products });
+    res.json({ products });
+  } catch (err) {
+    if (err.name === 'TimeoutError') return res.status(504).json({ error: 'Furniture search timed out' });
+    next(err);
+  }
 });
 
 module.exports = router;

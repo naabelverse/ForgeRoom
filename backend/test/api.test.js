@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 // Set before server.js loads dotenv (dotenv never overrides existing vars),
 // so a real key in backend/.env can't make these tests call a paid API.
 process.env.ANTHROPIC_API_KEY = '';
+process.env.RAPID_API_KEY = '';
 process.env.JWT_SECRET = 'test-secret';
 
 const app = require('../server');
@@ -84,6 +85,11 @@ test('/api/feedback rejects bad ratings and long comments', async () => {
     assert.equal((await post('/api/feedback', body)).status, 400, JSON.stringify(body).slice(0, 40));
   }
   assert.equal(saved.length, 0);
+});
+
+test('/api/ai/ikea requires auth and returns 503 without a RapidAPI key', async () => {
+  assert.equal((await fetch(base + '/api/ai/ikea?keyword=sofa')).status, 401);
+  assert.equal((await fetch(base + '/api/ai/ikea?keyword=sofa', { headers: auth })).status, 503);
 });
 
 test('unknown routes return 404', async () => {
