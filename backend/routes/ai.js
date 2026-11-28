@@ -1,5 +1,6 @@
 const express = require('express');
 const Anthropic = require('@anthropic-ai/sdk');
+const IkeaCache = require('../models/IkeaCache');
 
 const router = express.Router();
 
@@ -140,12 +141,9 @@ router.post('/image', async (req, res, next) => {
 });
 
 // IKEA Malaysia search via RapidAPI ("IKEA" by RapidAPI-Org). The Basic plan
-// is 250 requests/month, so results are cached per keyword.
-// ponytail: in-memory cache, lost on redeploy and not shared across instances;
-// move to Mongo if the quota still runs out.
+// is 250 requests/month, so results are cached per keyword in Mongo for 24h.
+// A cache read or write failure only costs a quota hit, never the search.
 const IKEA_HOST = 'ikea10.p.rapidapi.com';
-const IKEA_TTL_MS = 24 * 60 * 60 * 1000;
-const ikeaCache = new Map(); // keyword -> { at, products }
 
 // GET /api/ai/ikea?keyword=... -> { products: [{ name, image, price, url }] } (top 3)
 router.get('/ikea', async (req, res, next) => {
@@ -154,8 +152,8 @@ router.get('/ikea', async (req, res, next) => {
   const keyword = String(req.query.keyword || '').trim().toLowerCase().slice(0, 100);
   if (!keyword) return res.status(400).json({ error: 'keyword is required' });
 
-  const hit = ikeaCache.get(keyword);
-  if (hit && Date.now() - hit.at < IKEA_TTL_MS) return res.json({ products: hit.products });
+  const hit = await IkeaCache.findOne({ keyword }).lean().catch(() => null);
+  if (hit) return res.json({ products: hit.products });
 
   try {
     const qs = new URLSearchParams({ country: 'my', language: 'en', query: keyword, page: '1', sort: 'relevance' });
@@ -171,7 +169,8 @@ router.get('/ikea', async (req, res, next) => {
       price: p.price?.formatted || null,
       url: p.url || null,
     }));
-    ikeaCache.set(keyword, { at: Date.now(), products });
+    IkeaCache.updateOne({ keyword }, { products, cachedAt: new Date() }, { upsert: true })
+      .catch((e) => console.error('IKEA cache write failed:', e.message));
     res.json({ products });
   } catch (err) {
     if (err.name === 'TimeoutError') return res.status(504).json({ error: 'Furniture search timed out' });

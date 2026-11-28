@@ -12,6 +12,7 @@ process.env.JWT_SECRET = 'test-secret';
 const app = require('../server');
 const { signToken } = require('../middleware/auth');
 const Feedback = require('../models/Feedback');
+const IkeaCache = require('../models/IkeaCache');
 
 let base;
 let server;
@@ -95,6 +96,21 @@ test('/api/feedback rejects bad ratings and long comments', async () => {
 test('/api/ai/ikea requires auth and returns 503 without a RapidAPI key', async () => {
   assert.equal((await fetch(base + '/api/ai/ikea?keyword=sofa')).status, 401);
   assert.equal((await fetch(base + '/api/ai/ikea?keyword=sofa', { headers: auth })).status, 503);
+});
+
+test('/api/ai/ikea serves a Mongo cache hit without calling RapidAPI', async () => {
+  const products = [{ name: 'KIVIK sofa', image: null, price: 'RM449', url: null }];
+  const queried = [];
+  IkeaCache.findOne = (q) => (queried.push(q), { lean: async () => ({ products }) });
+  process.env.RAPID_API_KEY = 'unused'; // a real fetch with this key would fail the test
+  try {
+    const res = await fetch(base + '/api/ai/ikea?keyword=%20Sofa%20', { headers: auth });
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { products });
+    assert.deepEqual(queried, [{ keyword: 'sofa' }]);
+  } finally {
+    process.env.RAPID_API_KEY = '';
+  }
 });
 
 test('unknown routes return 404', async () => {
