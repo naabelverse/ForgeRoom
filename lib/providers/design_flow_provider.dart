@@ -201,6 +201,8 @@ class DesignFlowProvider extends ChangeNotifier {
               .map((m) => m['name'] ?? '')
               .where((s) => s.isNotEmpty)
               .toList(),
+          furniture: draft.furnitureKeywords,
+          layout: draft.layoutRecommendations,
         );
         if (bytes != null) {
           generatedImageUrl = await storage.uploadImage(bytes);

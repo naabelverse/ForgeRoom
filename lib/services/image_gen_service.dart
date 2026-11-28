@@ -17,22 +17,32 @@ class ImageGenService {
     required String description,
     String? roomAnalysis,
     List<String> paletteNames = const [],
+    List<String> furniture = const [],
+    List<String> layout = const [],
   }) async {
     final palette =
         paletteNames.isEmpty ? '' : ' Colour palette: ${paletteNames.join(', ')}.';
     final brief =
         description.trim().isEmpty ? '' : ' Brief: ${description.trim()}.';
-    // Keep the user's actual room shell (windows, doors, proportions) so the
-    // render reads as *their* room restyled, not a generic stock interior.
-    final room = (roomAnalysis == null || roomAnalysis.trim().isEmpty)
+    final items =
+        furniture.isEmpty ? '' : ' Furnish it with: ${furniture.join(', ')}.';
+    final plan = layout.isEmpty ? '' : ' Layout: ${layout.take(3).join(' ')}';
+    // Only the shell (windows, doors, surfaces) from the photo survey: the full
+    // survey says "room is empty" and mentions watermarks, which the image
+    // model copies literally instead of furnishing the room.
+    final shell = (roomAnalysis ?? '')
+        .split('\n')
+        .where((l) =>
+            l.startsWith('Fixed features:') || l.startsWith('Surfaces:'))
+        .join(' ');
+    final room = shell.isEmpty
         ? ''
-        : ' Keep the existing room shell described here (same window/door '
-            'positions, proportions and camera angle), restyled: '
-            '${roomAnalysis.trim()}';
+        : ' Keep the same room shell and camera angle: $shell';
     final prompt =
-        'Photorealistic interior design render of a $style $roomType, '
-        'professionally staged, natural daylight, wide-angle, magazine quality.'
-        '$palette$brief$room';
+        'Photorealistic interior design render of a fully furnished, '
+        'professionally styled $style $roomType, natural daylight, wide-angle, '
+        'magazine quality, no text or watermarks.'
+        '$palette$items$plan$brief$room';
 
     try {
       final res = await http.post(
