@@ -7,9 +7,9 @@ import '../utils/theme.dart';
 import 'home_screen.dart';
 import 'landing_screen.dart';
 
-/// Splash: a warm room photo full-bleed under a soft dark wash, the house
-/// logo and serif wordmark in cream. The photo settles from a slight zoom
-/// while the mark fades up, then an auth-aware hand-off after ~1.6s.
+/// Splash: "lights on". A warm living room starts in the dark; the room
+/// brightens and a warm glow spreads from the ceiling light while the house
+/// logo appears and the wordmark rises letter by letter. Hands off after 2s.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
   @override
@@ -17,9 +17,11 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
+  static const _word = 'ForgeRoom';
+
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1600),
+    duration: const Duration(milliseconds: 2000),
   );
 
   @override
@@ -41,6 +43,10 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     Navigator.pushReplacement(context, ForgeAnimations.fadeThrough(next));
   }
 
+  /// Eased 0..1 progress of the slice [start, start + length] of the timeline.
+  double _t(double start, double length, {Curve curve = ForgeMotion.easeOut}) =>
+      curve.transform(((_c.value - start) / length).clamp(0.0, 1.0));
+
   @override
   Widget build(BuildContext context) {
     final still = MediaQuery.disableAnimationsOf(context);
@@ -50,47 +56,77 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
       body: AnimatedBuilder(
         animation: _c,
         builder: (_, __) {
-          final zoom = still ? 1.0 : 1.08 - 0.08 * ForgeMotion.easeOut.transform(_c.value);
-          final mark = still ? 1.0 : ForgeMotion.easeOut.transform(((_c.value - 0.15) / 0.4).clamp(0.0, 1.0));
+          double t(double s, double l, {Curve curve = ForgeMotion.easeOut}) => still ? 1 : _t(s, l, curve: curve);
+          final lights = t(0.0, 0.6, curve: ForgeMotion.easeInOut);
+          final logo = t(0.2, 0.3);
+          final tagline = t(0.7, 0.2);
           return Stack(
             fit: StackFit.expand,
             children: [
               Transform.scale(
-                scale: zoom,
+                scale: 1.05 - 0.05 * lights,
                 child: Image.asset(
-                  'assets/images/hero_collage_2.jpg',
+                  'assets/images/landing_bg.jpg',
                   fit: BoxFit.cover,
-                  alignment: const Alignment(0, 0.3),
+                  alignment: const Alignment(0, 0.2),
                   errorBuilder: (_, __, ___) => const ColoredBox(color: ForgeColors.ink),
                 ),
               ),
-              // Legibility wash: deepest where the mark sits.
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    center: Alignment(0, -0.3),
-                    radius: 0.9,
-                    colors: [Color(0xCC2B211A), Color(0x802B211A)],
+              // The dark room: lifts as the lights come on, but keeps enough
+              // depth for cream type to read.
+              ColoredBox(color: ForgeColors.ink.withValues(alpha: 0.94 - 0.42 * lights)),
+              // Warm glow spreading from the ceiling light.
+              Opacity(
+                opacity: lights,
+                child: const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: Alignment(0.1, -0.55),
+                      radius: 0.85,
+                      colors: [Color(0x55F3C08A), Color(0x00F3C08A)],
+                    ),
                   ),
                 ),
               ),
               Align(
-                alignment: const Alignment(0, -0.3),
-                child: Opacity(
-                  opacity: mark,
-                  child: Transform.translate(
-                    offset: Offset(0, (1 - mark) * 8),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Image.asset('assets/logo.png', width: 190, height: 190, color: cream, errorBuilder: (_, __, ___) => const SizedBox(height: 190)),
-                        const SizedBox(height: 6),
-                        Text('ForgeRoom', style: ForgeType.display(fontSize: 44, height: 1, color: cream)),
-                        const SizedBox(height: 10),
-                        Text('AI interior design', style: ForgeType.ui(fontSize: 15.5, fontWeight: FontWeight.w500, color: cream.withValues(alpha: 0.85))),
-                      ],
+                alignment: const Alignment(0, -0.38),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Opacity(
+                      opacity: logo,
+                      child: Transform.translate(
+                        offset: Offset(0, (1 - logo) * 10),
+                        child: Image.asset('assets/logo.png', width: 180, height: 180, color: cream, errorBuilder: (_, __, ___) => const SizedBox(height: 180)),
+                      ),
                     ),
-                  ),
+                    Semantics(
+                      label: _word,
+                      excludeSemantics: true,
+                      child: Row(
+                        key: const ValueKey('splash-wordmark'),
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (var i = 0; i < _word.length; i++)
+                            Builder(builder: (_) {
+                              final l = t(0.35 + i * 0.035, 0.25);
+                              return Opacity(
+                                opacity: l,
+                                child: Transform.translate(
+                                  offset: Offset(0, (1 - l) * 14),
+                                  child: Text(_word[i], style: ForgeType.display(fontSize: 46, height: 1.1, color: cream)),
+                                ),
+                              );
+                            }),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Opacity(
+                      opacity: tagline,
+                      child: Text('AI interior design', style: ForgeType.ui(fontSize: 15.5, fontWeight: FontWeight.w500, color: cream.withValues(alpha: 0.85))),
+                    ),
+                  ],
                 ),
               ),
             ],

@@ -18,11 +18,11 @@ void main() {
       ),
     );
 
-    // Mid chip-strip, before the 1.4s hand-off, so the splash is mounted.
-    await tester.pump(const Duration(milliseconds: 700));
+    // Lights on and wordmark in, before the 2s hand-off.
+    await tester.pump(const Duration(milliseconds: 1500));
 
     expect(tester.takeException(), isNull);
-    expect(find.text('ForgeRoom'), findsOneWidget);
+    expect(find.byKey(const ValueKey('splash-wordmark')), findsOneWidget);
     expect(find.text('AI interior design'), findsOneWidget);
 
     // Replace the tree so the controller is disposed before it routes.
