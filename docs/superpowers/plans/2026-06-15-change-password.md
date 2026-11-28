@@ -1,6 +1,6 @@
 # Change Password Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Make the profile screen's "Change password" item fully functional for signed-in users via a bottom sheet (current → new → confirm), backed by a new authenticated backend endpoint.
 
@@ -22,7 +22,7 @@
 - Modify: `lib/screens/register_screen.dart` (remove private `_validateStrongPassword`, point call site at shared fn)
 - Modify: `lib/screens/forgot_password_screen.dart` (same)
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `test/validators_test.dart`:
 
@@ -57,12 +57,12 @@ void main() {
 }
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `flutter test test/validators_test.dart`
 Expected: FAIL — compile error, `validateStrongPassword` is not defined in `validators.dart`.
 
-- [ ] **Step 3: Add the shared validator**
+- [x] **Step 3: Add the shared validator**
 
 Append to `lib/utils/validators.dart`:
 
@@ -84,12 +84,12 @@ String? validateStrongPassword(String? v) {
 }
 ```
 
-- [ ] **Step 4: Run the test to verify it passes**
+- [x] **Step 4: Run the test to verify it passes**
 
 Run: `flutter test test/validators_test.dart`
 Expected: PASS (7 tests).
 
-- [ ] **Step 5: Point the two existing call sites at the shared function**
+- [x] **Step 5: Point the two existing call sites at the shared function**
 
 In `lib/screens/register_screen.dart`:
 - Ensure `import '../utils/validators.dart';` is present (it already imports validators for `validateFullName`/`nameInputFormatters` — confirm).
@@ -102,12 +102,12 @@ In `lib/screens/forgot_password_screen.dart`:
 - Change `validator: _validateStrongPassword,` (in `_buildPasswordStep`, around line 506) to `validator: validateStrongPassword,`.
 - Leave the local `_validateEmail` function as-is (out of scope).
 
-- [ ] **Step 6: Analyze**
+- [x] **Step 6: Analyze**
 
 Run: `flutter analyze lib/utils/validators.dart lib/screens/register_screen.dart lib/screens/forgot_password_screen.dart`
 Expected: No issues (no "unused element" warnings for the deleted private functions).
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add test/validators_test.dart lib/utils/validators.dart lib/screens/register_screen.dart lib/screens/forgot_password_screen.dart
@@ -122,7 +122,7 @@ git commit -m "Centralize strong-password validator in validators.dart"
 - Modify: `backend/models/User.js` (`toJSON`)
 - Modify: `backend/routes/auth.js` (new route)
 
-- [ ] **Step 1: Add `hasPassword` to the user payload**
+- [x] **Step 1: Add `hasPassword` to the user payload**
 
 In `backend/models/User.js`, replace the `toJSON` method:
 
@@ -136,7 +136,7 @@ userSchema.methods.toJSON = function () {
 };
 ```
 
-- [ ] **Step 2: Add the change-password route**
+- [x] **Step 2: Add the change-password route**
 
 In `backend/routes/auth.js`, add this route immediately after the `PATCH /me`
 handler and before `module.exports = router;`:
@@ -190,7 +190,7 @@ router.post('/change-password', authRequired, async (req, res, next) => {
 });
 ```
 
-- [ ] **Step 3: Manually verify the endpoint**
+- [x] **Step 3: Manually verify the endpoint**
 
 Start the backend (from `backend/`): `npm run dev` (requires MongoDB running; the
 repo has a `.mongo-data` dir, so a local mongod is expected).
@@ -232,7 +232,7 @@ curl -s -o /dev/null -w "%{http_code}\n" -X POST http://localhost:3000/api/auth/
 Expected: `401`, `400`, `{"ok":true}`, `200` respectively. Also confirm the login
 response body contains `"hasPassword":true` and NOT `passwordHash`.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add backend/models/User.js backend/routes/auth.js
@@ -248,7 +248,7 @@ git commit -m "Add authenticated change-password endpoint and hasPassword flag"
 - Modify: `lib/services/auth_service.dart`
 - Modify: `lib/providers/auth_notifier.dart`
 
-- [ ] **Step 1: Add `hasPassword` to `AppUser`**
+- [x] **Step 1: Add `hasPassword` to `AppUser`**
 
 In `lib/models/user.dart`:
 
@@ -280,7 +280,7 @@ In `toJson()` (so cached sessions keep the flag), add:
         'hasPassword': hasPassword,
 ```
 
-- [ ] **Step 2: Add `changePassword` to `AuthService`**
+- [x] **Step 2: Add `changePassword` to `AuthService`**
 
 In `lib/services/auth_service.dart`, add after the `resetPassword` method:
 
@@ -310,7 +310,7 @@ In `lib/services/auth_service.dart`, add after the `resetPassword` method:
   }
 ```
 
-- [ ] **Step 3: Add `changePassword` to `AuthNotifier`**
+- [x] **Step 3: Add `changePassword` to `AuthNotifier`**
 
 In `lib/providers/auth_notifier.dart`, add after `resetPassword`:
 
@@ -326,12 +326,12 @@ In `lib/providers/auth_notifier.dart`, add after `resetPassword`:
   }
 ```
 
-- [ ] **Step 4: Analyze**
+- [x] **Step 4: Analyze**
 
 Run: `flutter analyze lib/models/user.dart lib/services/auth_service.dart lib/providers/auth_notifier.dart`
 Expected: No issues.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add lib/models/user.dart lib/services/auth_service.dart lib/providers/auth_notifier.dart
@@ -345,12 +345,12 @@ git commit -m "Add changePassword to auth service/notifier and hasPassword to us
 **Files:**
 - Modify: `lib/screens/profile_screen.dart`
 
-- [ ] **Step 1: Confirm the shared validator import**
+- [x] **Step 1: Confirm the shared validator import**
 
 At the top of `lib/screens/profile_screen.dart`, confirm
 `import '../utils/validators.dart';` is present (it is — used by `validateFullName`).
 
-- [ ] **Step 2: Wire the menu item**
+- [x] **Step 2: Wire the menu item**
 
 Replace the "Change password" `_MenuItem` (currently `onTap: () => _comingSoon(context, 'Change password')`) with a call to a new `_changePassword` handler. The `build` method already has `final user = auth.service.currentUser;`. Change the item to:
 
@@ -365,7 +365,7 @@ Replace the "Change password" `_MenuItem` (currently `onTap: () => _comingSoon(c
                   ),
 ```
 
-- [ ] **Step 3: Add the `_changePassword` handler**
+- [x] **Step 3: Add the `_changePassword` handler**
 
 In the `ProfileScreen` class, add next to `_editProfile` / `_comingSoon`:
 
@@ -404,7 +404,7 @@ In the `ProfileScreen` class, add next to `_editProfile` / `_comingSoon`:
   }
 ```
 
-- [ ] **Step 4: Add the `_ChangePasswordSheet` and `_PasswordField` widgets**
+- [x] **Step 4: Add the `_ChangePasswordSheet` and `_PasswordField` widgets**
 
 Append to `lib/screens/profile_screen.dart` (top-level, e.g. after
 `_EditProfileSheetState`). It reuses the existing `_SaveButton` widget already
@@ -794,12 +794,12 @@ class _PasswordField extends StatelessWidget {
 }
 ```
 
-- [ ] **Step 5: Analyze**
+- [x] **Step 5: Analyze**
 
 Run: `flutter analyze lib/screens/profile_screen.dart`
 Expected: No issues.
 
-- [ ] **Step 6: Manual UI walkthrough**
+- [x] **Step 6: Manual UI walkthrough**
 
 With the backend running and a test email/password account signed in:
 1. Profile → Account & Security → Change password opens the sheet.
@@ -808,7 +808,7 @@ With the backend running and a test email/password account signed in:
 4. Valid change → sheet closes, "Password updated" snackbar; re-login with the new password works.
 5. (If a Google account is available) the menu item shows the friendly "uses Google sign-in" snackbar instead of opening the sheet.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add lib/screens/profile_screen.dart

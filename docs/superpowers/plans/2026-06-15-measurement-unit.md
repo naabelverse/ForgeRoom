@@ -1,6 +1,6 @@
 # Measurement Unit Preference Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Let the user pick a room-dimension unit (cm / m / ft / in) from a bottom sheet opened from Profile → Preferences → Measurement unit, persist it with SharedPreferences, and reflect it live on the profile row.
 
@@ -28,7 +28,7 @@ No existing file is restructured beyond the one-line `_MenuSection` type widen, 
 - Create: `lib/utils/measurement_unit.dart`
 - Test: `test/measurement_unit_test.dart`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `test/measurement_unit_test.dart`:
 
@@ -79,12 +79,12 @@ void main() {
 }
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `flutter test test/measurement_unit_test.dart`
 Expected: FAIL — `Target of URI doesn't exist: 'package:forgeroom/utils/measurement_unit.dart'` (file not created yet).
 
-- [ ] **Step 3: Write the minimal implementation**
+- [x] **Step 3: Write the minimal implementation**
 
 Create `lib/utils/measurement_unit.dart`:
 
@@ -152,12 +152,12 @@ class MeasurementUnitPreference {
 }
 ```
 
-- [ ] **Step 4: Run the test to verify it passes**
+- [x] **Step 4: Run the test to verify it passes**
 
 Run: `flutter test test/measurement_unit_test.dart`
 Expected: PASS (all 5 tests).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add lib/utils/measurement_unit.dart test/measurement_unit_test.dart
@@ -172,7 +172,7 @@ git commit -m "Add MeasurementUnit enum and SharedPreferences-backed preference"
 - Create: `lib/widgets/measurement_unit_sheet.dart`
 - Test: `test/measurement_unit_sheet_test.dart`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `test/measurement_unit_sheet_test.dart`:
 
@@ -273,12 +273,12 @@ void main() {
 }
 ```
 
-- [ ] **Step 2: Run the test to verify it fails**
+- [x] **Step 2: Run the test to verify it fails**
 
 Run: `flutter test test/measurement_unit_sheet_test.dart`
 Expected: FAIL — `Target of URI doesn't exist: 'package:forgeroom/widgets/measurement_unit_sheet.dart'`.
 
-- [ ] **Step 3: Write the minimal implementation**
+- [x] **Step 3: Write the minimal implementation**
 
 Create `lib/widgets/measurement_unit_sheet.dart`:
 
@@ -554,12 +554,12 @@ class _SelectIndicator extends StatelessWidget {
 }
 ```
 
-- [ ] **Step 4: Run the test to verify it passes**
+- [x] **Step 4: Run the test to verify it passes**
 
 Run: `flutter test test/measurement_unit_sheet_test.dart`
 Expected: PASS (all 3 tests).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add lib/widgets/measurement_unit_sheet.dart test/measurement_unit_sheet_test.dart
@@ -573,7 +573,7 @@ git commit -m "Add measurement unit selection bottom sheet"
 **Files:**
 - Modify: `lib/screens/profile_screen.dart`
 
-- [ ] **Step 1: Add the two imports**
+- [x] **Step 1: Add the two imports**
 
 In `lib/screens/profile_screen.dart`, alongside the existing `../utils/...` and
 `../widgets/...` imports, add:
@@ -583,7 +583,7 @@ import '../utils/measurement_unit.dart';
 import '../widgets/measurement_unit_sheet.dart';
 ```
 
-- [ ] **Step 2: Widen `_MenuSection.items` to accept any widget**
+- [x] **Step 2: Widen `_MenuSection.items` to accept any widget**
 
 The row needs to be a stateful widget, not a plain `_MenuItem`. Change the field
 type so the section can hold it. Find:
@@ -608,7 +608,7 @@ class _MenuSection extends StatelessWidget {
 `child: item`, so no other change is needed. Every existing caller passes
 `_MenuItem`s, which are `Widget`s.)
 
-- [ ] **Step 3: Replace the static Measurement-unit menu item**
+- [x] **Step 3: Replace the static Measurement-unit menu item**
 
 Find this entry inside the `Preferences` `_MenuSection`:
 
@@ -627,7 +627,7 @@ Replace it with:
                   const _MeasurementUnitRow(),
 ```
 
-- [ ] **Step 4: Add the `_MeasurementUnitRow` widget**
+- [x] **Step 4: Add the `_MeasurementUnitRow` widget**
 
 Immediately after the `_MenuItem` class (the class that ends around the
 `showChevron` row), add:
@@ -676,12 +676,12 @@ class _MeasurementUnitRowState extends State<_MeasurementUnitRow> {
 }
 ```
 
-- [ ] **Step 5: Analyze**
+- [x] **Step 5: Analyze**
 
 Run: `flutter analyze lib/screens/profile_screen.dart lib/widgets/measurement_unit_sheet.dart lib/utils/measurement_unit.dart`
 Expected: `No issues found!` (the previously unused `_comingSoon` is still used by other rows — "Default style", "Help & support", "Rate ForgeRoom" — so no unused-method warning).
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add lib/screens/profile_screen.dart
@@ -694,18 +694,18 @@ git commit -m "Wire measurement unit sheet into the profile preference row"
 
 **Files:** none (verification only)
 
-- [ ] **Step 1: Run the whole test suite**
+- [x] **Step 1: Run the whole test suite**
 
 Run: `flutter test`
 Expected: PASS — the two new test files plus the existing `validators_test.dart`
 and `splash_screen_test.dart`.
 
-- [ ] **Step 2: Analyze the whole project**
+- [x] **Step 2: Analyze the whole project**
 
 Run: `flutter analyze`
 Expected: `No issues found!`
 
-- [ ] **Step 3: Manual smoke (if a device/emulator is available)**
+- [x] **Step 3: Manual smoke (if a device/emulator is available)**
 
 Run: `flutter run`
 Check, in order (covers the five acceptance criteria):
@@ -715,7 +715,7 @@ Check, in order (covers the five acceptance criteria):
 4. Close the sheet, fully restart the app, reopen the sheet → Feet still checked
    and the row still reads `ft`.
 
-- [ ] **Step 4: Final commit (if any manual-fix tweaks were needed)**
+- [x] **Step 4: Final commit (if any manual-fix tweaks were needed)**
 
 ```bash
 git add -A
