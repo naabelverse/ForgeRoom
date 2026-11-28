@@ -13,7 +13,7 @@ description, dimensions, and style preference, and returns a personalized design
 | Mobile | Flutter (Dart), Provider state management, Android API 29+ |
 | Backend | Node.js + Express, MongoDB Atlas, JWT auth |
 | VLM | Anthropic Claude (`claude-sonnet-5-5`, vision) for room photo analysis |
-| LLM | Same Claude model for the design plan (one `ANTHROPIC_API_KEY` covers both); OpenAI `gpt-image-1` is optional, for the room render only |
+| LLM | Same Claude model for the design plan (one `ANTHROPIC_API_KEY` covers both); OpenAI `gpt-image-2` is optional, for the room render only |
 | Furniture | IKEA Product Details API (Zyla API Hub) with graceful mock fallback |
 
 ## Modules (per Chapter 1)

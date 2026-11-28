@@ -17,7 +17,7 @@ const router = express.Router();
 // adaptive thinking plus the reply.
 const CLAUDE_MODEL = 'claude-sonnet-5-5';
 const MAX_TOKENS = 16000;
-const IMAGE_MODEL = 'gpt-image-1';
+const IMAGE_MODEL = 'gpt-image-2'; // gpt-image-1 was retired
 
 // Built lazily so a key added to the env is picked up without code changes;
 // null means "not configured" and the client falls back to demo data.
