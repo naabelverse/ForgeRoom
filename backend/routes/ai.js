@@ -12,7 +12,11 @@ const router = express.Router();
 // Claude does both the photo analysis and the design plan, so one
 // ANTHROPIC_API_KEY drives the whole pipeline. OpenAI is only the optional
 // room render.
-const CLAUDE_MODEL = 'claude-sonnet-4-6';
+// Effort is left at the model default (high): accuracy of the photo survey
+// and plan matters more than a few seconds of latency. max_tokens covers
+// adaptive thinking plus the reply.
+const CLAUDE_MODEL = 'claude-sonnet-5-5';
+const MAX_TOKENS = 16000;
 const IMAGE_MODEL = 'gpt-image-1';
 
 // Built lazily so a key added to the env is picked up without code changes;
@@ -32,11 +36,22 @@ function mediaType(b64) {
 
 // Sends one Claude request and replies with the Message JSON
 // ({ content: [{ type: 'text', text }] , ... }), or the upstream error status.
-async function askClaude(res, messages, maxTokens) {
+async function askClaude(res, messages) {
   const client = claude();
   if (!client) return res.status(503).json({ error: 'AI provider not configured' });
   try {
-    const msg = await client.messages.create({ model: CLAUDE_MODEL, max_tokens: maxTokens, messages });
+    // Server-side fallback re-runs a safety decline on another model inside
+    // the same call, so a false-positive refusal doesn't fail the design.
+    const msg = await client.beta.messages.create({
+      model: CLAUDE_MODEL,
+      max_tokens: MAX_TOKENS,
+      messages,
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+    });
+    if (msg.stop_reason === 'refusal') {
+      return res.status(422).json({ error: 'The AI declined this request. Try a different photo or description.' });
+    }
     res.json(msg);
   } catch (err) {
     if (err instanceof Anthropic.APIError) {
@@ -70,12 +85,12 @@ router.post('/vlm', (req, res, next) => {
       { type: 'image', source: { type: 'base64', media_type: mediaType(image), data: image } },
       { type: 'text', text: prompt },
     ],
-  }], 1500).catch(next);
+  }]).catch(next);
 });
 
 // POST /api/ai/llm  { messages } -> Claude (design draft)
 router.post('/llm', (req, res, next) => {
-  askClaude(res, req.body.messages, 3000).catch(next);
+  askClaude(res, req.body.messages).catch(next);
 });
 
 // POST /api/ai/image  { prompt } -> OpenAI image generation (room render)
