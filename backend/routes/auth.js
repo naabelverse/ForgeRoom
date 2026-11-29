@@ -50,6 +50,7 @@ router.post('/login', async (req, res, next) => {
     if (!user) return res.status(401).json({ error: 'Invalid credentials' });
     const ok = await user.verifyPassword(password);
     if (!ok) return res.status(401).json({ error: 'Invalid credentials' });
+    if (user.status === 'suspended') return res.status(403).json({ error: 'Account suspended' });
 
     const token = signToken(user._id);
     res.json({ token, user });
@@ -230,6 +231,7 @@ router.post('/google', async (req, res, next) => {
       if (!user.avatarUrl && avatarUrl) user.avatarUrl = avatarUrl;
       await user.save();
     }
+    if (user.status === 'suspended') return res.status(403).json({ error: 'Account suspended' });
 
     const token = signToken(user._id);
     res.json({ token, user });

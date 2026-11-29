@@ -13,14 +13,18 @@ const app = require('../server');
 const { signToken } = require('../middleware/auth');
 const Feedback = require('../models/Feedback');
 const IkeaCache = require('../models/IkeaCache');
+const User = require('../models/User');
 
 let base;
 let server;
 const saved = [];
-const auth = { Authorization: `Bearer ${signToken('64b000000000000000000001')}` };
+const USER_ID = '64b000000000000000000001';
+const auth = { Authorization: `Bearer ${signToken(USER_ID)}` };
+const activeUser = async (id) => (id === USER_ID ? { _id: id, role: 'user', status: 'active' } : null);
 
 before(async () => {
   Feedback.create = async (doc) => saved.push(doc); // no Mongo in tests
+  User.findById = activeUser; // authRequired loads the user on every request
   server = app.listen(0);
   await new Promise((r) => server.once('listening', r));
   base = `http://localhost:${server.address().port}`;
@@ -110,6 +114,38 @@ test('/api/ai/ikea serves a Mongo cache hit without calling RapidAPI', async () 
     assert.deepEqual(queried, [{ keyword: 'sofa' }]);
   } finally {
     process.env.RAPID_API_KEY = '';
+  }
+});
+
+test('a suspended user is rejected on authed routes', async () => {
+  User.findById = async (id) => ({ _id: id, role: 'user', status: 'suspended' });
+  try {
+    const res = await post('/api/feedback', { rating: 5 });
+    assert.equal(res.status, 403);
+    assert.deepEqual(await res.json(), { error: 'Account suspended' });
+  } finally {
+    User.findById = activeUser;
+  }
+});
+
+test('a token for a deleted user is rejected', async () => {
+  User.findById = async () => null;
+  try {
+    assert.equal((await post('/api/feedback', { rating: 5 })).status, 401);
+  } finally {
+    User.findById = activeUser;
+  }
+});
+
+test('login refuses a suspended account', async () => {
+  const findOne = User.findOne;
+  User.findOne = async () => ({ _id: USER_ID, status: 'suspended', verifyPassword: async () => true });
+  try {
+    const res = await post('/api/auth/login', { email: 'a@b.co', password: 'password1' }, {});
+    assert.equal(res.status, 403);
+    assert.deepEqual(await res.json(), { error: 'Account suspended' });
+  } finally {
+    User.findOne = findOne;
   }
 });
 

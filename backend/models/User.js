@@ -15,6 +15,8 @@ const userSchema = new mongoose.Schema(
     passwordHash: { type: String, default: null },
     googleId: { type: String, default: null, index: true, sparse: true },
     avatarUrl: { type: String, default: null },
+    role: { type: String, enum: ['user', 'admin'], default: 'user' },
+    status: { type: String, enum: ['active', 'suspended'], default: 'active' },
   },
   { timestamps: true }
 );
