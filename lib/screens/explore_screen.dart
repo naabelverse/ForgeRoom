@@ -129,7 +129,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     ),
     _StyleEntry(
       name: 'Tropical', icon: Icons.beach_access_rounded,
-      description: 'Lush island calm — teak, rattan, leafy greens, and resort-cool serenity.',
+      description: 'Lush island calm — dark timber, capiz-shell light, jungle views, and resort-cool serenity.',
     ),
     _StyleEntry(
       name: 'Mediterranean', icon: Icons.beach_access_rounded,
@@ -155,7 +155,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     ),
     _StyleEntry(
       name: 'Mid-Century Modern', icon: Icons.architecture_rounded,
-      description: 'Retro-fifties soul — warm wood, tapered legs, and bold pops of colour.',
+      description: 'Retro-fifties soul — warm wood, tapered legs, cognac leather, and a sweeping arc lamp.',
     ),
     _StyleEntry(
       name: 'Maximalist', icon: Icons.diamond_rounded,
