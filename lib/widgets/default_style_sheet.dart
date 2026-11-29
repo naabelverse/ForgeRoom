@@ -222,8 +222,7 @@ class _StyleOptionCard extends StatelessWidget {
                       if (_isAuto) ...[
                         const SizedBox(height: 2),
                         Text(
-                          'Starts on ${DefaultStylePreference.fallbackStyle} '
-                          '— pick per design',
+                          'No default — pick per design',
                           style: ForgeType.display(
                             color: ForgeColors.forgeSlate,
                             fontSize: 11.5,

@@ -10,10 +10,10 @@ void main() {
   DesignFlowProvider makeProvider() => DesignFlowProvider(auth: AuthService());
 
   group('DesignFlowProvider default-style seeding', () {
-    test('starts on Minimalist before any preference load', () {
+    test('starts with no style before any preference load', () {
       SharedPreferences.setMockInitialValues({});
       final p = makeProvider();
-      expect(p.style, 'Minimalist');
+      expect(p.style, isEmpty);
     });
 
     test('loadDefaultStyle seeds a saved concrete style for a fresh design',
@@ -37,11 +37,11 @@ void main() {
       expect(p.style, 'Industrial');
     });
 
-    test('loadDefaultStyle with Auto leaves the style on Minimalist', () async {
+    test('loadDefaultStyle with Auto leaves the style empty', () async {
       SharedPreferences.setMockInitialValues({}); // Auto
       final p = makeProvider();
       await p.loadDefaultStyle();
-      expect(p.style, 'Minimalist');
+      expect(p.style, isEmpty);
       expect(p.hasUnsavedInput, isFalse);
     });
 

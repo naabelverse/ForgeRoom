@@ -46,7 +46,7 @@ class DesignFlowProvider extends ChangeNotifier {
   double widthM = 3;
   double heightM = 2.8;
   String style = DefaultStylePreference.fallbackStyle;
-  String roomType = 'Bedroom';
+  String roomType = '';
 
   // The Explore mood the current design was started from, if any (e.g.
   // 'Moody & Bold'). Single source of truth for "Suggested for this mood" in
@@ -131,7 +131,7 @@ class DesignFlowProvider extends ChangeNotifier {
       widthM != 3 ||
       heightM != 2.8 ||
       style != _defaultStyle ||
-      roomType != 'Bedroom' ||
+      roomType.isNotEmpty ||
       mood.isNotEmpty;
 
   void reset() {
@@ -141,6 +141,7 @@ class DesignFlowProvider extends ChangeNotifier {
     widthM = 3;
     heightM = 2.8;
     style = _defaultStyle;
+    roomType = '';
     _styleChosen = false;
     mood = '';
     stage = DesignFlowStage.idle;

@@ -18,9 +18,10 @@ class DefaultStylePreference {
   /// Sentinel meaning "no forced preference" — resolves to [fallbackStyle].
   static const String auto = 'Auto';
 
-  /// The concrete style [auto] resolves to, and the design flow's own starting
-  /// style. Must stay equal to `DesignFlowProvider`'s initial style.
-  static const String fallbackStyle = 'Minimalist';
+  /// What [auto] resolves to: no style, so the user must pick one per design
+  /// (style is required on the Input screen). Must stay equal to
+  /// `DesignFlowProvider`'s initial style.
+  static const String fallbackStyle = '';
 
   /// The value a fresh install starts on.
   static const String defaultValue = auto;

@@ -29,13 +29,6 @@ class _InputScreenState extends State<InputScreen> {
   final _height = TextEditingController();
   final _picker = ImagePicker();
 
-  // Room dimensions live in the design flow in metres; these are the canonical
-  // defaults a fresh form starts from, shown converted into whatever unit the
-  // user picked in Profile → Measurement unit.
-  static const _defaultLengthM = 4.0;
-  static const _defaultWidthM = 3.0;
-  static const _defaultHeightM = 2.8;
-
   // The unit the dimension fields are displayed and entered in. Loaded from the
   // saved preference; stays the default until that load resolves.
   MeasurementUnit _unit = MeasurementUnitPreference.defaultUnit;
@@ -43,11 +36,11 @@ class _InputScreenState extends State<InputScreen> {
   @override
   void initState() {
     super.initState();
-    // Seed with the defaults in the assumed default unit, then reconcile with
-    // the actually-saved unit once it loads.
-    _length.text = _format(_unit.fromMetres(_defaultLengthM));
-    _width.text = _format(_unit.fromMetres(_defaultWidthM));
-    _height.text = _format(_unit.fromMetres(_defaultHeightM));
+    // Size is required and starts empty; rebuild as it's typed so the
+    // Generate button enables the moment all three are valid.
+    for (final c in [_length, _width, _height]) {
+      c.addListener(() => setState(() {}));
+    }
     _loadUnit();
     // Seed the style picker from the saved "Default style" preference. No-op
     // once the user (or an Explore deep-link) has already chosen a style for
@@ -89,10 +82,11 @@ class _InputScreenState extends State<InputScreen> {
     return s;
   }
 
-  /// Parses a field value (in the current unit) into metres, or null if blank.
+  /// Parses a field value (in the current unit) into metres, or null if blank
+  /// or not a positive number.
   double? _metresFrom(String text) {
     final value = double.tryParse(text.trim());
-    return value == null ? null : _unit.toMetres(value);
+    return value == null || value <= 0 ? null : _unit.toMetres(value);
   }
 
   @override
@@ -119,11 +113,8 @@ class _InputScreenState extends State<InputScreen> {
     p.setDescription(_description.text.trim());
     // Fields are entered in the user's chosen unit; convert back to the metres
     // the design flow and AI prompt work in.
-    p.setDimensions(
-      l: _metresFrom(_length.text) ?? p.lengthM,
-      w: _metresFrom(_width.text) ?? p.widthM,
-      h: _metresFrom(_height.text) ?? p.heightM,
-    );
+    // canSubmit guarantees all three parse.
+    p.setDimensions(l: _metresFrom(_length.text), w: _metresFrom(_width.text), h: _metresFrom(_height.text));
     Navigator.push(context, ForgeAnimations.fadeThrough(const LoadingScreen()));
     p.runDesignPipeline();
   }
@@ -131,9 +122,15 @@ class _InputScreenState extends State<InputScreen> {
   @override
   Widget build(BuildContext context) {
     final flow = context.watch<DesignFlowProvider>();
-    // Style is optional — a mood-started design carries its vibe in the
-    // description instead, so only room type is required to submit.
-    final canSubmit = flow.roomType.isNotEmpty;
+    // Photo, room type, style and size are all required so the output fits the
+    // real room. [missing] names what's left, in on-screen order.
+    final missing = [
+      if (flow.roomPhoto == null) 'a photo',
+      if (flow.roomType.isEmpty) 'a room type',
+      if (flow.style.isEmpty) 'a style',
+      if ([_length, _width, _height].any((c) => _metresFrom(c.text) == null)) 'the room size',
+    ];
+    final canSubmit = missing.isEmpty;
 
     // "Style" is mood-aware: a mood (the single source of truth in the flow)
     // drives a "Suggested for this mood" featured set; otherwise the "Popular"
@@ -152,7 +149,7 @@ class _InputScreenState extends State<InputScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(ForgeSpace.gutter, ForgeSpace.md, ForgeSpace.gutter, ForgeSpace.xxl),
             children: [
-              const EditorialPageHeader(title: 'New design', eyebrow: 'A photo and a room type are enough to start.'),
+              const EditorialPageHeader(title: 'New design', eyebrow: 'Fill in the required sections so the design fits your room.'),
               const SizedBox(height: ForgeSpace.xl),
               _PhotoPicker(
                 bytes: flow.roomPhoto,
@@ -169,9 +166,7 @@ class _InputScreenState extends State<InputScreen> {
               ),
               _Section(
                 title: 'Style',
-                hint: flow.style.isEmpty
-                    ? (useMoodSuggestions ? 'Suggested for this mood. Optional.' : 'Optional. Without one, ForgeRoom follows your description.')
-                    : (useMoodSuggestions ? 'Suggested for this mood' : 'Popular styles'),
+                hint: useMoodSuggestions ? 'Required. Suggested for this mood.' : 'Required. Popular styles.',
                 action: flow.style.isEmpty ? null : 'Clear',
                 onAction: () => context.read<DesignFlowProvider>().setStyle(''),
               ),
@@ -204,7 +199,7 @@ class _InputScreenState extends State<InputScreen> {
                 style: ForgeType.ui(fontSize: 16, height: 1.45, color: ForgeColors.ink),
                 decoration: const InputDecoration(hintText: 'Bright corner bedroom, window facing west, keep the wardrobe…'),
               ),
-              _Section(title: 'Size', hint: 'In ${_unit.label.toLowerCase()}. A rough guess is fine.'),
+              _Section(title: 'Size', hint: 'Required. In ${_unit.label.toLowerCase()}, a rough guess is fine.'),
               Row(
                 children: [
                   Expanded(child: _DimField(controller: _length, label: 'Length', suffix: _unit.code)),
@@ -235,7 +230,7 @@ class _InputScreenState extends State<InputScreen> {
                     ? const SizedBox(width: double.infinity)
                     : Padding(
                         padding: const EdgeInsets.only(top: ForgeSpace.sm),
-                        child: Text('Pick a room type to continue.', style: ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft)),
+                        child: Text('Still needed: ${missing.join(', ')}.', textAlign: TextAlign.center, style: ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft)),
                       ),
               ),
             ],
@@ -454,7 +449,7 @@ class _PhotoPicker extends StatelessWidget {
                   const SizedBox(height: ForgeSpace.sm),
                   Text('Add a photo of the room', style: ForgeType.ui(fontSize: 16, fontWeight: FontWeight.w700, color: ForgeColors.ink)),
                   const SizedBox(height: 2),
-                  Text('Optional, but it makes the result fit your space.', style: ForgeType.ui(fontSize: 13.5, color: ForgeColors.inkSoft)),
+                  Text('Required, so the result fits your space.', style: ForgeType.ui(fontSize: 13.5, color: ForgeColors.inkSoft)),
                 ],
               ),
             ),
