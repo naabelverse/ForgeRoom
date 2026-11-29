@@ -35,7 +35,7 @@ const Map<String, String> _styleImageIds = {
   // Served from web/styles/ by the web deploy, so a full URL, not an id.
   'Art Deco': 'https://forgeroom.naabel.com/styles/art-deco.jpg',
   'Bohemian (Boho)': '1622763853951-ded5a33cb724',
-  'Mid-Century Modern': '1648775933902-f633de370964',
+  'Mid-Century Modern': '1634954156587-45fcb6564120',
   'Maximalist': '1650138318699-a7916aced967',
   'Quiet Luxury': '1757924461488-ef9ad0670978',
   'Neoclassical': '1782392399192-0828e79a941b',
