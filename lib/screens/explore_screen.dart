@@ -193,8 +193,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
   /// Opens [style]'s detail page. [replace] swaps the current detail page
   /// instead of stacking, so hopping between related styles keeps Back one
   /// tap from Explore.
-  void _openStyle(_StyleEntry style, {bool replace = false}) {
-    final vibe = _vibe;
+  void _openStyle(_StyleEntry style, {bool replace = false, _Vibe? seedVibe}) {
+    final vibe = seedVibe ?? _vibe;
     final route = ForgeAnimations.fadeThrough(
       _ExploreDetailScreen(
         title: style.name,
@@ -250,7 +250,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
           description: '${vibe.name} — ${vibe.description}',
         );
       case SurpriseAction.viewDetails:
-        _openStyle(_styleByName(result.style));
+        _openStyle(
+          _styleByName(result.style),
+          seedVibe: _vibes.firstWhere((v) => v.name == result.vibe),
+        );
     }
   }
 
@@ -332,7 +335,7 @@ class _SurprisePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
+    final pill = Material(
       key: const Key('surprise-me'),
       color: ForgeColors.clay,
       shape: const StadiumBorder(),
@@ -353,6 +356,12 @@ class _SurprisePill extends StatelessWidget {
           ),
         ),
       ),
+    );
+    // Visible pill stays compact; the tap target is a full 48 dp tall.
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: SizedBox(height: 48, child: Center(child: pill)),
     );
   }
 }

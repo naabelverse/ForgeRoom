@@ -40,13 +40,19 @@ class SurpriseStyle {
   final String imageUrl;
 }
 
+/// Wheel timings, exposed so tests can step through them.
+const kSurpriseSpin = Duration(milliseconds: 3600);
+const kSurprisePause = Duration(milliseconds: 400);
+const _kCardHeight = 250.0;
+
 enum SurpriseAction { startDesign, viewDetails }
 
 typedef SurpriseResult = ({String style, String vibe, SurpriseAction action});
 
 /// Bottom sheet: spin a 6-vibe wheel (or shuffle [fixedVibe]'s styles), then
-/// flip a card to a random style. [onPicked] fires on every reveal, so the
-/// caller's no-repeat memory survives a dismissed sheet.
+/// flip a card to a random style. [onPicked] fires when a reveal completes
+/// (the flip has finished), so the caller's no-repeat memory survives the sheet
+/// being dismissed afterwards; dismissing mid-reveal records nothing.
 Future<SurpriseResult?> showSurpriseWheel(
   BuildContext context, {
   required List<SurpriseVibe> vibes,
@@ -59,6 +65,7 @@ Future<SurpriseResult?> showSurpriseWheel(
   return showModalBottomSheet<SurpriseResult>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     backgroundColor: ForgeColors.paper,
     showDragHandle: true,
     builder: (_) => _SurpriseSheet(
@@ -108,6 +115,7 @@ class _SurpriseSheetState extends State<_SurpriseSheet> with TickerProviderState
 
   double _rotation = 0; // degrees, clockwise
   int? _landed; // vibe index once chosen
+  int? _wheelWinner; // slice the wheel stopped on; dims the rest at once
   SurpriseStyle? _picked; // shown on the card front from landing
   SurpriseStyle? _result; // set once the flip ends; gates the buttons
   bool _busy = false;
@@ -120,7 +128,7 @@ class _SurpriseSheetState extends State<_SurpriseSheet> with TickerProviderState
   @override
   void initState() {
     super.initState();
-    _spin = AnimationController(vsync: this, duration: const Duration(milliseconds: 4200));
+    _spin = AnimationController(vsync: this, duration: kSurpriseSpin);
     _shuffle = AnimationController(vsync: this, duration: const Duration(milliseconds: 945));
     _flip = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
     if (widget.fixedVibe != null) {
@@ -142,12 +150,17 @@ class _SurpriseSheetState extends State<_SurpriseSheet> with TickerProviderState
     if (_busy) return;
     setState(() {
       _landed = null;
+      _wheelWinner = null;
       _result = null;
       _picked = null;
       _shuffle.reset();
       _flip.reset();
     });
-    if (widget.fixedVibe != null) _reveal(_fixedIndex);
+    if (widget.fixedVibe != null) {
+      _reveal(_fixedIndex);
+    } else {
+      _spinWheel();
+    }
   }
 
   Future<void> _spinWheel() async {
@@ -175,8 +188,9 @@ class _SurpriseSheetState extends State<_SurpriseSheet> with TickerProviderState
       if (!mounted) return;
       _spin.removeListener(tick);
     }
+    setState(() => _wheelWinner = index);
     if (!MediaQuery.disableAnimationsOf(context)) {
-      await Future.delayed(const Duration(milliseconds: 900));
+      await Future.delayed(kSurprisePause);
       if (!mounted) return;
     }
     await _reveal(index);
@@ -230,7 +244,8 @@ class _SurpriseSheetState extends State<_SurpriseSheet> with TickerProviderState
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (!fixed) ...[
+            // The wheel gives way to the face-down card once it has landed.
+            if (!fixed && landed == null) ...[
               SizedBox(
                 width: 220,
                 height: 236,
@@ -241,11 +256,13 @@ class _SurpriseSheetState extends State<_SurpriseSheet> with TickerProviderState
                       top: 16,
                       child: Transform.rotate(
                         angle: _rotation * pi / 180,
-                        child: CustomPaint(
-                          size: const Size(220, 220),
-                          painter: _WheelPainter(
-                            vibes: widget.vibes,
-                            winner: done ? landed : null,
+                        child: RepaintBoundary(
+                          child: CustomPaint(
+                            size: const Size(220, 220),
+                            painter: _WheelPainter(
+                              vibes: widget.vibes,
+                              winner: _wheelWinner,
+                            ),
                           ),
                         ),
                       ),
@@ -257,10 +274,13 @@ class _SurpriseSheetState extends State<_SurpriseSheet> with TickerProviderState
               const SizedBox(height: 12),
             ],
             if (vibe != null) ...[
-              Text(
-                fixed ? 'Shuffling $vibe' : 'You landed on $vibe',
-                style: ForgeType.display(
-                    fontSize: 18, fontWeight: FontWeight.w600, color: ForgeColors.ink),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  fixed ? 'Shuffling $vibe' : 'You landed on $vibe',
+                  style: ForgeType.display(
+                      fontSize: 18, fontWeight: FontWeight.w600, color: ForgeColors.ink),
+                ),
               ),
               const SizedBox(height: 12),
               _FlipCard(
@@ -370,7 +390,7 @@ class _CardBack extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(ForgeRadius.card),
       child: SizedBox(
-        height: 210,
+        height: _kCardHeight,
         width: double.infinity,
         child: Stack(
           fit: StackFit.expand,
@@ -406,6 +426,7 @@ class _CardFront extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       key: const Key('surprise-result'),
+      height: _kCardHeight,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: Colors.white,
@@ -443,18 +464,26 @@ class _CardFront extends StatelessWidget {
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(style.name,
-                    style: ForgeType.display(
-                        fontSize: 22, fontWeight: FontWeight.w600, color: ForgeColors.ink)),
-                const SizedBox(height: 4),
-                Text(style.description,
-                    style: ForgeType.ui(fontSize: 13, height: 1.4, color: ForgeColors.inkSoft)),
-              ],
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(style.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: ForgeType.display(
+                          fontSize: 22, fontWeight: FontWeight.w600, color: ForgeColors.ink)),
+                  const SizedBox(height: 4),
+                  Flexible(
+                    child: Text(style.description,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: ForgeType.ui(fontSize: 13, height: 1.4, color: ForgeColors.inkSoft)),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -498,6 +527,7 @@ class _WheelPainter extends CustomPainter {
         textDirection: TextDirection.ltr,
       )..layout();
       icon.paint(canvas, Offset(-icon.width / 2, -icon.height - 2));
+      icon.dispose();
       final label = TextPainter(
         text: TextSpan(
           text: vibes[i].name.split(' & ').join('\n'),
@@ -507,6 +537,7 @@ class _WheelPainter extends CustomPainter {
         textDirection: TextDirection.ltr,
       )..layout();
       label.paint(canvas, Offset(-label.width / 2, 0));
+      label.dispose();
       canvas.restore();
     }
     canvas.drawCircle(

@@ -62,10 +62,10 @@ void main() {
       await t.pumpAndSettle();
     }
 
-    // pumpAndSettle stops during the 900 ms post-spin pause (no frame scheduled).
+    // pumpAndSettle stops during the post-spin pause (no frame scheduled).
     Future<void> settle(WidgetTester t) async {
       await t.pumpAndSettle();
-      await t.pump(const Duration(milliseconds: 1000));
+      await t.pump(kSurprisePause + const Duration(milliseconds: 100));
       await t.pumpAndSettle();
     }
 
@@ -162,16 +162,63 @@ void main() {
       await t.pump(const Duration(seconds: 1));
       await t.tapAt(const Offset(10, 10));
       await t.pumpAndSettle();
+      expect(find.text('Spinning…'), findsNothing); // sheet closed
       expect(t.takeException(), isNull);
     });
 
+    testWidgets('View details seeds the landed vibe, not the selected one', (t) async {
+      await pumpExplore(t);
+      await t.tap(find.text('Moody & Bold').first);
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField), 'a'); // search ignores the vibe
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('surprise-me')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('surprise-spin')));
+      await settle(t);
+      final vibe = landedVibe(t);
+      final style = resultStyle(t);
+      await t.tap(find.text('View details'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Start a design'));
+      await t.pumpAndSettle();
+      expect(started, hasLength(1));
+      expect(started.single['style'], style);
+      expect(started.single['mood'], vibe);
+      expect(started.single['description'], startsWith('$vibe — '));
+    });
+
+    testWidgets('Spin again spins at once and the wheel gives way to the card', (t) async {
+      await pumpExplore(t);
+      await t.tap(find.byKey(const Key('surprise-me')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('surprise-spin')));
+      await settle(t);
+      expect(find.byType(CustomPaint).evaluate().where((e) => e.size == const Size(220, 220)),
+          isEmpty); // wheel hidden once the card is up
+      await t.tap(find.text('Spin again'));
+      await t.pump(const Duration(milliseconds: 500));
+      expect(spins, 2);
+      expect(find.text('Spinning…'), findsOneWidget);
+      await settle(t);
+      expect(find.byKey(const Key('surprise-result')), findsOneWidget);
+    });
+
+    // 480 wide: the narrowest tried (step 20) where the existing Explore grid does not overflow under the test font.
     testWidgets('reduced motion shows the result without animating', (t) async {
-      await pumpExplore(t, reduced: true, size: const Size(480, 600));
+      await pumpExplore(t, reduced: true, size: const Size(480, 667));
       await t.tap(find.byKey(const Key('surprise-me')));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('surprise-spin')));
       await t.pump();
       expect(find.byKey(const Key('surprise-result')), findsOneWidget);
+      // The action buttons are fully on screen with no scrolling needed.
+      final rect = t.getRect(find.text('Start design with this'));
+      expect(rect.top, greaterThanOrEqualTo(0));
+      expect(rect.bottom, lessThanOrEqualTo(667));
+      final scroll = find.descendant(
+          of: find.byType(BottomSheet), matching: find.byType(Scrollable));
+      expect(t.state<ScrollableState>(scroll).position.maxScrollExtent, 0);
       expect(t.takeException(), isNull);
     });
   });
