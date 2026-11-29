@@ -18,6 +18,10 @@
 		Referrer-Policy "strict-origin-when-cross-origin"
 		X-Content-Type-Options "nosniff"
 	}
+	# No Cache-Control otherwise, so browsers guessed weeks of freshness and
+	# kept serving old icons. Always revalidate the page and the manifest.
+	@revalidate path / /index.html /manifest.json
+	header @revalidate Cache-Control "no-cache"
 	root * .
 	encode gzip
 	file_server {
