@@ -180,3 +180,25 @@ test('reviewing feedback sets reviewedAt', async () => {
   assert.ok(update.reviewedAt instanceof Date);
   assert.ok((await res.json()).feedback.reviewedAt);
 });
+
+test('/system never returns key values', async () => {
+  process.env.OPENAI_API_KEY = 'sk-secret';
+  try {
+    const res = await call('GET', '/api/admin/system');
+    assert.equal(res.status, 200);
+    const text = await res.text();
+    assert.ok(!text.includes('sk-secret'));
+    const body = JSON.parse(text);
+    assert.equal(body.keys.openai, true);
+    assert.equal(body.keys.anthropic, false);
+    assert.equal(body.keyExpires, '2027-01-31');
+  } finally {
+    process.env.OPENAI_API_KEY = '';
+  }
+});
+
+test('export rejects unknown kinds', async () => {
+  const res = await call('GET', '/api/admin/export/passwords');
+  assert.equal(res.status, 404);
+  assert.deepEqual(await res.json(), { error: 'Unknown export kind' });
+});
