@@ -239,12 +239,16 @@ class _ExploreScreenState extends State<ExploreScreen> {
             _query = '';
           }),
         ),
-        const SizedBox(height: 16),
-        _VibeGrid(
-          vibes: _vibes,
-          selected: vibe,
-          onSelect: (v) => setState(() => _vibe = v == _vibe ? null : v),
-        ),
+        // Search ignores the vibe, so the grid hides while typing; the picked
+        // vibe comes back when the search is cleared.
+        if (q.isEmpty) ...[
+          const SizedBox(height: 16),
+          _VibeGrid(
+            vibes: _vibes,
+            selected: vibe,
+            onSelect: (v) => setState(() => _vibe = v == _vibe ? null : v),
+          ),
+        ],
         const SizedBox(height: 20),
         Row(
           children: [
