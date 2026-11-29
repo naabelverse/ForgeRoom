@@ -1,4 +1,4 @@
-﻿name: forgeroom
+name: forgeroom
 description: ForgeRoom — Multi-Modal AI-Assisted Interior Design Mobile Application
 publish_to: 'none'
 version: 1.0.0+1
@@ -26,7 +26,6 @@ dependencies:
   flutter_local_notifications: ^17.2.3
   google_sign_in: ^6.2.1
   google_sign_in_web: ^0.12.4+3
-  flutter_svg: ^2.0.10 # admin console brand mark only
   web: ^1.1.0 # already a transitive dep; admin CSV download
 
 dev_dependencies:

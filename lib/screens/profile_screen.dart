@@ -22,6 +22,7 @@ import '../widgets/profile_avatar.dart';
 import '../widgets/support_sheets.dart';
 import 'license_screen.dart';
 import 'login_screen.dart';
+import '../widgets/forge_mark.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key, this.scrollController});
@@ -446,7 +447,7 @@ class _EditButton extends StatelessWidget {
 }
 
 /// Premium product-identity footer at the bottom of the profile feed: a
-/// sparkle + serif wordmark, a refined tagline, then a quiet version line.
+/// mark + serif wordmark, a refined tagline, then a quiet version line.
 /// Replaces the old developer-style "ForgeRoom · v1.0.0" label.
 class _AppBranding extends StatelessWidget {
   const _AppBranding();
@@ -455,15 +456,11 @@ class _AppBranding extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        // Wordmark — sparkle + name, the visual anchor of the block.
+        // Wordmark — mark + name, the visual anchor of the block.
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.auto_awesome,
-              size: 15,
-              color: ForgeColors.forgeRust.withValues(alpha: 0.85),
-            ),
+            const ForgeMark(size: 24),
             const SizedBox(width: 8),
             Text(
               'ForgeRoom',
@@ -1493,22 +1490,7 @@ class _AboutForgeRoomDialog extends StatelessWidget {
         return Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // Branded gradient app icon — the sparkle is ForgeRoom's mark,
-            // matching the profile footer and edit-profile sheet.
-            Container(
-              width: 58,
-              height: 58,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(ForgeRadius.card),
-                color: ForgeColors.ink,
-              ),
-              alignment: Alignment.center,
-              child: const Icon(
-                Icons.auto_awesome,
-                color: ForgeColors.forgeCream,
-                size: 28,
-              ),
-            ),
+            const ForgeMarkTile(size: 58),
             const SizedBox(width: 16),
             Expanded(
               child: Column(

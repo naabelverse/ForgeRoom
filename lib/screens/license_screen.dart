@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/material.dart';
 
 import '../utils/theme.dart';
+import '../widgets/forge_mark.dart';
 
 /// Opens the branded ForgeRoom license page.
 ///
@@ -136,22 +137,7 @@ class _LicenseHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(8, 18, 8, 6),
       child: Column(
         children: [
-          // Branded app-mark — the sparkle is ForgeRoom's mark, matching the
-          // About dialog and profile footer.
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(ForgeRadius.card),
-              color: ForgeColors.ink,
-            ),
-            alignment: Alignment.center,
-            child: const Icon(
-              Icons.auto_awesome,
-              color: ForgeColors.forgeCream,
-              size: 32,
-            ),
-          ),
+          const ForgeMarkTile(size: 64),
           const SizedBox(height: 16),
           Text(
             'ForgeRoom',
