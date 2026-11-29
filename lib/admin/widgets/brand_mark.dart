@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../utils/theme.dart';
+import '../../widgets/forge_mark.dart';
 
-/// House mark on an espresso tile, "ForgeRoom" in Young Serif and
+/// The ForgeRoom mark on its linen tile, "ForgeRoom" in Young Serif and
 /// "ADMIN CONSOLE" under it.
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key});
@@ -13,13 +13,7 @@ class BrandMark extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(color: ForgeColors.ink, borderRadius: BorderRadius.circular(9)),
-          alignment: Alignment.center,
-          child: SvgPicture.asset('assets/admin/forge_mark.svg', width: 22, height: 22),
-        ),
+        const ForgeMarkTile(size: 34),
         const SizedBox(width: 10),
         Flexible(
           child: Column(
