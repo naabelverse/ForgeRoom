@@ -32,12 +32,9 @@ void main() {
       (tester) async {
     await pumpExplore(tester);
     expect(find.text('All styles'), findsOneWidget);
-    for (final v in vibes) {
-      expect(find.text(v), findsOneWidget);
-    }
 
     for (final v in vibes) {
-      await tester.tap(find.text(v));
+      await tester.tap(find.text(v).first); // the tile sits above the grid
       await tester.pumpAndSettle();
       // A mapped name Explore lacks would throw in build and fail here.
       expect(tester.takeException(), isNull, reason: v);
@@ -47,7 +44,7 @@ void main() {
         expect(find.text(s), findsOneWidget, reason: '$v → $s');
       }
 
-      await tester.tap(find.text(v)); // tap again clears
+      await tester.tap(find.text(v).first); // tap again clears
       await tester.pumpAndSettle();
       expect(find.text('All styles'), findsOneWidget);
     }
@@ -62,19 +59,25 @@ void main() {
     }
   });
 
-  testWidgets('All styles shows exactly the mapped styles, nothing else',
-      (tester) async {
+  testWidgets('All styles shows exactly the mapped styles, each labelled with '
+      'its vibe', (tester) async {
     await pumpExplore(tester);
     final mapped = StyleCatalog.moodSuggestions.values.expand((s) => s).toList();
     for (final s in mapped) {
       expect(find.text(s), findsOneWidget, reason: s);
     }
-    expect(find.textContaining('room ideas'), findsNWidgets(mapped.length));
+    // Each vibe name shows once on its tile plus once per card labelled with
+    // it, so the totals prove every card carries its own vibe and no card is
+    // extra (an unmapped style would also throw in its `vibe` getter).
+    for (final v in vibes) {
+      final n = StyleCatalog.moodSuggestions[v]!.length;
+      expect(find.text(v), findsNWidgets(1 + n), reason: v);
+    }
   });
 
   testWidgets('search spans all styles and reports misses', (tester) async {
     await pumpExplore(tester);
-    await tester.tap(find.text('Bright & Playful'));
+    await tester.tap(find.text('Bright & Playful').first);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'deco');
     await tester.pumpAndSettle();
