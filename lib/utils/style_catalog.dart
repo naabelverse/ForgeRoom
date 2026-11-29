@@ -8,7 +8,7 @@ class StyleCatalog {
   StyleCatalog._();
 
   /// The full selectable set, shown in the "Browse all styles" modal. Names
-  /// MIRROR the Explore Styles catalogue (explore_screen.dart `_categories`).
+  /// are a superset of the Explore styles (explore_screen.dart `_styles`).
   /// The six presets come first so a Default-style pick is always present, then
   /// the rest of the catalogue (the five overlapping names are not repeated).
   static const List<String> all = [
@@ -35,53 +35,19 @@ class StyleCatalog {
   /// preference. Edit freely — values must exist in [all].
   static const List<String> popular = AppConstants.designStyles;
 
-  /// Mood → suggested style names. Keys are mood names exactly as they appear
-  /// in the Explore Moods catalogue; values are names from [all], strongest
-  /// match first (only the first 6 are shown). Any mood without an entry here
-  /// falls back to [popular]. To add a mood, copy its name verbatim from the
-  /// catalogues.
+  /// Explore vibe → its styles. Drives both the Explore vibe filter and the
+  /// Input screen's "Suggested for this mood". Keys are the Explore vibe names
+  /// verbatim; values are exactly the Explore styles (explore_screen.dart
+  /// `_styles`), and each style belongs to ONE vibe only so the AI never gets
+  /// a style whose look pulls against the chosen vibe. Any mood without an
+  /// entry here falls back to [popular].
   static const Map<String, List<String>> moodSuggestions = {
-    // By feeling / atmosphere
-    'Warm & Cosy': ['Warm Minimalist', 'Japandi', 'Farmhouse', 'Cottagecore', 'French Country', 'Tuscan'],
-    'Cool & Calm': ['Scandinavian', 'Minimalist', 'Japandi', 'Coastal / Hamptons', 'Korean Minimal', 'Japanese Zen'],
-    'Natural & Earthy': ['Organic Modern', 'Wabi-Sabi', 'Biophilic', 'Rustic', 'Japandi', 'Mediterranean'],
-    'Moody & Bold': ['Industrial', 'Dark Academia', 'Art Deco', 'Maximalist', 'Baroque', 'Moroccan'],
-    'Light & Airy': ['Scandinavian', 'Coastal / Hamptons', 'Minimalist', 'Shabby Chic', 'French Country', 'Warm Minimalist'],
-    'Bright & Cheerful': ['Tropical / Balinese', 'Bohemian (Boho)', 'Mediterranean', 'Eclectic', 'Southwestern', 'Cottagecore'],
-    'Dark & Dramatic': ['Dark Academia', 'Baroque', 'Victorian', 'Industrial', 'Art Deco', 'Maximalist'],
-    'Soft & Romantic': ['Shabby Chic', 'French Country', 'Cottagecore', 'Victorian', 'Grandmillennial', 'Art Nouveau'],
-    'Fresh & Clean': ['Minimalist', 'Scandinavian', 'Korean Minimal', 'Muji-style', 'Contemporary', 'Coastal / Hamptons'],
-    'Cosy & Hygge': ['Scandinavian', 'Warm Minimalist', 'Japandi', 'Farmhouse', 'Cottagecore', 'Lodge / Cabin'],
-
-    // By energy level
-    'Energising': ['Tropical / Balinese', 'Bohemian (Boho)', 'Retrofuturism', 'Maximalist', 'Southwestern', 'Mid-Century Modern'],
-    'Relaxing': ['Japandi', 'Coastal / Hamptons', 'Scandinavian', 'Wabi-Sabi', 'Korean Minimal', 'Warm Minimalist'],
-    'Meditative / Zen': ['Japanese Zen', 'Japandi', 'Wabi-Sabi', 'Minimalist', 'Korean Minimal', 'Muji-style'],
-    'Playful & Fun': ['Maximalist', 'Eclectic', 'Bohemian (Boho)', 'Retrofuturism', 'Mid-Century Modern', 'Southwestern'],
-    'Sophisticated & Serious': ['Quiet Luxury', 'Old Money Aesthetic', 'Art Deco', 'Neoclassical', 'Luxe Modern', 'Transitional'],
-
-    // By colour tone
-    'Neutral & Tonal': ['Warm Minimalist', 'Quiet Luxury', 'Japandi', 'Minimalist', 'Organic Modern', 'Muji-style'],
-    'Warm Tones': ['Tuscan', 'Mediterranean', 'French Country', 'Farmhouse', 'Southwestern', 'Moroccan'],
-    'Cool Tones': ['Scandinavian', 'Coastal / Hamptons', 'Minimalist', 'Korean Minimal', 'Contemporary', 'Japanese Zen'],
-    'Monochromatic': ['Minimalist', 'Modern', 'Quiet Luxury', 'Contemporary', 'Urban Modern', 'High-Tech'],
-    'Black & White': ['Modern', 'Minimalist', 'Industrial', 'Contemporary', 'Art Deco', 'Urban Modern'],
-    'Earthy & Muted': ['Wabi-Sabi', 'Organic Modern', 'Rustic', 'Mediterranean', 'Biophilic', 'Tuscan'],
-    'Pastel & Soft': ['Shabby Chic', 'Cottagecore', 'French Country', 'Grandmillennial', 'Scandinavian', 'Art Nouveau'],
-    'Rich & Jewel-toned': ['Art Deco', 'Baroque', 'Hollywood Regency', 'Maximalist', 'Moroccan', 'Victorian'],
-    'Bold & Colourful': ['Maximalist', 'Bohemian (Boho)', 'Eclectic', 'Southwestern', 'Moroccan', 'Maximalist Boho'],
-
-    // By lifestyle / personality
-    'Minimalist Mind': ['Minimalist', 'Muji-style', 'Japandi', 'Korean Minimal', 'Warm Minimalist', 'Scandinavian'],
-    'Nature Lover': ['Biophilic', 'Organic Modern', 'Wabi-Sabi', 'Tropical / Balinese', 'Cottagecore', 'Rustic'],
-    'City Dweller': ['Urban Modern', 'Industrial Chic', 'High-Tech', 'Modern', 'Contemporary', 'Luxe Modern'],
-    'Free Spirit': ['Bohemian (Boho)', 'Maximalist Boho', 'Eclectic', 'Cottagecore Eclectic', 'Moroccan', 'Tropical / Balinese'],
-    'Classic & Timeless': ['Traditional', 'Transitional', 'Neoclassical', 'Grandmillennial', 'Preppy / Ivy League', 'French Country'],
-    'Adventurer / Worldly': ['Moroccan', 'Indian / Ethnic', 'Eclectic', 'Bohemian (Boho)', 'Southwestern', 'Mediterranean'],
-    'Luxe & Polished': ['Luxe Modern', 'Modern Glam', 'Hollywood Regency', 'Old Money Aesthetic', 'Quiet Luxury', 'Art Deco'],
-    'Laid-back & Casual': ['Coastal / Hamptons', 'Farmhouse', 'Bohemian (Boho)', 'Scandinavian', 'Modern Farmhouse', 'Rustic'],
-    'Creative & Artistic': ['Eclectic', 'Maximalist', 'Art Nouveau', 'Bohemian (Boho)', 'Maximalist Boho', 'Retrofuturism'],
-    'Cosy Homebody': ['Cottagecore', 'Farmhouse', 'Warm Minimalist', 'Japandi', 'Shabby Chic', 'Lodge / Cabin'],
+    'Calm & Airy': ['Scandinavian', 'Minimalist', 'Japandi', 'Coastal / Hamptons'],
+    'Warm & Cosy': ['Farmhouse', 'Rustic', 'Cottagecore'],
+    'Natural & Earthy': ['Organic Modern', 'Wabi-Sabi', 'Tropical', 'Mediterranean'],
+    'Moody & Bold': ['Industrial', 'Dark Academia', 'Art Deco'],
+    'Bright & Playful': ['Bohemian (Boho)', 'Mid-Century Modern', 'Maximalist'],
+    'Luxe & Polished': ['Quiet Luxury', 'Neoclassical', 'Modern Glam'],
   };
 
   /// The featured styles to show for [mood]: its mapped suggestions (up to 6),
