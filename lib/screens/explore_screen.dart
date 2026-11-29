@@ -181,25 +181,35 @@ class _ExploreScreenState extends State<ExploreScreen> {
   static _StyleEntry _styleByName(String name) =>
       _styles.firstWhere((s) => s.name == name);
 
-  void _openStyle(_StyleEntry style) {
+  /// Opens [style]'s detail page. [replace] swaps the current detail page
+  /// instead of stacking, so hopping between related styles keeps Back one
+  /// tap from Explore.
+  void _openStyle(_StyleEntry style, {bool replace = false}) {
     final vibe = _vibe;
-    Navigator.push(
-      context,
-      ForgeAnimations.fadeThrough(
-        _ExploreDetailScreen(
-          title: style.name,
-          subtitle: style.vibe,
-          description: style.description,
-          icon: style.icon,
-          imageUrl: style.imageUrl,
-          seedStyle: style.name,
-          seedDescription:
-              vibe == null ? null : '${vibe.name} — ${vibe.description}',
-          seedMood: vibe?.name,
-          onStartDesign: widget.onStartDesign,
-        ),
+    final route = ForgeAnimations.fadeThrough(
+      _ExploreDetailScreen(
+        title: style.name,
+        vibe: style.vibe,
+        description: style.description,
+        icon: style.icon,
+        imageUrl: style.imageUrl,
+        related: [
+          for (final n in StyleCatalog.moodSuggestions[style.vibe]!)
+            if (n != style.name) _styleByName(n),
+        ],
+        onOpenRelated: (s) => _openStyle(s, replace: true),
+        seedStyle: style.name,
+        seedDescription:
+            vibe == null ? null : '${vibe.name} — ${vibe.description}',
+        seedMood: vibe?.name,
+        onStartDesign: widget.onStartDesign,
       ),
     );
+    if (replace) {
+      Navigator.pushReplacement(context, route);
+    } else {
+      Navigator.push(context, route);
+    }
   }
 
   @override
@@ -681,10 +691,12 @@ class _StyleCard extends StatelessWidget {
 class _ExploreDetailScreen extends StatelessWidget {
   const _ExploreDetailScreen({
     required this.title,
-    required this.subtitle,
+    required this.vibe,
     required this.description,
     required this.icon,
     required this.imageUrl,
+    required this.related,
+    required this.onOpenRelated,
     required this.seedStyle,
     this.seedDescription,
     this.seedMood,
@@ -692,10 +704,13 @@ class _ExploreDetailScreen extends StatelessWidget {
   });
 
   final String title;
-  final String subtitle;
+  final String vibe;
   final String description;
   final IconData icon;
   final String imageUrl;
+  // The vibe's other styles, shown as a "More in <vibe>" rail.
+  final List<_StyleEntry> related;
+  final ValueChanged<_StyleEntry> onOpenRelated;
   final String? seedStyle;
   // Pre-fills the "Describe your room" field on Start a design. Used by moods,
   // which seed the description (a vibe) rather than the style picker.
@@ -714,58 +729,78 @@ class _ExploreDetailScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: ForgeColors.forgeSurface,
       appBar: AppBar(title: Text(title)),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-          children: [
-            _ExploreImage(
-              imageUrl: imageUrl, icon: icon, height: 200, radius: 20),
-            const SizedBox(height: 18),
-            Text(
-              title,
-              style: ForgeType.display(
-                color: ForgeColors.forgeBlack,
-                fontSize: 26,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.4,
-              ),
+      // Pinned so the main action stays in thumb reach on any screen height.
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+        child: SizedBox(
+          width: double.infinity,
+          child: ElevatedButton.icon(
+            onPressed: () {
+              Navigator.pop(context);
+              onStartDesign(
+                style: seedStyle,
+                description: seedDescription,
+                mood: seedMood,
+              );
+            },
+            icon: const Icon(Icons.auto_awesome, size: 18),
+            label: const Text('Start a design'),
+          ),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+        children: [
+          _ExploreImage(
+            imageUrl: imageUrl, icon: icon, height: 280, radius: 20),
+          const SizedBox(height: 18),
+          Text(
+            title,
+            style: ForgeType.display(
+              color: ForgeColors.forgeBlack,
+              fontSize: 26,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.4,
             ),
-            const SizedBox(height: 4),
-            Text(
-              subtitle,
-              style: ForgeType.display(
-                color: ForgeColors.forgeSlate,
-                fontSize: 13,
-
-              ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            vibe,
+            style: ForgeType.display(
+              color: ForgeColors.forgeSlate,
+              fontSize: 13,
             ),
-            const SizedBox(height: 16),
-            Text(
-              description,
-              style: ForgeType.ui(
-                color: ForgeColors.forgeBlack,
-                fontSize: 14.5,
-                height: 1.5,
-              ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            description,
+            style: ForgeType.ui(
+              color: ForgeColors.forgeBlack,
+              fontSize: 14.5,
+              height: 1.5,
             ),
-            const SizedBox(height: 24),
+          ),
+          if (related.isNotEmpty) ...[
+            const SizedBox(height: 28),
+            _SectionLabel('More in $vibe'),
+            const SizedBox(height: 12),
             SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.pop(context);
-                  onStartDesign(
-                    style: seedStyle,
-                    description: seedDescription,
-                    mood: seedMood,
-                  );
-                },
-                icon: const Icon(Icons.auto_awesome, size: 18),
-                label: const Text('Start a design'),
+              height: 196,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: related.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 12),
+                itemBuilder: (_, i) => SizedBox(
+                  width: 160,
+                  child: _StyleCard(
+                    entry: related[i],
+                    onTap: () => onOpenRelated(related[i]),
+                  ),
+                ),
               ),
             ),
           ],
-        ),
+        ],
       ),
     );
   }
