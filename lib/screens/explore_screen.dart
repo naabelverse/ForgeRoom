@@ -155,7 +155,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     ),
     _StyleEntry(
       name: 'Mid-Century Modern', icon: Icons.architecture_rounded,
-      description: 'Retro-fifties soul — warm wood, tapered legs, cognac leather, and a sweeping arc lamp.',
+      description: 'Retro-fifties soul — warm timber, walls of glass, tapered legs, and an iconic moulded lounge chair.',
     ),
     _StyleEntry(
       name: 'Maximalist', icon: Icons.diamond_rounded,
@@ -168,7 +168,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     ),
     _StyleEntry(
       name: 'Neoclassical', icon: Icons.account_balance_rounded,
-      description: 'Restrained antiquity — classical statues, panelled walls, and refined symmetry.',
+      description: 'Restrained antiquity — classical busts, panelled walls, a marble fireplace, and refined symmetry.',
     ),
     _StyleEntry(
       name: 'Modern Glam', icon: Icons.diamond_rounded,
