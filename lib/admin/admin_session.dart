@@ -47,7 +47,7 @@ class AdminSession extends ChangeNotifier {
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'email': email.trim(), 'password': password}),
       );
-    } catch (_) {
+    } on http.ClientException {
       throw const AdminApiException(0, "Can't reach the server. Check your connection.");
     }
     if (res.statusCode != 200) {

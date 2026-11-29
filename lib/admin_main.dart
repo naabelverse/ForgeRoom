@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import 'admin/admin_api.dart';
 import 'admin/admin_session.dart';
+import 'admin/screens/overview_screen.dart';
 import 'admin/screens/sign_in_screen.dart';
 import 'admin/widgets/admin_shell.dart';
 import 'utils/theme.dart';
@@ -60,19 +61,33 @@ class AdminHome extends StatefulWidget {
 
 class _AdminHomeState extends State<AdminHome> {
   AdminSection _section = AdminSection.overview;
+  Map<AdminSection, String> _badges = const {};
 
   void _go(AdminSection s) => setState(() => _section = s);
+
+  /// Open feedback items as a count on Feedback; a system alert as "!" on
+  /// API usage.
+  void _setBadges(List<Map<String, dynamic>> attention) {
+    final feedback = attention.where((a) => a['kind'] == 'feedback').length;
+    final alert = attention.any((a) => a['kind'] == 'system' && a['level'] != 'info');
+    setState(() => _badges = {
+          if (feedback > 0) AdminSection.feedback: '$feedback',
+          if (alert) AdminSection.usage: '!',
+        });
+  }
 
   @override
   Widget build(BuildContext context) {
     return AdminShell(
       section: _section,
       onSelect: _go,
+      badges: _badges,
       child: KeyedSubtree(key: ValueKey(_section), child: _screen(_section)),
     );
   }
 
   Widget _screen(AdminSection s) => switch (s) {
+        AdminSection.overview => OverviewScreen(onNavigate: _go, onAttention: _setBadges),
         _ => AdminPage(children: [AdminPageHeader(eyebrow: 'ForgeRoom', title: s.label)]),
       };
 }

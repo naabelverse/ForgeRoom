@@ -52,7 +52,7 @@ class AdminApi {
     final http.Response res;
     try {
       res = await http.Response.fromStream(await _client.send(req));
-    } catch (_) {
+    } on http.ClientException {
       throw const AdminApiException(0, "Can't reach the server. Check your connection.");
     }
     if (res.statusCode == 401 || res.statusCode == 403) await session.signOut();

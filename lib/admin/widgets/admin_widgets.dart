@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
+import '../../models/design_report.dart';
 import '../../utils/forge_animations.dart';
 import '../../utils/theme.dart';
 
@@ -81,6 +83,178 @@ class PillButton extends StatelessWidget {
     );
   }
 }
+
+enum ChipTone { ok, warning, critical, neutral }
+
+/// A small rounded status label (Critical, Rendered, Suspended, ...).
+class StateChip extends StatelessWidget {
+  const StateChip(this.label, this.tone, {super.key});
+  final String label;
+  final ChipTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final (bg, fg) = switch (tone) {
+      ChipTone.ok => (AdminTones.okBg, AdminTones.okFg),
+      ChipTone.warning => (AdminTones.warningBg, AdminTones.warningFg),
+      ChipTone.critical => (AdminTones.criticalBg, AdminTones.criticalFg),
+      ChipTone.neutral => (ForgeColors.chalk, ForgeColors.inkSoft),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+      child: Text(label, style: ForgeType.ui(fontSize: 11.5, fontWeight: FontWeight.w600, color: fg)),
+    );
+  }
+}
+
+/// A design's real colour palette as a strip of chips.
+class PaletteStrip extends StatelessWidget {
+  const PaletteStrip(this.colors, {super.key, this.width = 90, this.height = 18});
+  final List<Color> colors;
+  final double width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(color: ForgeColors.line),
+        color: ForgeColors.chalk,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Row(children: [for (final c in colors.take(5)) Expanded(child: ColoredBox(color: c))]),
+    );
+  }
+}
+
+/// `colorPalette: [{ name, hex }]` from the API -> colours.
+List<Color> paletteColors(Object? palette) => [
+      if (palette is List)
+        for (final p in palette)
+          if (p is Map<String, dynamic>) ColorSwatchEntry.fromJson(p).color,
+    ];
+
+/// A paper surface with a hairline border, for page sections.
+class AdminCard extends StatelessWidget {
+  const AdminCard({super.key, required this.child, this.title, this.trailing, this.padding = const EdgeInsets.all(20)});
+  final Widget child;
+  final String? title;
+  final Widget? trailing;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: ForgeColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (title != null) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: Text(title!, style: ForgeType.display(fontSize: 20, color: ForgeColors.ink)),
+                ),
+                if (trailing != null) trailing!,
+              ],
+            ),
+            const SizedBox(height: 16),
+          ],
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+class LoadingPanel extends StatelessWidget {
+  const LoadingPanel({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+        padding: EdgeInsets.symmetric(vertical: 64),
+        child: Center(
+          child: SizedBox(
+            width: 26,
+            height: 26,
+            child: CircularProgressIndicator(strokeWidth: 2.4, color: ForgeColors.clay),
+          ),
+        ),
+      );
+}
+
+/// A failed load: the server's message and a Retry button.
+class ErrorPanel extends StatelessWidget {
+  const ErrorPanel({super.key, required this.message, required this.onRetry});
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(color: AdminTones.criticalBg, borderRadius: BorderRadius.circular(14)),
+      child: Row(
+        children: [
+          const Icon(Icons.error_outline, color: AdminTones.criticalFg, size: 20),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(message, style: ForgeType.ui(fontSize: 14, color: AdminTones.criticalFg)),
+          ),
+          PillButton(label: 'Retry', style: PillStyle.outline, onPressed: onRetry),
+        ],
+      ),
+    );
+  }
+}
+
+/// A list with nothing in it.
+class EmptyPanel extends StatelessWidget {
+  const EmptyPanel(this.message, {super.key});
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 40),
+        child: Center(child: Text(message, style: ForgeType.ui(fontSize: 14, color: ForgeColors.inkSoft))),
+      );
+}
+
+/// Small uppercase label above a value.
+Text eyebrowText(String text) => Text(
+      text.toUpperCase(),
+      style: ForgeType.ui(fontSize: 10.5, fontWeight: FontWeight.w600, letterSpacing: 1.2, color: ForgeColors.inkSoft),
+    );
+
+/// ISO timestamp from the API -> '29 Nov 2026' (local time), '' when absent.
+String fmtDate(Object? iso, {String pattern = 'd MMM yyyy'}) {
+  final d = iso is String ? DateTime.tryParse(iso) : null;
+  return d == null ? '' : DateFormat(pattern).format(d.toLocal());
+}
+
+/// ISO timestamp -> '5 min ago', '3 h ago', '2 d ago', or a date after a week.
+String timeAgo(Object? iso, DateTime now) {
+  final d = iso is String ? DateTime.tryParse(iso) : null;
+  if (d == null) return '';
+  final diff = now.difference(d.toLocal());
+  if (diff.inMinutes < 1) return 'just now';
+  if (diff.inHours < 1) return '${diff.inMinutes} min ago';
+  if (diff.inDays < 1) return '${diff.inHours} h ago';
+  if (diff.inDays < 7) return '${diff.inDays} d ago';
+  return fmtDate(iso, pattern: 'd MMM');
+}
+
+/// A populated `userId: { name, email }` -> its name.
+String ownerName(Object? owner) => owner is Map ? (owner['name']?.toString() ?? '') : '';
 
 /// A labelled text field on paper with a hairline border.
 class AdminField extends StatelessWidget {
