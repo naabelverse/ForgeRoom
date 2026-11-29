@@ -12,7 +12,8 @@ const imageRoutes = require('./routes/images');
 const announcementRoutes = require('./routes/announcements');
 const aiRoutes = require('./routes/ai');
 const feedbackRoutes = require('./routes/feedback');
-const { authRequired } = require('./middleware/auth');
+const adminRoutes = require('./routes/admin');
+const { authRequired, adminRequired } = require('./middleware/auth');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -50,6 +51,7 @@ app.use(
   express.raw({ type: ['image/*', 'application/octet-stream'], limit: '12mb' }),
   imageRoutes
 );
+app.use('/api/admin', adminRequired, adminRoutes);
 
 app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
 

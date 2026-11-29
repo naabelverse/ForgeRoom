@@ -26,8 +26,18 @@ async function authRequired(req, res, next) {
   }
 }
 
+// authRequired, then the DB role. Role is never read from the token, so a
+// demotion takes effect on the next request.
+function adminRequired(req, res, next) {
+  authRequired(req, res, (err) => {
+    if (err) return next(err);
+    if (req.user.role !== 'admin') return res.status(403).json({ error: 'Admin only' });
+    next();
+  });
+}
+
 function signToken(userId) {
   return jwt.sign({ sub: userId.toString() }, process.env.JWT_SECRET, { expiresIn: '14d' });
 }
 
-module.exports = { authRequired, signToken };
+module.exports = { authRequired, adminRequired, signToken };
