@@ -14,6 +14,8 @@ const { signToken } = require('../middleware/auth');
 const Feedback = require('../models/Feedback');
 const IkeaCache = require('../models/IkeaCache');
 const User = require('../models/User');
+const ApiUsage = require('../models/ApiUsage');
+const { parseImageId } = require('../utils/admin');
 
 let base;
 let server;
@@ -25,6 +27,7 @@ const activeUser = async (id) => (id === USER_ID ? { _id: id, role: 'user', stat
 before(async () => {
   Feedback.create = async (doc) => saved.push(doc); // no Mongo in tests
   User.findById = activeUser; // authRequired loads the user on every request
+  ApiUsage.create = async () => ({});
   server = app.listen(0);
   await new Promise((r) => server.once('listening', r));
   base = `http://localhost:${server.address().port}`;
@@ -147,6 +150,60 @@ test('login refuses a suspended account', async () => {
   } finally {
     User.findOne = findOne;
   }
+});
+
+// A cache hit served by /api/ai/ikea without touching RapidAPI.
+async function ikeaCacheHit() {
+  const products = [{ name: 'KIVIK sofa', image: null, price: 'RM449', url: null }];
+  IkeaCache.findOne = () => ({ lean: async () => ({ products }) });
+  process.env.RAPID_API_KEY = 'unused';
+  try {
+    const res = await fetch(base + '/api/ai/ikea?keyword=sofa', { headers: auth });
+    return { res, products };
+  } finally {
+    process.env.RAPID_API_KEY = '';
+  }
+}
+
+test('ikea cache hits are logged as cached usage', async () => {
+  const rows = [];
+  ApiUsage.create = async (doc) => rows.push(doc);
+  try {
+    const { res } = await ikeaCacheHit();
+    assert.equal(res.status, 200);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].kind, 'ikea');
+    assert.equal(rows[0].ok, true);
+    assert.equal(rows[0].cached, true);
+    assert.equal(String(rows[0].userId), USER_ID);
+  } finally {
+    ApiUsage.create = async () => ({});
+  }
+});
+
+test('a failing usage write does not break the AI route', async () => {
+  let calls = 0;
+  ApiUsage.create = async () => {
+    calls++;
+    throw new Error('db down');
+  };
+  try {
+    const { res, products } = await ikeaCacheHit();
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { products });
+    assert.equal(calls, 1);
+  } finally {
+    ApiUsage.create = async () => ({});
+  }
+});
+
+test('parseImageId reads stored image urls only', () => {
+  assert.equal(
+    parseImageId('https://api.forgeroom.naabel.com/api/images/64b0000000000000000000aa'),
+    '64b0000000000000000000aa'
+  );
+  assert.equal(parseImageId('https://example.com/x.png'), null);
+  assert.equal(parseImageId(null), null);
 });
 
 test('unknown routes return 404', async () => {

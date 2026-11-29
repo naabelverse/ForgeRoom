@@ -1,6 +1,7 @@
 const express = require('express');
 const Anthropic = require('@anthropic-ai/sdk');
 const IkeaCache = require('../models/IkeaCache');
+const ApiUsage = require('../models/ApiUsage');
 
 const router = express.Router();
 
@@ -26,6 +27,16 @@ function claude() {
   return process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
 }
 
+// Records one upstream call for the admin usage page. Fire-and-forget: a
+// failed write never fails or delays the user's request.
+function logUsage(fields) {
+  Promise.resolve()
+    .then(() => ApiUsage.create(fields))
+    .catch((e) => console.error('[usage] write failed:', e.message));
+}
+
+const is2xx = (status) => status >= 200 && status < 300;
+
 // Claude needs the real media type; sniff it from the base64 magic bytes
 // (web uploads can be PNG/WebP even though the picker asks for JPEG).
 function mediaType(b64) {
@@ -37,9 +48,19 @@ function mediaType(b64) {
 
 // Sends one Claude request and replies with the Message JSON
 // ({ content: [{ type: 'text', text }] , ... }), or the upstream error status.
-async function askClaude(res, messages) {
+async function askClaude(req, res, kind, messages) {
   const client = claude();
   if (!client) return res.status(503).json({ error: 'AI provider not configured' });
+  const t0 = Date.now();
+  const log = (ok, status, usage) => logUsage({
+    kind,
+    userId: req.userId,
+    ok,
+    status,
+    ms: Date.now() - t0,
+    inputTokens: usage?.input_tokens,
+    outputTokens: usage?.output_tokens,
+  });
   try {
     // Server-side fallback re-runs a safety decline on another model inside
     // the same call, so a false-positive refusal doesn't fail the design.
@@ -50,11 +71,14 @@ async function askClaude(res, messages) {
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
     });
+    // ok = upstream answered 2xx; a refusal is still a paid, successful call.
+    log(true, msg.stop_reason === 'refusal' ? 422 : 200, msg.usage);
     if (msg.stop_reason === 'refusal') {
       return res.status(422).json({ error: 'The AI declined this request. Try a different photo or description.' });
     }
     res.json(msg);
   } catch (err) {
+    log(false, err instanceof Anthropic.APIError ? err.status || 502 : 500);
     if (err instanceof Anthropic.APIError) {
       return res.status(err.status || 502).json({ error: err.message });
     }
@@ -62,16 +86,21 @@ async function askClaude(res, messages) {
   }
 }
 
-// Relays the upstream status + JSON body verbatim. 503 when the key isn't
-// configured, which the client treats as "use mock data".
+// Relays the upstream status + JSON body verbatim and returns that status.
+// 503 (and null) when the key isn't configured, which the client treats as
+// "use mock data".
 async function relay(res, key, url, { headers, body }) {
-  if (!key) return res.status(503).json({ error: 'AI provider not configured' });
+  if (!key) {
+    res.status(503).json({ error: 'AI provider not configured' });
+    return null;
+  }
   const upstream = await fetch(url, {
     method: body ? 'POST' : 'GET',
     headers: { ...(body && { 'Content-Type': 'application/json' }), ...headers },
     body: body && JSON.stringify(body),
   });
   res.status(upstream.status).type('application/json').send(await upstream.text());
+  return upstream.status;
 }
 
 // POST /api/ai/vlm  { prompt, image (base64) } -> Claude vision (room photo analysis)
@@ -80,7 +109,7 @@ router.post('/vlm', (req, res, next) => {
   if (typeof prompt !== 'string' || typeof image !== 'string' || !image) {
     return res.status(400).json({ error: 'prompt and image are required' });
   }
-  askClaude(res, [{
+  askClaude(req, res, 'vlm', [{
     role: 'user',
     content: [
       { type: 'image', source: { type: 'base64', media_type: mediaType(image), data: image } },
@@ -91,7 +120,7 @@ router.post('/vlm', (req, res, next) => {
 
 // POST /api/ai/llm  { messages } -> Claude (design draft)
 router.post('/llm', (req, res, next) => {
-  askClaude(res, req.body.messages).catch(next);
+  askClaude(req, res, 'llm', req.body.messages).catch(next);
 });
 
 // Product photos the render may use as references. Only IKEA's site, so a
@@ -110,12 +139,16 @@ router.post('/image', async (req, res, next) => {
     .slice(0, MAX_REFS);
   // quality pinned: the default "auto" often picks high, roughly 4x the cost.
   const opts = { model: IMAGE_MODEL, prompt, size: '1024x1024', quality: 'medium', n: 1 };
+  let t0 = Date.now();
+  const log = (status) => logUsage({ kind: 'image', userId: req.userId, ok: is2xx(status), status, ms: Date.now() - t0 });
   try {
     if (!key || (typeof image !== 'string' && !refs.length)) {
-      return await relay(res, key, 'https://api.openai.com/v1/images/generations', {
+      const status = await relay(res, key, 'https://api.openai.com/v1/images/generations', {
         headers: { Authorization: `Bearer ${key}` },
         body: opts,
       });
+      if (status) log(status);
+      return;
     }
     const form = new FormData();
     for (const [k, v] of Object.entries(opts)) form.append(k, String(v));
@@ -129,13 +162,16 @@ router.post('/image', async (req, res, next) => {
         .then(async (r) => (r.ok ? new Blob([await r.arrayBuffer()], { type: 'image/jpeg' }) : null))
         .catch(() => null)));
     photos.forEach((b, i) => b && form.append('image[]', b, `product${i}.jpg`));
+    t0 = Date.now(); // latency of the OpenAI call only, not the reference downloads
     const upstream = await fetch('https://api.openai.com/v1/images/edits', {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}` },
       body: form,
     });
+    log(upstream.status);
     res.status(upstream.status).type('application/json').send(await upstream.text());
   } catch (err) {
+    if (key) log(500);
     next(err);
   }
 });
@@ -153,14 +189,20 @@ router.get('/ikea', async (req, res, next) => {
   if (!keyword) return res.status(400).json({ error: 'keyword is required' });
 
   const hit = await IkeaCache.findOne({ keyword }).lean().catch(() => null);
-  if (hit) return res.json({ products: hit.products });
+  if (hit) {
+    logUsage({ kind: 'ikea', userId: req.userId, ok: true, status: 200, ms: 0, cached: true });
+    return res.json({ products: hit.products });
+  }
 
+  const t0 = Date.now();
+  const log = (status) => logUsage({ kind: 'ikea', userId: req.userId, ok: is2xx(status), status, ms: Date.now() - t0 });
   try {
     const qs = new URLSearchParams({ country: 'my', language: 'en', query: keyword, page: '1', sort: 'relevance' });
     const upstream = await fetch(`https://${IKEA_HOST}/api/ikea/v1/search?${qs}`, {
       headers: { 'x-rapidapi-key': key, 'x-rapidapi-host': IKEA_HOST },
       signal: AbortSignal.timeout(15000),
     });
+    log(upstream.status);
     if (!upstream.ok) return res.status(upstream.status).json({ error: 'Furniture search failed' });
     const body = await upstream.json();
     const products = (body.products || []).slice(0, 3).map((p) => ({
@@ -173,6 +215,7 @@ router.get('/ikea', async (req, res, next) => {
       .catch((e) => console.error('IKEA cache write failed:', e.message));
     res.json({ products });
   } catch (err) {
+    log(err.name === 'TimeoutError' ? 504 : 500);
     if (err.name === 'TimeoutError') return res.status(504).json({ error: 'Furniture search timed out' });
     next(err);
   }
