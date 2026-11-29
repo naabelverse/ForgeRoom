@@ -26,6 +26,7 @@ dependencies:
   flutter_local_notifications: ^17.2.3
   google_sign_in: ^6.2.1
   google_sign_in_web: ^0.12.4+3
+  flutter_svg: ^2.0.10 # admin console brand mark only
 
 dev_dependencies:
   flutter_test:
@@ -38,3 +39,4 @@ flutter:
     - .env
     - assets/
     - assets/images/
+    - assets/admin/
