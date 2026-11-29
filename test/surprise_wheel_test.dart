@@ -30,21 +30,27 @@ void main() {
 
   group('Surprise sheet', () {
     final started = <Map<String, String?>>[];
-    setUp(started.clear);
+    var spins = 0; // one nextDouble() per spin (the jitter)
+    setUp(() {
+      started.clear();
+      spins = 0;
+    });
 
-    Future<void> pumpExplore(WidgetTester t, {bool reduced = false, Size? size}) async {
+    Future<void> pumpExplore(WidgetTester t,
+        {bool reduced = false, Size? size, int seed = 7}) async {
       t.view.physicalSize = size ?? const Size(1000, 3200);
       t.view.devicePixelRatio = 1.0;
       addTearDown(t.view.resetPhysicalSize);
       addTearDown(t.view.resetDevicePixelRatio);
       final home = Scaffold(
         body: ExploreScreen(
-          random: Random(7),
+          random: _CountingRandom(Random(seed), () => spins++),
           onStartDesign: ({String? style, String? roomType, String? description, String? mood}) =>
               started.add({'style': style, 'description': description, 'mood': mood}),
         ),
       );
       await t.pumpWidget(MaterialApp(
+        key: UniqueKey(),
         builder: reduced
             ? (c, child) => MediaQuery(
                   data: MediaQuery.of(c).copyWith(disableAnimations: true),
@@ -53,6 +59,13 @@ void main() {
             : null,
         home: home,
       ));
+      await t.pumpAndSettle();
+    }
+
+    // pumpAndSettle stops during the 900 ms post-spin pause (no frame scheduled).
+    Future<void> settle(WidgetTester t) async {
+      await t.pumpAndSettle();
+      await t.pump(const Duration(milliseconds: 1000));
       await t.pumpAndSettle();
     }
 
@@ -71,10 +84,36 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Spin the wheel'), findsOneWidget);
       await t.tap(find.byKey(const Key('surprise-spin')));
+      await t.pump(const Duration(milliseconds: 500));
+      expect(find.text('Spinning…'), findsOneWidget);
       await t.tap(find.byKey(const Key('surprise-spin')), warnIfMissed: false); // double tap
-      await t.pumpAndSettle();
+      await settle(t);
+      expect(spins, 1);
       final vibe = landedVibe(t);
       expect(StyleCatalog.moodSuggestions[vibe], contains(resultStyle(t)));
+    });
+
+    testWidgets('the flip shows the picked style, not the first of the vibe', (t) async {
+      // Several seeds so the pick is not (only) the vibe's first style.
+      var differed = false;
+      for (final seed in [1, 2, 3, 4, 5]) {
+        await pumpExplore(t, seed: seed);
+        await t.tap(find.byKey(const Key('surprise-me')));
+        await t.pumpAndSettle();
+        await t.tap(find.byKey(const Key('surprise-spin')));
+        // Step through the flip until the front shows (past the half turn).
+        final front = find.byKey(const Key('surprise-result'));
+        for (var i = 0; i < 400 && front.evaluate().isEmpty; i++) {
+          await t.pump(const Duration(milliseconds: 50));
+        }
+        expect(front, findsOneWidget); // flip not finished
+        expect(find.text('Start design with this'), findsNothing);
+        final mid = resultStyle(t);
+        await settle(t);
+        expect(resultStyle(t), mid, reason: 'seed $seed');
+        if (mid != StyleCatalog.moodSuggestions[landedVibe(t)]!.first) differed = true;
+      }
+      expect(differed, isTrue);
     });
 
     testWidgets('a selected vibe skips the wheel', (t) async {
@@ -104,7 +143,7 @@ void main() {
       await t.tap(find.byKey(const Key('surprise-me')));
       await t.pumpAndSettle();
       await t.tap(find.byKey(const Key('surprise-spin')));
-      await t.pumpAndSettle();
+      await settle(t);
       final vibe = landedVibe(t);
       final style = resultStyle(t);
       await t.tap(find.text('Start design with this'));
@@ -136,4 +175,20 @@ void main() {
       expect(t.takeException(), isNull);
     });
   });
+}
+
+class _CountingRandom implements Random {
+  _CountingRandom(this._r, this._onDouble);
+  final Random _r;
+  final void Function() _onDouble;
+  @override
+  bool nextBool() => _r.nextBool();
+  @override
+  double nextDouble() {
+    _onDouble();
+    return _r.nextDouble();
+  }
+
+  @override
+  int nextInt(int max) => _r.nextInt(max);
 }

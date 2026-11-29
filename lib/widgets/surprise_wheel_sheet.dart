@@ -108,7 +108,8 @@ class _SurpriseSheetState extends State<_SurpriseSheet> with TickerProviderState
 
   double _rotation = 0; // degrees, clockwise
   int? _landed; // vibe index once chosen
-  SurpriseStyle? _result;
+  SurpriseStyle? _picked; // shown on the card front from landing
+  SurpriseStyle? _result; // set once the flip ends; gates the buttons
   bool _busy = false;
   late String? _last = widget.lastPick;
 
@@ -120,7 +121,7 @@ class _SurpriseSheetState extends State<_SurpriseSheet> with TickerProviderState
   void initState() {
     super.initState();
     _spin = AnimationController(vsync: this, duration: const Duration(milliseconds: 4200));
-    _shuffle = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
+    _shuffle = AnimationController(vsync: this, duration: const Duration(milliseconds: 945));
     _flip = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
     if (widget.fixedVibe != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -142,6 +143,7 @@ class _SurpriseSheetState extends State<_SurpriseSheet> with TickerProviderState
     setState(() {
       _landed = null;
       _result = null;
+      _picked = null;
       _shuffle.reset();
       _flip.reset();
     });
@@ -150,7 +152,7 @@ class _SurpriseSheetState extends State<_SurpriseSheet> with TickerProviderState
 
   Future<void> _spinWheel() async {
     if (_busy) return;
-    _busy = true;
+    setState(() => _busy = true);
     final index = widget.random.nextInt(widget.vibes.length);
     final jitter = widget.random.nextDouble() * 40 - 20;
     final from = _rotation;
@@ -160,7 +162,7 @@ class _SurpriseSheetState extends State<_SurpriseSheet> with TickerProviderState
     } else {
       var lastSlice = sliceAtPointer(from);
       void tick() {
-        setState(() => _rotation = from + (to - from) * Curves.easeOutCubic.transform(_spin.value));
+        setState(() => _rotation = from + (to - from) * Curves.easeOutQuart.transform(_spin.value));
         final slice = sliceAtPointer(_rotation);
         if (slice != lastSlice) {
           lastSlice = slice;
@@ -172,6 +174,10 @@ class _SurpriseSheetState extends State<_SurpriseSheet> with TickerProviderState
       await _spin.forward(from: 0);
       if (!mounted) return;
       _spin.removeListener(tick);
+    }
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      await Future.delayed(const Duration(milliseconds: 900));
+      if (!mounted) return;
     }
     await _reveal(index);
   }
@@ -189,7 +195,10 @@ class _SurpriseSheetState extends State<_SurpriseSheet> with TickerProviderState
         precacheImage(CachedNetworkImageProvider(s.imageUrl), context, onError: (_, __) {});
       }
     }
-    setState(() => _landed = index);
+    setState(() {
+      _landed = index;
+      _picked = picked;
+    });
     if (reduced) {
       _flip.value = 1;
     } else {
@@ -258,7 +267,7 @@ class _SurpriseSheetState extends State<_SurpriseSheet> with TickerProviderState
                 flip: _flip,
                 shuffle: _shuffle,
                 photos: _photos(vibe),
-                result: _result ?? _photos(vibe).first,
+                result: _picked ?? _photos(vibe).first,
                 vibe: vibe,
               ),
             ],
@@ -266,8 +275,8 @@ class _SurpriseSheetState extends State<_SurpriseSheet> with TickerProviderState
             if (vibe == null && !fixed)
               _PrimaryButton(
                 key: const Key('surprise-spin'),
-                label: 'Spin the wheel',
-                onPressed: _spinWheel,
+                label: _busy ? 'Spinning…' : 'Spin the wheel',
+                onPressed: _busy ? null : _spinWheel,
               ),
             if (done) ...[
               _PrimaryButton(
@@ -303,7 +312,7 @@ class _SurpriseSheetState extends State<_SurpriseSheet> with TickerProviderState
 class _PrimaryButton extends StatelessWidget {
   const _PrimaryButton({super.key, required this.label, required this.onPressed});
   final String label;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -332,7 +341,7 @@ class _FlipCard extends StatelessWidget {
       animation: Listenable.merge([flip, shuffle]),
       builder: (context, _) {
         final t = Curves.easeInOut.transform(flip.value);
-        final photo = photos[(shuffle.value * 12).floor() % photos.length];
+        final photo = photos[(shuffle.value * 9).floor().clamp(0, 8) % photos.length];
         return Transform(
           alignment: Alignment.center,
           transform: Matrix4.identity()
