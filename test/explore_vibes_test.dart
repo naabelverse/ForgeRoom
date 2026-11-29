@@ -74,10 +74,19 @@ void main() {
 
   testWidgets('search spans all styles and reports misses', (tester) async {
     await pumpExplore(tester);
+    await tester.tap(find.text('Bright & Playful'));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'deco');
     await tester.pumpAndSettle();
     expect(find.text("1 result for 'deco'"), findsOneWidget);
     expect(find.text('Art Deco'), findsOneWidget);
+    // The vibe grid hides while searching (search ignores the vibe)...
+    expect(find.text('Bright & Playful'), findsNothing);
+
+    // ...and the picked vibe comes back once the search is cleared.
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pumpAndSettle();
+    expect(find.text('Styles for Bright & Playful'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), 'zzz');
     await tester.pumpAndSettle();
