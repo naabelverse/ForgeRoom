@@ -24,7 +24,7 @@ const Map<String, String> _styleImageIds = {
   'Modern': '1586023492125-27b2c045efd7',
   'Japandi': '1772797583328-f83bc3f94f80',
   'Coastal / Hamptons': '1762529716272-b316f61502e7',
-  'Farmhouse': '1600210491892-03d54c0aaf87',
+  'Farmhouse': '1782346020917-388d9934045f',
   'Rustic': '1696860740767-f4211c9209f4',
   'Cottagecore': '1731060458043-14bad97ef745',
   'Organic Modern': '1631510390389-c1e4fb20ff31',
@@ -35,7 +35,7 @@ const Map<String, String> _styleImageIds = {
   'Bohemian (Boho)': '1622763853951-ded5a33cb724',
   'Mid-Century Modern': '1648775933902-f633de370964',
   'Maximalist': '1650138318699-a7916aced967',
-  'Quiet Luxury': '1682184805271-11671b7ecf4c',
+  'Quiet Luxury': '1757924461488-ef9ad0670978',
   'Neoclassical': '1782392399192-0828e79a941b',
   'Modern Glam': '1592401526914-7e5d94a8d6fa',
 };
