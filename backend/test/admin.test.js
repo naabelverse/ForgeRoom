@@ -11,6 +11,10 @@ const app = require('../server');
 const { signToken } = require('../middleware/auth');
 const User = require('../models/User');
 const AuditLog = require('../models/AuditLog');
+const Announcement = require('../models/Announcement');
+const Design = require('../models/Design');
+const Image = require('../models/Image');
+const Feedback = require('../models/Feedback');
 const { pageParams } = require('../utils/admin');
 
 const ADMIN_ID = '64b0000000000000000000a1';
@@ -121,4 +125,58 @@ test('PATCH rejects unknown status values', async () => {
   } finally {
     delete users[OTHER_ID];
   }
+});
+
+test('announcement create validates type and title', async () => {
+  const created = [];
+  Announcement.create = async (doc) => (created.push(doc), { _id: '64b0000000000000000000c3', ...doc });
+  audits.length = 0;
+  for (const body of [
+    { type: 'promo', title: 'Hi', body: 'There' },
+    { type: 'app_update', title: '', body: 'There' },
+    { type: 'app_update', title: 'x'.repeat(121), body: 'There' },
+    { type: 'app_update', title: 'Hi', body: '' },
+  ]) {
+    assert.equal((await call('POST', '/api/admin/announcements', body)).status, 400, JSON.stringify(body).slice(0, 50));
+  }
+  assert.equal(created.length, 0);
+
+  const res = await call('POST', '/api/admin/announcements', { type: 'app_update', title: ' New look ', body: 'Fresh report layout.' });
+  assert.equal(res.status, 201);
+  assert.equal(created.length, 1);
+  assert.equal(created[0].title, 'New look');
+  assert.equal(audits.length, 1);
+  assert.equal(audits[0].action, 'announcement.create');
+});
+
+test('deleting a design removes its stored images', async () => {
+  const id = '64b0000000000000000000d4';
+  const render = '64b0000000000000000000e5';
+  const photo = '64b0000000000000000000f6';
+  let imageFilter = null;
+  let deleted = null;
+  Design.findById = () => ({
+    lean: async () => ({
+      _id: id,
+      title: 'Living room',
+      generatedImageUrl: `https://api.forgeroom.naabel.com/api/images/${render}`,
+      roomPhotoUrl: `https://api.forgeroom.naabel.com/api/images/${photo}`,
+    }),
+  });
+  Design.deleteOne = async (q) => (deleted = q);
+  Image.deleteMany = async (q) => (imageFilter = q);
+  const res = await call('DELETE', `/api/admin/designs/${id}`);
+  assert.equal(res.status, 200);
+  assert.deepEqual(imageFilter, { _id: { $in: [render, photo] } });
+  assert.deepEqual(deleted, { _id: id });
+});
+
+test('reviewing feedback sets reviewedAt', async () => {
+  const id = '64b0000000000000000000a7';
+  let update = null;
+  Feedback.findByIdAndUpdate = (_id, u) => ((update = u), { lean: async () => ({ _id, rating: 1, ...u }) });
+  const res = await call('PATCH', `/api/admin/feedback/${id}`, { reviewed: true });
+  assert.equal(res.status, 200);
+  assert.ok(update.reviewedAt instanceof Date);
+  assert.ok((await res.json()).feedback.reviewedAt);
 });

@@ -5,7 +5,8 @@ const Design = require('../models/Design');
 const Image = require('../models/Image');
 const Feedback = require('../models/Feedback');
 const Otp = require('../models/Otp');
-const { pageParams, isObjectId, searchRegex } = require('../utils/admin');
+const Announcement = require('../models/Announcement');
+const { pageParams, isObjectId, searchRegex, parseImageId } = require('../utils/admin');
 
 // Admin console API. Mounted at /api/admin behind adminRequired (server.js),
 // so every route here already has an active admin in req.user.
@@ -136,6 +137,163 @@ router.delete('/users/:id', wrap(async (req, res) => {
   await User.deleteOne({ _id: id });
   audit(req, 'user.delete', 'user', id, `${target.name || ''} <${target.email || ''}>, ${designs.deletedCount || 0} designs`);
   res.json({ ok: true });
+}));
+
+const OWNER = ['userId', 'name email'];
+const notFound = (res, what) => res.status(404).json({ error: `${what} not found` });
+
+// A list response: { items, total, page, limit }.
+async function list(model, filter, query, { select, populate, sort = { createdAt: -1 } } = {}) {
+  const { page, limit, skip } = pageParams(query);
+  let find = model.find(filter).sort(sort).skip(skip).limit(limit);
+  if (select) find = find.select(select);
+  if (populate) find = find.populate(...populate);
+  const [items, total] = await Promise.all([find.lean(), model.countDocuments(filter)]);
+  return { items, total, page, limit };
+}
+
+// ISO date (YYYY-MM-DD or full) -> Date, or undefined when absent / invalid.
+// A bare date as the upper bound means the end of that day.
+function dateParam(value, endOfDay = false) {
+  if (!value) return undefined;
+  const v = String(value);
+  const d = new Date(v.length === 10 && endOfDay ? `${v}T23:59:59.999Z` : v);
+  return Number.isNaN(d.getTime()) ? undefined : d;
+}
+
+// ---- Designs ----
+
+// GET /designs?style=&roomType=&from=&to=&page=&limit=
+router.get('/designs', wrap(async (req, res) => {
+  const { style, roomType, from, to } = req.query;
+  const filter = {};
+  if (style) filter.style = String(style);
+  if (roomType) filter.roomType = String(roomType);
+  const gte = dateParam(from);
+  const lte = dateParam(to, true);
+  if (gte || lte) filter.createdAt = { ...(gte && { $gte: gte }), ...(lte && { $lte: lte }) };
+  res.json(await list(Design, filter, req.query, {
+    select: 'title roomType style colorPalette generatedImageUrl roomPhotoUrl userId createdAt',
+    populate: OWNER,
+  }));
+}));
+
+// GET /designs/:id -> { design } with its owner
+router.get('/designs/:id', wrap(async (req, res) => {
+  if (!isObjectId(req.params.id)) return notFound(res, 'Design');
+  const design = await Design.findById(req.params.id).populate(...OWNER).lean();
+  if (!design) return notFound(res, 'Design');
+  res.json({ design });
+}));
+
+// DELETE /designs/:id — also the stored Image rows its render / photo URLs
+// point at (other URLs are ignored).
+router.delete('/designs/:id', wrap(async (req, res) => {
+  if (!isObjectId(req.params.id)) return notFound(res, 'Design');
+  const design = await Design.findById(req.params.id).lean();
+  if (!design) return notFound(res, 'Design');
+  const imageIds = [design.generatedImageUrl, design.roomPhotoUrl].map(parseImageId).filter(Boolean);
+  if (imageIds.length) await Image.deleteMany({ _id: { $in: imageIds } });
+  await Design.deleteOne({ _id: design._id });
+  audit(req, 'design.delete', 'design', design._id, design.title || '');
+  res.json({ ok: true });
+}));
+
+// ---- Announcements ----
+
+const ANNOUNCEMENT_TYPES = ['recommendation', 'app_update'];
+
+// Validates the announcement fields in body; partial allows missing ones.
+// Returns { error } or { fields }.
+function announcementFields(body, partial) {
+  const fields = {};
+  const { type, title, body: text, active } = body || {};
+  if (type !== undefined || !partial) {
+    if (!ANNOUNCEMENT_TYPES.includes(type)) return { error: 'type must be recommendation or app_update' };
+    fields.type = type;
+  }
+  if (title !== undefined || !partial) {
+    const t = typeof title === 'string' ? title.trim() : '';
+    if (t.length < 1 || t.length > 120) return { error: 'title must be 1–120 characters' };
+    fields.title = t;
+  }
+  if (text !== undefined || !partial) {
+    const b = typeof text === 'string' ? text.trim() : '';
+    if (b.length < 1 || b.length > 1000) return { error: 'body must be 1–1000 characters' };
+    fields.body = b;
+  }
+  if (active !== undefined) {
+    if (typeof active !== 'boolean') return { error: 'active must be true or false' };
+    fields.active = active;
+  }
+  if (partial && !Object.keys(fields).length) return { error: 'Nothing to update' };
+  return { fields };
+}
+
+// GET /announcements — all, including inactive
+router.get('/announcements', wrap(async (req, res) => {
+  res.json(await list(Announcement, {}, req.query));
+}));
+
+router.post('/announcements', wrap(async (req, res) => {
+  const { error, fields } = announcementFields(req.body, false);
+  if (error) return res.status(400).json({ error });
+  const announcement = await Announcement.create(fields);
+  audit(req, 'announcement.create', 'announcement', announcement._id, fields.title);
+  res.status(201).json({ announcement });
+}));
+
+router.patch('/announcements/:id', wrap(async (req, res) => {
+  if (!isObjectId(req.params.id)) return notFound(res, 'Announcement');
+  const { error, fields } = announcementFields(req.body, true);
+  if (error) return res.status(400).json({ error });
+  const announcement = await Announcement.findByIdAndUpdate(req.params.id, fields, { new: true }).lean();
+  if (!announcement) return notFound(res, 'Announcement');
+  audit(req, 'announcement.update', 'announcement', announcement._id,
+    `${announcement.title} (${Object.keys(fields).join(', ')})`);
+  res.json({ announcement });
+}));
+
+router.delete('/announcements/:id', wrap(async (req, res) => {
+  if (!isObjectId(req.params.id)) return notFound(res, 'Announcement');
+  const announcement = await Announcement.findByIdAndDelete(req.params.id).lean();
+  if (!announcement) return notFound(res, 'Announcement');
+  audit(req, 'announcement.delete', 'announcement', announcement._id, announcement.title);
+  res.json({ ok: true });
+}));
+
+// ---- Feedback ----
+
+// GET /feedback?rating=&reviewed=true|false&page=&limit=
+// Also { stats: { average, count, distribution: [n1..n5] } } over all feedback.
+router.get('/feedback', wrap(async (req, res) => {
+  const filter = {};
+  const rating = Number(req.query.rating);
+  if (Number.isInteger(rating) && rating >= 1 && rating <= 5) filter.rating = rating;
+  if (req.query.reviewed === 'true') filter.reviewedAt = { $ne: null };
+  if (req.query.reviewed === 'false') filter.reviewedAt = null;
+  const [page, groups] = await Promise.all([
+    list(Feedback, filter, req.query, { populate: OWNER }),
+    Feedback.aggregate([{ $group: { _id: '$rating', n: { $sum: 1 } } }]),
+  ]);
+  const distribution = [1, 2, 3, 4, 5].map((r) => groups.find((g) => g._id === r)?.n || 0);
+  const count = distribution.reduce((a, b) => a + b, 0);
+  const sum = distribution.reduce((a, n, i) => a + n * (i + 1), 0);
+  const average = count ? Math.round((sum / count) * 10) / 10 : 0;
+  res.json({ ...page, stats: { average, count, distribution } });
+}));
+
+// PATCH /feedback/:id { reviewed: bool } — sets or clears reviewedAt
+router.patch('/feedback/:id', wrap(async (req, res) => {
+  if (!isObjectId(req.params.id)) return notFound(res, 'Feedback');
+  const { reviewed } = req.body || {};
+  if (typeof reviewed !== 'boolean') return res.status(400).json({ error: 'reviewed must be true or false' });
+  const update = { reviewedAt: reviewed ? new Date() : null };
+  const feedback = await Feedback.findByIdAndUpdate(req.params.id, update, { new: true }).lean();
+  if (!feedback) return notFound(res, 'Feedback');
+  audit(req, 'feedback.review', 'feedback', feedback._id,
+    `${feedback.rating}★ marked ${reviewed ? 'reviewed' : 'unreviewed'}`);
+  res.json({ feedback });
 }));
 
 // GET /api/admin/system — filled in with the system status routes.
