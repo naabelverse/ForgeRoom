@@ -8,7 +8,6 @@ import '../widgets/admin_shell.dart';
 import '../widgets/admin_table.dart';
 import '../widgets/admin_widgets.dart';
 
-
 /// Designs: filter by style, room and date; detail shows the whole report.
 class DesignsScreen extends StatefulWidget {
   const DesignsScreen({super.key});

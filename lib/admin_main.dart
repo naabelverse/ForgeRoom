@@ -5,11 +5,15 @@ import 'package:provider/provider.dart';
 
 import 'admin/admin_api.dart';
 import 'admin/admin_session.dart';
+import 'admin/screens/activity_screen.dart';
+import 'admin/screens/admins_screen.dart';
 import 'admin/screens/announcements_screen.dart';
 import 'admin/screens/designs_screen.dart';
 import 'admin/screens/feedback_screen.dart';
 import 'admin/screens/overview_screen.dart';
 import 'admin/screens/sign_in_screen.dart';
+import 'admin/screens/system_screen.dart';
+import 'admin/screens/usage_screen.dart';
 import 'admin/screens/users_screen.dart';
 import 'admin/widgets/admin_shell.dart';
 import 'utils/theme.dart';
@@ -96,6 +100,9 @@ class _AdminHomeState extends State<AdminHome> {
         AdminSection.designs => const DesignsScreen(),
         AdminSection.announcements => const AnnouncementsScreen(),
         AdminSection.feedback => const FeedbackScreen(),
-        _ => AdminPage(children: [AdminPageHeader(eyebrow: 'ForgeRoom', title: s.label)]),
+        AdminSection.usage => const UsageScreen(),
+        AdminSection.system => const SystemScreen(),
+        AdminSection.activity => const ActivityScreen(),
+        AdminSection.admins => const AdminsScreen(),
       };
 }

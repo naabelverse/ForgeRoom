@@ -6,7 +6,6 @@ import '../widgets/admin_shell.dart';
 import '../widgets/admin_table.dart';
 import '../widgets/admin_widgets.dart';
 
-
 const _types = [('app_update', 'App update'), ('recommendation', 'Recommendation')];
 String typeLabel(Object? type) => type == 'recommendation' ? 'Recommendation' : 'App update';
 

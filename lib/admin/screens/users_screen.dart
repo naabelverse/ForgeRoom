@@ -10,7 +10,6 @@ import '../widgets/admin_shell.dart';
 import '../widgets/admin_table.dart';
 import '../widgets/admin_widgets.dart';
 
-
 String signInMethod(Json u) => '${u['googleId'] ?? ''}'.isEmpty ? 'Email' : 'Google';
 
 Widget statusChip(Json u) => u['status'] == 'suspended'

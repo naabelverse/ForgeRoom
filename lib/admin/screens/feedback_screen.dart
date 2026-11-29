@@ -7,7 +7,6 @@ import '../widgets/admin_table.dart';
 import '../widgets/admin_widgets.dart';
 import '../widgets/charts.dart';
 
-
 String stars(Object? rating) {
   final n = ((rating as num?) ?? 0).toInt().clamp(0, 5);
   return '${'★' * n}${'☆' * (5 - n)}';
