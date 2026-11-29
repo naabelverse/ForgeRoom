@@ -728,7 +728,8 @@ class _ExploreDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: ForgeColors.forgeSurface,
-      appBar: AppBar(title: Text(title)),
+      // No title: the big heading below already names the style.
+      appBar: AppBar(),
       // Pinned so the main action stays in thumb reach on any screen height.
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
