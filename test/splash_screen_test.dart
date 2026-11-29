@@ -18,8 +18,11 @@ void main() {
       ),
     );
 
-    // Lights on and wordmark in, before the 2s hand-off.
-    await tester.pump(const Duration(milliseconds: 1500));
+    // Mid-drawing (pen tip on the line), then line done and wordmark in,
+    // before the 2.6s hand-off.
+    await tester.pump(const Duration(milliseconds: 900));
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(milliseconds: 1400));
 
     expect(tester.takeException(), isNull);
     expect(find.byKey(const ValueKey('splash-wordmark')), findsOneWidget);
