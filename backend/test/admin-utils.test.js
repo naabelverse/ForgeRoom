@@ -1,7 +1,7 @@
 // Pure admin helpers (no server, no Mongo). Run: npm test
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { estimateCost, toCsv, buildAttention, klDates, monthRange } = require('../utils/admin');
+const { estimateCost, toCsv, buildAttention, klDates, monthRange, klDayRange, backfillRows } = require('../utils/admin');
 
 test('estimateCost prices each call kind', () => {
   assert.equal(estimateCost({ vlm: 10, llm: 10, image: 4, ikea: 50 }), 0.53);
@@ -70,4 +70,22 @@ test('klDates and monthRange use Kuala Lumpur days', () => {
   assert.equal(end.toISOString(), '2026-11-30T16:00:00.000Z');
   assert.equal(monthRange('2026-12').end.toISOString(), '2026-12-31T16:00:00.000Z');
   assert.equal(monthRange('nope'), null);
+});
+
+test('klDayRange covers whole Kuala Lumpur days', () => {
+  const { gte, lt } = klDayRange('2026-11-01', '2026-11-03');
+  assert.equal(gte.toISOString(), '2026-10-31T16:00:00.000Z');
+  assert.equal(lt.toISOString(), '2026-11-03T16:00:00.000Z');
+  assert.deepEqual(klDayRange('', 'nope'), {});
+});
+
+test('backfillRows skips designs made after live logging began', () => {
+  const liveSince = new Date('2026-11-30T00:00:00Z');
+  const old = { _id: 'd1', userId: 'u1', createdAt: new Date('2026-11-01'), generatedImageUrl: 'https://api.x/api/images/64b0000000000000000000aa' };
+  const plain = { _id: 'd2', userId: 'u1', createdAt: new Date('2026-11-02'), generatedImageUrl: 'https://example.com/r.png' };
+  const fresh = { _id: 'd3', userId: 'u1', createdAt: new Date('2026-12-01') };
+  const rows = backfillRows([old, plain, fresh], new Set(['64b0000000000000000000aa']), liveSince);
+  assert.deepEqual(rows.map((r) => `${r.designId}:${r.kind}`), ['d1:vlm', 'd1:llm', 'd1:image', 'd2:vlm', 'd2:llm']);
+  assert.ok(rows.every((r) => r.backfilled && r.ok && r.createdAt < liveSince));
+  assert.equal(backfillRows([fresh], new Set(), null).length, 2); // no live rows yet: everything counts
 });

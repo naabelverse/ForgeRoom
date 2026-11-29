@@ -57,6 +57,36 @@ function monthRange(month) {
 
 const klMonth = (now = new Date()) => klDate(now).slice(0, 7);
 
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+// ?from=&to= as KL dates (YYYY-MM-DD, both inclusive) -> { gte?, lt? }.
+function klDayRange(from, to) {
+  const range = {};
+  if (DAY.test(String(from)) && !Number.isNaN(klMidnight(from).getTime())) range.gte = klMidnight(from);
+  if (DAY.test(String(to)) && !Number.isNaN(klMidnight(to).getTime())) {
+    range.lt = new Date(klMidnight(to).getTime() + DAY_MS);
+  }
+  return range;
+}
+
+// ---- Usage backfill ----
+
+// Estimated ApiUsage rows for designs made before live logging began
+// (liveSince: the first live row's createdAt, null when there is none). A
+// design made after that already has live rows of its own, so it is skipped.
+function backfillRows(designs, storedImageIds, liveSince) {
+  const rows = [];
+  for (const d of designs) {
+    if (liveSince && d.createdAt >= liveSince) continue;
+    const row = (kind) => ({
+      kind, userId: d.userId, ok: true, backfilled: true, designId: d._id, createdAt: d.createdAt, updatedAt: d.createdAt,
+    });
+    rows.push(row('vlm'), row('llm'));
+    if (storedImageIds.has(parseImageId(d.generatedImageUrl))) rows.push(row('image'));
+  }
+  return rows;
+}
+
 // ---- CSV ----
 
 // RFC 4180 cells, with a ' in front of anything a spreadsheet would run as a
@@ -145,7 +175,9 @@ module.exports = {
   klDates,
   klMidnight,
   klMonth,
+  klDayRange,
   monthRange,
+  backfillRows,
   toCsv,
   buildAttention,
 };

@@ -202,3 +202,18 @@ test('export rejects unknown kinds', async () => {
   assert.equal(res.status, 404);
   assert.deepEqual(await res.json(), { error: 'Unknown export kind' });
 });
+
+test('CSV export starts with a UTF-8 byte order mark for Excel', async () => {
+  const find = Feedback.find;
+  const rows = [{ rating: 5, comment: 'Cantik ★', userId: { name: 'Aina', email: 'a@x.co' }, createdAt: new Date('2026-11-01') }];
+  Feedback.find = () => ({ populate: () => ({ sort: () => ({ lean: async () => rows }) }) });
+  try {
+    const res = await call('GET', '/api/admin/export/feedback');
+    assert.equal(res.status, 200);
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    assert.deepEqual([...bytes.slice(0, 3)], [0xef, 0xbb, 0xbf]);
+    assert.match(new TextDecoder().decode(bytes), /Cantik ★/);
+  } finally {
+    Feedback.find = find;
+  }
+});

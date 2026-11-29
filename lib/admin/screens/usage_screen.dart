@@ -92,7 +92,8 @@ class _UsageScreenState extends State<UsageScreen> {
       ]),
       Text(
         'Estimated from per-call costs. Earlier rows are backfilled estimates. '
-        'IKEA quota tracking started on the day logging went live.',
+        'IKEA quota tracking started on the day logging went live. These counts come from the call log and '
+        "aren't reconciled with the design and user counts on the Overview.",
         style: ForgeType.ui(fontSize: 12.5, color: ForgeColors.inkSoft),
       ),
       const SizedBox(height: 16),

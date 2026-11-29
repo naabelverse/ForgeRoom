@@ -12,7 +12,7 @@ const IkeaCache = require('../models/IkeaCache');
 const { version } = require('../package.json');
 const {
   pageParams, isObjectId, searchRegex, parseImageId, estimateCost, toCsv, buildAttention,
-  klDates, klMidnight, klMonth, monthRange, TZ, IKEA_MONTHLY_QUOTA, ANTHROPIC_KEY_EXPIRES,
+  klDates, klMidnight, klMonth, klDayRange, monthRange, TZ, IKEA_MONTHLY_QUOTA, ANTHROPIC_KEY_EXPIRES,
 } = require('../utils/admin');
 
 // Admin console API. Mounted at /api/admin behind adminRequired (server.js),
@@ -159,26 +159,16 @@ async function list(model, filter, query, { select, populate, sort = { createdAt
   return { items, total, page, limit };
 }
 
-// ISO date (YYYY-MM-DD or full) -> Date, or undefined when absent / invalid.
-// A bare date as the upper bound means the end of that day.
-function dateParam(value, endOfDay = false) {
-  if (!value) return undefined;
-  const v = String(value);
-  const d = new Date(v.length === 10 && endOfDay ? `${v}T23:59:59.999Z` : v);
-  return Number.isNaN(d.getTime()) ? undefined : d;
-}
-
 // ---- Designs ----
 
-// GET /designs?style=&roomType=&from=&to=&page=&limit=
+// GET /designs?style=&roomType=&from=&to=&page=&limit= (from/to: KL dates, inclusive)
 router.get('/designs', wrap(async (req, res) => {
   const { style, roomType, from, to } = req.query;
   const filter = {};
   if (style) filter.style = String(style);
   if (roomType) filter.roomType = String(roomType);
-  const gte = dateParam(from);
-  const lte = dateParam(to, true);
-  if (gte || lte) filter.createdAt = { ...(gte && { $gte: gte }), ...(lte && { $lte: lte }) };
+  const { gte, lt } = klDayRange(from, to);
+  if (gte || lt) filter.createdAt = { ...(gte && { $gte: gte }), ...(lt && { $lt: lt }) };
   res.json(await list(Design, filter, req.query, {
     select: 'title roomType style colorPalette generatedImageUrl roomPhotoUrl userId createdAt',
     populate: OWNER,
@@ -550,7 +540,7 @@ router.get('/export/:kind', wrap(async (req, res) => {
   const date = klDates(1)[0];
   res.set('Content-Type', 'text/csv; charset=utf-8');
   res.set('Content-Disposition', `attachment; filename="${req.params.kind}-${date}.csv"`);
-  res.send(toCsv(rows, columns));
+  res.send(`﻿${toCsv(rows, columns)}`); // BOM: Excel then reads the file as UTF-8
 }));
 
 module.exports = router;

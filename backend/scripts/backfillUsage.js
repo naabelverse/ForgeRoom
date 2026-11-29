@@ -4,7 +4,8 @@
 // when its render is a stored Image. Rows are marked backfilled (no latency
 // or tokens). IKEA history can't be estimated.
 //
-// Idempotent: designs that already have a row keyed by designId are skipped.
+// Idempotent: designs that already have a row keyed by designId are skipped,
+// and so are designs made after live logging began.
 //
 // Usage (from the backend/ directory):
 //   node scripts/backfillUsage.js
@@ -14,7 +15,7 @@ const mongoose = require('mongoose');
 const Design = require('../models/Design');
 const Image = require('../models/Image');
 const ApiUsage = require('../models/ApiUsage');
-const { parseImageId } = require('../utils/admin');
+const { parseImageId, backfillRows } = require('../utils/admin');
 
 dns.setServers(['8.8.8.8']);
 
@@ -35,18 +36,12 @@ async function run() {
     (await Image.find({ _id: { $in: imageIds } }).select('_id').lean()).map((i) => String(i._id))
   );
 
-  const rows = [];
+  // Designs made after live logging began already have live rows (which
+  // carry no designId), so only designs older than the first live row count.
+  const firstLive = await ApiUsage.findOne({ backfilled: { $ne: true } }).sort({ createdAt: 1 }).select('createdAt').lean();
+  const rows = backfillRows(designs, stored, firstLive?.createdAt ?? null);
   const counts = { vlm: 0, llm: 0, image: 0 };
-  for (const d of designs) {
-    const at = d.createdAt;
-    const row = (kind) => {
-      counts[kind]++;
-      rows.push({ kind, userId: d.userId, ok: true, backfilled: true, designId: d._id, createdAt: at, updatedAt: at });
-    };
-    row('vlm');
-    row('llm');
-    if (stored.has(parseImageId(d.generatedImageUrl))) row('image');
-  }
+  for (const r of rows) counts[r.kind]++;
   // timestamps: false keeps each row at its design's createdAt.
   if (rows.length) await ApiUsage.insertMany(rows, { timestamps: false });
   await mongoose.disconnect();
