@@ -5,6 +5,9 @@ import '../../models/design_report.dart';
 import '../../utils/forge_animations.dart';
 import '../../utils/theme.dart';
 
+/// A decoded JSON object from the admin API.
+typedef Json = Map<String, dynamic>;
+
 /// State colours, used only where they mean something.
 class AdminTones {
   AdminTones._();
@@ -19,7 +22,7 @@ class AdminTones {
 /// Admin press feedback: 0.97 over 160 ms (the app's own buttons use 120 ms).
 const adminPress = Duration(milliseconds: 160);
 
-enum PillStyle { primary, outline, danger }
+enum PillStyle { primary, outline, danger, destructive }
 
 /// The console's button: a 44 px pill, clay for the primary action.
 class PillButton extends StatelessWidget {
@@ -47,6 +50,7 @@ class PillButton extends StatelessWidget {
       PillStyle.primary => (ForgeColors.clay, ForgeColors.forgeCream, ForgeColors.clay),
       PillStyle.outline => (ForgeColors.paper, ForgeColors.ink, ForgeColors.line),
       PillStyle.danger => (ForgeColors.paper, AdminTones.criticalFg, AdminTones.criticalBg),
+      PillStyle.destructive => (AdminTones.criticalFg, ForgeColors.forgeCream, AdminTones.criticalFg),
     };
     final content = busy
         ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: fg))

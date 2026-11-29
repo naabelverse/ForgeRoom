@@ -1,0 +1,319 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../utils/theme.dart';
+import '../admin_api.dart';
+import '../admin_session.dart';
+import '../widgets/admin_shell.dart';
+import '../widgets/admin_table.dart';
+import '../widgets/admin_widgets.dart';
+
+
+String signInMethod(Json u) => '${u['googleId'] ?? ''}'.isEmpty ? 'Email' : 'Google';
+
+Widget statusChip(Json u) => u['status'] == 'suspended'
+    ? const StateChip('Suspended', ChipTone.critical)
+    : const StateChip('Active', ChipTone.ok);
+
+/// Users: search + filters, table, and a detail panel with account actions.
+class UsersScreen extends StatefulWidget {
+  const UsersScreen({super.key});
+
+  @override
+  State<UsersScreen> createState() => _UsersScreenState();
+}
+
+class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
+  final _q = TextEditingController();
+  Timer? _debounce;
+  String _provider = '';
+  String _status = '';
+  String? _sortKey;
+  bool _asc = true;
+  Json? _selected;
+  Json? _detail;
+  bool _busy = false;
+
+  @override
+  String get listPath => '/api/admin/users';
+
+  @override
+  Map<String, String> get listQuery => {'q': _q.text.trim(), 'provider': _provider, 'status': _status};
+
+  @override
+  void initState() {
+    super.initState();
+    reload();
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _q.dispose();
+    super.dispose();
+  }
+
+  void _search(String _) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 300), () => reload());
+  }
+
+  void _sort(String key) => setState(() {
+        _asc = _sortKey == key ? !_asc : true;
+        _sortKey = key;
+      });
+
+  Future<void> _select(Json row) async {
+    setState(() {
+      _selected = row;
+      _detail = null;
+    });
+    try {
+      final detail = await api.get('/api/admin/users/${row['_id']}');
+      if (mounted && _selected?['_id'] == row['_id']) setState(() => _detail = detail);
+    } on AdminApiException catch (e) {
+      if (mounted) showAdminSnack(context, e.message);
+    }
+  }
+
+  Future<void> _update(Json body) async {
+    final id = _selected!['_id'];
+    setState(() => _busy = true);
+    try {
+      final res = await api.patch('/api/admin/users/$id', body);
+      final user = (res['user'] as Map).cast<String, dynamic>();
+      replaceItem(user);
+      if (mounted) setState(() => _selected = {..._selected!, ...user});
+    } on AdminApiException catch (e) {
+      if (mounted) showAdminSnack(context, e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _suspend(String name) async {
+    final ok = await confirmDestructive(
+      context,
+      title: 'Suspend $name?',
+      body: "They're signed out right away and can't sign in until you reactivate the account.",
+      confirmLabel: 'Suspend',
+    );
+    if (ok) await _update({'status': 'suspended'});
+  }
+
+  Future<void> _demote(String name) async {
+    final ok = await confirmDestructive(
+      context,
+      title: 'Remove admin access?',
+      body: '$name will no longer be able to open the admin console.',
+      confirmLabel: 'Remove admin',
+    );
+    if (ok) await _update({'role': 'user'});
+  }
+
+  Future<void> _delete(String name) async {
+    final count = _selected?['designCount'] ?? 0;
+    final ok = await confirmDestructive(
+      context,
+      title: 'Delete $name?',
+      body: 'This deletes the account with its $count designs, images and feedback. It can’t be undone.',
+      confirmLabel: 'Delete',
+    );
+    if (!ok || !mounted) return;
+    final id = _selected!['_id'];
+    setState(() => _busy = true);
+    try {
+      await api.delete('/api/admin/users/$id');
+      removeItem(id);
+      if (mounted) setState(() => _selected = null);
+    } on AdminApiException catch (e) {
+      if (mounted) showAdminSnack(context, e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AdminPage(children: [
+      const AdminPageHeader(eyebrow: 'Manage', title: 'Users', actions: [ExportButton('users')]),
+      FilterBar(children: [
+        SizedBox(
+          width: 280,
+          child: AdminField(
+            controller: _q,
+            label: 'Search',
+            hint: 'Name or email',
+            prefixIcon: Icons.search,
+            onChanged: _search,
+          ),
+        ),
+        FilterDropdown(
+          value: _provider,
+          options: const [('', 'All sign-in methods'), ('email', 'Email'), ('google', 'Google')],
+          onChanged: (v) {
+            setState(() => _provider = v);
+            reload();
+          },
+        ),
+        FilterDropdown(
+          value: _status,
+          options: const [('', 'All statuses'), ('active', 'Active'), ('suspended', 'Suspended')],
+          onChanged: (v) {
+            setState(() => _status = v);
+            reload();
+          },
+        ),
+      ]),
+      TableDetailLayout(
+        table: listOr(AdminTable<Json>(
+          rows: items,
+          idOf: (u) => '${u['_id']}',
+          page: page,
+          total: total,
+          limit: limit,
+          onPage: (p) => reload(toPage: p),
+          sortKey: _sortKey,
+          sortAscending: _asc,
+          onSort: _sort,
+          selected: _selected == null ? null : '${_selected!['_id']}',
+          onSelect: _select,
+          emptyText: 'No users match these filters.',
+          columns: [
+            AdminColumn('Name', key: 'name', flex: 4, sortValue: (u) => '${u['name']}'.toLowerCase(), (u) {
+              return Row(children: [
+                InitialsAvatar('${u['name']}'),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${u['name']}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                    Text('${u['email']}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: ForgeType.ui(fontSize: 12, color: ForgeColors.inkSoft)),
+                  ]),
+                ),
+              ]);
+            }),
+            AdminColumn('Sign-in', width: 84, (u) => Text(signInMethod(u))),
+            AdminColumn(
+                'Designs',
+                key: 'designs',
+                width: 84,
+                alignEnd: true,
+                sortValue: (u) => (u['designCount'] as num?) ?? 0,
+                (u) => Text('${u['designCount'] ?? 0}')),
+            AdminColumn(
+                'Joined',
+                key: 'joined',
+                width: 110,
+                sortValue: (u) => '${u['createdAt']}',
+                (u) => Text(fmtDate(u['createdAt']))),
+            AdminColumn(
+                'Role',
+                width: 70,
+                (u) => u['role'] == 'admin' ? const StateChip('Admin', ChipTone.neutral) : const Text('User')),
+            const AdminColumn('Status', width: 96, statusChip),
+          ],
+        )),
+        detail: _selected == null ? null : _detailPanel(_selected!),
+        placeholder: 'Select a user to see their profile and actions.',
+      ),
+    ]);
+  }
+
+  Widget _detailPanel(Json u) {
+    final name = '${u['name']}';
+    final self = context.watch<AdminSession>().user?.id == u['_id'];
+    final suspended = u['status'] == 'suspended';
+    final admin = u['role'] == 'admin';
+    final designs = (_detail?['designs'] as List? ?? const []).cast<Json>();
+    final feedback = (_detail?['feedback'] as List? ?? const []).cast<Json>();
+    final muted = ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft);
+    return AdminCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          InitialsAvatar(name, size: 44),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(name, style: ForgeType.display(fontSize: 20, color: ForgeColors.ink)),
+              Text('${u['email']}', style: muted),
+            ]),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        Wrap(spacing: 6, children: [statusChip(u), if (admin) const StateChip('Admin', ChipTone.neutral)]),
+        const SizedBox(height: 16),
+        DetailLine('Sign-in method', signInMethod(u)),
+        DetailLine('Joined', fmtDate(u['createdAt'])),
+        DetailLine('Designs', '${u['designCount'] ?? designs.length}'),
+        const Divider(height: 24, color: ForgeColors.line),
+        if (self)
+          Text('This is your account. Another admin has to change it.', style: muted)
+        else
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            suspended
+                ? PillButton(
+                    label: 'Reactivate account',
+                    style: PillStyle.outline,
+                    busy: _busy,
+                    onPressed: () => _update({'status': 'active'}))
+                : PillButton(
+                    label: 'Suspend account', style: PillStyle.outline, busy: _busy, onPressed: () => _suspend(name)),
+            admin
+                ? PillButton(
+                    label: 'Remove admin', style: PillStyle.outline, onPressed: _busy ? null : () => _demote(name))
+                : PillButton(
+                    label: 'Make admin',
+                    style: PillStyle.outline,
+                    onPressed: _busy ? null : () => _update({'role': 'admin'})),
+            PillButton(label: 'Delete account', style: PillStyle.danger, onPressed: _busy ? null : () => _delete(name)),
+          ]),
+        const Divider(height: 32, color: ForgeColors.line),
+        eyebrowText('Their designs'),
+        const SizedBox(height: 8),
+        if (_detail == null)
+          const LoadingPanel()
+        else if (designs.isEmpty)
+          Text('No designs yet.', style: muted)
+        else
+          for (final d in designs.take(6))
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Row(children: [
+                PaletteStrip(paletteColors(d['colorPalette']), width: 64, height: 14),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text('${d['title'] ?? 'Untitled'}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: ForgeType.ui(fontSize: 13, color: ForgeColors.ink)),
+                ),
+                Text(fmtDate(d['createdAt'], pattern: 'd MMM'),
+                    style: ForgeType.ui(fontSize: 12, color: ForgeColors.inkSoft)),
+              ]),
+            ),
+        if (_detail != null) ...[
+          const SizedBox(height: 16),
+          eyebrowText('Their feedback'),
+          const SizedBox(height: 8),
+          if (feedback.isEmpty)
+            Text('No feedback.', style: muted)
+          else
+            for (final f in feedback.take(5))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Text('${'★' * ((f['rating'] as num?)?.toInt() ?? 0)}  ${f['comment'] ?? ''}',
+                    style: ForgeType.ui(fontSize: 13, color: ForgeColors.ink)),
+              ),
+        ],
+      ]),
+    );
+  }
+}
