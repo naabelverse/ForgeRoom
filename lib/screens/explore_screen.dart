@@ -103,12 +103,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
     ),
     _StyleEntry(
       name: 'Coastal / Hamptons', icon: Icons.beach_access_rounded,
-      description: 'Breezy and bright — soft blues, natural linen, and that just-back-from-the-beach calm.',
+      description: 'Breezy and bright — whitewashed wood, natural linen, and easy beach-house calm.',
     ),
     // Warm & Cosy
     _StyleEntry(
       name: 'Farmhouse', icon: Icons.cabin_rounded,
-      description: 'Country comfort — shiplap, apron sinks, and easy, gather-round warmth.',
+      description: 'Country comfort — exposed beams, black iron accents, and easy, gather-round warmth.',
     ),
     _StyleEntry(
       name: 'Rustic', icon: Icons.cabin_rounded,
@@ -133,7 +133,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     ),
     _StyleEntry(
       name: 'Mediterranean', icon: Icons.beach_access_rounded,
-      description: 'Whitewashed and warm — terracotta, arches, and blue-sea coastal light.',
+      description: 'Whitewashed and warm — rough plaster, arched doorways, terracotta, and timber beams.',
     ),
     // Moody & Bold
     _StyleEntry(
@@ -146,7 +146,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     ),
     _StyleEntry(
       name: 'Art Deco', icon: Icons.diamond_rounded,
-      description: 'Roaring-twenties drama — bold geometry, gold, lacquer, and high-shine luxury.',
+      description: 'Roaring-twenties drama — bold geometry, sleek curves, rich veneers, and glamorous light.',
     ),
     // Bright & Playful
     _StyleEntry(
@@ -155,7 +155,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     ),
     _StyleEntry(
       name: 'Mid-Century Modern', icon: Icons.architecture_rounded,
-      description: 'Retro-fifties soul — warm walnut, tapered legs, and bold organic shapes.',
+      description: 'Retro-fifties soul — warm wood, tapered legs, and bold pops of colour.',
     ),
     _StyleEntry(
       name: 'Maximalist', icon: Icons.diamond_rounded,
@@ -168,11 +168,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
     ),
     _StyleEntry(
       name: 'Neoclassical', icon: Icons.account_balance_rounded,
-      description: 'Restrained antiquity — columns, symmetry, and refined classical proportion.',
+      description: 'Restrained antiquity — classical statues, panelled walls, and refined symmetry.',
     ),
     _StyleEntry(
       name: 'Modern Glam', icon: Icons.diamond_rounded,
-      description: 'Hollywood polish for now — velvet, brass, and mirrored sparkle on clean modern bones.',
+      description: 'Hollywood polish for now — velvet, mirrored glass, and marble sparkle on clean modern bones.',
     ),
   ];
 
