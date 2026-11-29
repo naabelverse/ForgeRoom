@@ -228,7 +228,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       children: [
         const EditorialPageHeader(
           title: 'Explore',
-          eyebrow: "Pick a vibe. We'll match the styles.",
+          eyebrow: 'How should your room feel?',
         ),
         const SizedBox(height: 16),
         _SearchBar(
