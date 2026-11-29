@@ -1,8 +1,7 @@
 // Single source of truth for a style name → its curated photo.
 //
 // The Unsplash URL scheme and the style-name → photo-id map were lifted
-// verbatim out of the Explore catalogue (`lib/screens/explore_screen.dart`
-// `_categories`) so the Explore screen and the "Browse all styles" picker show
+// out of the original Explore catalogue so the Explore screen and the "Browse all styles" picker show
 // the same image for a given style. Edit the catalogue's photos here, in one
 // place; Explore reads back through [styleImageUrl] / [forgeImageUrl].
 
@@ -12,13 +11,11 @@ const _img = 'https://images.unsplash.com/photo-';
 const _imgQ = '?fm=jpg&q=85&w=1200&auto=format&fit=crop';
 
 /// Builds a full Unsplash photo URL from a bare [id] using the shared scheme.
-/// Used for entries that aren't keyed by style name (the Explore moods rail and
-/// the featured card's distinct hero photo).
 String forgeImageUrl(String id) => '$_img$id$_imgQ';
 
-/// Style name → Unsplash photo id. Keys mirror the Explore Styles catalogue
-/// names exactly (see `explore_screen.dart` `_categories`), plus the one
-/// StyleCatalog preset ('Tropical') that has no catalogue entry of its own.
+/// Style name → Unsplash photo id. Keys cover every name in
+/// StyleCatalog.all (a superset of the Explore styles), including the
+/// 'Tropical' preset.
 const Map<String, String> _styleImageIds = {
   // Minimalist & Scandinavian
   'Minimalist': '1605774337664-7a846e9cdf17',
