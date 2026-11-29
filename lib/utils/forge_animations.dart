@@ -38,11 +38,19 @@ class ForgeAnimations {
 /// without fighting its gesture. Pass [onTap] to make the child tappable;
 /// pass [enabled] false to keep it still (e.g. a disabled button).
 class Pressable extends StatefulWidget {
-  const Pressable({super.key, required this.child, this.onTap, this.scale = 0.97, this.enabled = true});
+  const Pressable({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.scale = 0.97,
+    this.enabled = true,
+    this.duration = ForgeMotion.press,
+  });
   final Widget child;
   final VoidCallback? onTap;
   final double scale;
   final bool enabled;
+  final Duration duration;
 
   @override
   State<Pressable> createState() => _PressableState();
@@ -58,7 +66,7 @@ class _PressableState extends State<Pressable> {
   Widget build(BuildContext context) {
     Widget child = AnimatedScale(
       scale: _down ? widget.scale : 1,
-      duration: ForgeMotion.press,
+      duration: widget.duration,
       curve: ForgeMotion.easeOut,
       child: widget.child,
     );
