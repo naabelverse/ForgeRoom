@@ -22,13 +22,6 @@ void main() {
         expect(AppConstants.designStyles, contains(option));
       }
     });
-
-    test('the fallback style is itself a real design style', () {
-      expect(
-        AppConstants.designStyles,
-        contains(DefaultStylePreference.fallbackStyle),
-      );
-    });
   });
 
   group('DefaultStylePreference load/save', () {
@@ -54,7 +47,7 @@ void main() {
   });
 
   group('DefaultStylePreference.resolvedStyleName', () {
-    test('Auto resolves to the fallback style', () async {
+    test('Auto resolves to no style', () async {
       SharedPreferences.setMockInitialValues({});
       expect(
         await DefaultStylePreference.resolvedStyleName(),
