@@ -3,7 +3,7 @@
     "short_name": "ForgeRoom",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#2B211A",
+    "background_color": "#EFE6D8",
     "theme_color": "#EFE6D8",
     "description": "AI interior design: snap your room, get a personalised layout, colour palette and furniture picks.",
     "orientation": "portrait-primary",
