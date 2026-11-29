@@ -17,7 +17,7 @@ String forgeImageUrl(String id) => '$_img$id$_imgQ';
 /// Explore styles plus 'Modern'); each photo was checked by eye to show its
 /// style, at the cards' wide crop too.
 const Map<String, String> _styleImageIds = {
-  'Minimalist': '1605774337664-7a846e9cdf17',
+  'Minimalist': '1724582586529-62622e50c0b3',
   'Scandinavian': '1493809842364-78817add7ffb',
   'Industrial': '1505873242700-f289a29e1e0f',
   'Tropical': '1668277157922-ecd8330ea809',
