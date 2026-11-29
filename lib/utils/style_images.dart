@@ -33,10 +33,10 @@ const Map<String, String> _styleImageIds = {
   'Dark Academia': '1640273837947-ea830d50c191',
   'Art Deco': '1771219491795-3b4dafc1cdf3',
   'Bohemian (Boho)': '1622763853951-ded5a33cb724',
-  'Mid-Century Modern': '1618221195710-dd6b41faaea6',
+  'Mid-Century Modern': '1648775933902-f633de370964',
   'Maximalist': '1650138318699-a7916aced967',
   'Quiet Luxury': '1682184805271-11671b7ecf4c',
-  'Neoclassical': '1577892210326-4b00a7a9cb47',
+  'Neoclassical': '1782392399192-0828e79a941b',
   'Modern Glam': '1592401526914-7e5d94a8d6fa',
 };
 
