@@ -31,7 +31,9 @@ const Map<String, String> _styleImageIds = {
   'Wabi-Sabi': '1677204707224-472d63fe2a66',
   'Mediterranean': '1788398882568-62c336043c72',
   'Dark Academia': '1640273837947-ea830d50c191',
-  'Art Deco': '1771219491795-3b4dafc1cdf3',
+  // AI-generated (Canva): free stock had no moody, home-style Deco room.
+  // Served from web/styles/ by the web deploy, so a full URL, not an id.
+  'Art Deco': 'https://forgeroom.naabel.com/styles/art-deco.jpg',
   'Bohemian (Boho)': '1622763853951-ded5a33cb724',
   'Mid-Century Modern': '1648775933902-f633de370964',
   'Maximalist': '1650138318699-a7916aced967',
@@ -44,5 +46,6 @@ const Map<String, String> _styleImageIds = {
 /// (caller should fall back to a neutral placeholder).
 String? styleImageUrl(String styleName) {
   final id = _styleImageIds[styleName];
-  return id == null ? null : forgeImageUrl(id);
+  if (id == null) return null;
+  return id.startsWith('https://') ? id : forgeImageUrl(id);
 }
