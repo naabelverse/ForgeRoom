@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:forgeroom/screens/explore_screen.dart';
 import 'package:forgeroom/utils/style_catalog.dart';
+import 'package:forgeroom/utils/style_images.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -56,6 +57,17 @@ void main() {
     expect(all.toSet().length, all.length, reason: 'a style is in two vibes');
     for (final s in all) {
       expect(StyleCatalog.all, contains(s), reason: s);
+    }
+  });
+
+  test('Browse all styles tallies with Explore: its styles plus Modern, each '
+      'with a photo', () {
+    final explore = StyleCatalog.moodSuggestions.values.expand((s) => s).toSet();
+    expect(StyleCatalog.all.toSet(), {...explore, 'Modern'});
+    expect(StyleCatalog.all.toSet().length, StyleCatalog.all.length,
+        reason: 'a style is listed twice');
+    for (final s in StyleCatalog.all) {
+      expect(styleImageUrl(s), isNotNull, reason: s);
     }
   });
 

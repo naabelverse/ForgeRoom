@@ -7,27 +7,18 @@ import 'constants.dart';
 class StyleCatalog {
   StyleCatalog._();
 
-  /// The full selectable set, shown in the "Browse all styles" modal. Names
-  /// are a superset of the Explore styles (explore_screen.dart `_styles`).
-  /// The six presets come first so a Default-style pick is always present, then
-  /// the rest of the catalogue (the five overlapping names are not repeated).
+  /// The full selectable set, shown in the "Browse all styles" modal: exactly
+  /// the Explore styles (every [moodSuggestions] value) plus 'Modern', the one
+  /// preset with no vibe. The six presets come first so a Default-style pick
+  /// is always present, then the rest in Explore's vibe order.
   static const List<String> all = [
     // Presets (also [popular]) — keep first.
     'Minimalist', 'Scandinavian', 'Industrial', 'Tropical', 'Modern', 'Japandi',
-    // Rest of the Explore catalogue, in catalogue order.
-    'Warm Minimalist', 'Wabi-Sabi', 'Organic Modern', 'Contemporary',
-    'Mid-Century Modern', 'Urban Modern', 'Luxe Modern', 'High-Tech',
-    'Retrofuturism', 'Industrial Chic', 'Modern Glam', 'Transitional Glam',
-    'Art Deco', 'Hollywood Regency', 'Maximalist', 'Traditional',
-    'Transitional', 'Victorian', 'Art Nouveau', 'Arts & Crafts', 'Baroque',
-    'Neoclassical', 'French Country', 'Grandmillennial', 'Preppy / Ivy League',
-    'Rustic', 'Farmhouse', 'Modern Farmhouse', 'Cottagecore', 'Shabby Chic',
-    'Tuscan', 'Lodge / Cabin', 'Southwestern', 'Coastal / Hamptons',
-    'Mediterranean', 'Tropical / Balinese', 'Bohemian (Boho)', 'Eclectic',
-    'Maximalist Boho', 'Dark Academia', 'Cottagecore Eclectic', 'Japanese Zen',
-    'Moroccan', 'Peranakan / Nyonya', 'Balinese', 'Korean Minimal',
-    'Indian / Ethnic', 'Muji-style', 'Quiet Luxury', 'Old Money Aesthetic',
-    'Biophilic',
+    // The rest of the Explore styles, in vibe order.
+    'Coastal / Hamptons', 'Farmhouse', 'Rustic', 'Cottagecore',
+    'Organic Modern', 'Wabi-Sabi', 'Mediterranean', 'Dark Academia',
+    'Art Deco', 'Bohemian (Boho)', 'Mid-Century Modern', 'Maximalist',
+    'Quiet Luxury', 'Neoclassical', 'Modern Glam',
   ];
 
   /// The featured set shown when no mood is chosen ("Popular styles"). Reuses
