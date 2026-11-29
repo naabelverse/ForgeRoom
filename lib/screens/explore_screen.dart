@@ -155,7 +155,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     ),
     _StyleEntry(
       name: 'Mid-Century Modern', icon: Icons.architecture_rounded,
-      description: 'Retro-fifties soul — warm timber, walls of glass, tapered legs, and an iconic moulded lounge chair.',
+      description: 'Retro-fifties soul — warm teak, tapered legs, arc lamps, and cheerful mustard, orange and olive accents.',
     ),
     _StyleEntry(
       name: 'Maximalist', icon: Icons.diamond_rounded,
