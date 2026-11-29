@@ -87,6 +87,27 @@ void main() {
     }
   });
 
+  testWidgets('detail page shows the vibe\'s other styles; tapping one swaps '
+      'the page so Back still returns to Explore', (tester) async {
+    await pumpExplore(tester);
+    await tester.tap(find.text('Minimalist'));
+    await tester.pumpAndSettle();
+    expect(find.text('More in Calm & Airy'), findsOneWidget);
+    expect(find.text('Start a design'), findsOneWidget);
+    for (final s in ['Scandinavian', 'Japandi', 'Coastal / Hamptons']) {
+      expect(find.text(s), findsOneWidget, reason: s);
+    }
+
+    await tester.tap(find.text('Scandinavian'));
+    await tester.pumpAndSettle();
+    expect(find.text('Minimalist'), findsOneWidget); // now in the rail
+    expect(find.text('More in Calm & Airy'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('All styles'), findsOneWidget);
+  });
+
   testWidgets('search spans all styles and reports misses', (tester) async {
     await pumpExplore(tester);
     await tester.tap(find.text('Bright & Playful').first);
