@@ -27,7 +27,7 @@ const Map<String, String> _styleImageIds = {
   // Modern & Contemporary
   'Modern': '1586023492125-27b2c045efd7',
   'Contemporary': '1729086046027-09979ade13fd',
-  'Mid-Century Modern': '1540518614846-7eded433c457',
+  'Mid-Century Modern': '1618221381711-42ca8ab6e908',
   'Urban Modern': '1522708323590-d24dbb6b0267',
   'Luxe Modern': '1780257563050-0ee78acfeee8',
   'High-Tech': '1758369637013-352ed7636c33',
@@ -35,9 +35,9 @@ const Map<String, String> _styleImageIds = {
   'Industrial': '1773069459487-3d2d7bb4532e',
   'Industrial Chic': '1759264244827-1dde5bee00a5',
   // Glamorous & Luxe
-  'Modern Glam': '1631510083755-11ecb5172d81',
+  'Modern Glam': '1592401526914-7e5d94a8d6fa',
   'Transitional Glam': '1778731525357-25c95792c27c',
-  'Art Deco': '1654086317502-531c0d05919b',
+  'Art Deco': '1690067323211-30ecd7522ca2',
   'Hollywood Regency': '1765834304973-8e38ed47f924',
   'Maximalist': '1650138318699-a7916aced967',
   // Traditional & Classic
@@ -47,22 +47,22 @@ const Map<String, String> _styleImageIds = {
   'Art Nouveau': '1779209241464-cf1757d866cc',
   'Arts & Crafts': '1697809899844-24bb7de99a2c',
   'Baroque': '1657763889378-9df569adac11',
-  'Neoclassical': '1653652290214-7c45d50d218e',
+  'Neoclassical': '1577892210326-4b00a7a9cb47',
   'French Country': '1780246032961-6a3e21d7e5dd',
   'Grandmillennial': '1767050387941-b97f0d5a3232',
   'Preppy / Ivy League': '1780394956663-05ab87a150a5',
   // Rustic & Country
   'Rustic': '1696860740767-f4211c9209f4',
-  'Farmhouse': '1505691723518-36a5ac3be353',
+  'Farmhouse': '1600210491892-03d54c0aaf87',
   'Modern Farmhouse': '1600585152220-90363fe7e115',
-  'Cottagecore': '1774612193273-96b6d25a64d7',
+  'Cottagecore': '1731060458043-14bad97ef745',
   'Shabby Chic': '1602444177581-78462bdf4eeb',
   'Tuscan': '1755442038745-6bdec523753c',
   'Lodge / Cabin': '1782346056252-c3699920bf19',
   'Southwestern': '1528071542637-2ca6095eaab4',
   // Coastal & Tropical
-  'Coastal / Hamptons': '1748957368338-ff3224693be3',
-  'Mediterranean': '1505576391880-b3f9d713dc4f',
+  'Coastal / Hamptons': '1762529716272-b316f61502e7',
+  'Mediterranean': '1785708434653-e6b8a3d776d1',
   'Tropical / Balinese': '1683914791868-69e86700fee1',
   // 'Tropical' is the StyleCatalog preset (not an Explore catalogue name); it
   // shares the Tropical / Balinese resort interior, the closest aesthetic.
@@ -71,7 +71,7 @@ const Map<String, String> _styleImageIds = {
   'Bohemian (Boho)': '1622763853951-ded5a33cb724',
   'Eclectic': '1648425731270-ebd373a19149',
   'Maximalist Boho': '1661693800472-b1233625f189',
-  'Dark Academia': '1507842217343-583bb7270b66',
+  'Dark Academia': '1640273837947-ea830d50c191',
   'Cottagecore Eclectic': '1635518989332-15c3ea7b8925',
   // Cultural & Regional
   'Japanese Zen': '1496113329550-ce8886d06d54',
@@ -82,7 +82,7 @@ const Map<String, String> _styleImageIds = {
   'Indian / Ethnic': '1722957532943-ea42211d665c',
   // Specialty & Modern Aesthetic
   'Muji-style': '1751806524618-feea26c9c28c',
-  'Quiet Luxury': '1600210491892-03d54c0aaf87',
+  'Quiet Luxury': '1682184805271-11671b7ecf4c',
   'Old Money Aesthetic': '1780245992135-6d3b6ca77a49',
   'Biophilic': '1773823047253-f393acd0f982',
 };
