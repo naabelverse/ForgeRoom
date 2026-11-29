@@ -1,0 +1,72 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+
+import 'package:forgeroom/models/design_report.dart';
+import 'package:forgeroom/models/furniture_product.dart';
+import 'package:forgeroom/providers/design_flow_provider.dart';
+import 'package:forgeroom/providers/notifications_provider.dart';
+import 'package:forgeroom/screens/report_screen.dart';
+import 'package:forgeroom/services/auth_service.dart';
+
+void main() {
+  dotenv.testLoad();
+
+  test('estimated total sums mixed price strings and keeps the currency', () {
+    expect(formatEstimatedTotal(['RM 2,499', 'RM449', null, 'RM 199.00', 'RM 699']), 'RM 3,846');
+    expect(formatEstimatedTotal(['RM 10.50', 'RM 0.25']), 'RM 10.75');
+    expect(formatEstimatedTotal([null, 'Price on request']), isNull);
+  });
+
+  testWidgets('each tab shows only its own section', (tester) async {
+    tester.view.physicalSize = const Size(390, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final flow = DesignFlowProvider(auth: AuthService())
+      ..viewReport(const DesignReport(
+        title: 'Warm Japandi living room',
+        roomType: 'Living room',
+        style: 'Japandi',
+        description: '',
+        dimensions: RoomDimensions(lengthM: 4.2, widthM: 3.6, heightM: 2.7),
+        vlmAnalysis: 'A bright room with a big window.',
+        layoutRecommendations: ['Float the sofa off the wall.'],
+        colorPalette: [ColorSwatchEntry(name: 'Clay', hex: '#A84E2A')],
+        decorationIdeas: ['Linen curtains.'],
+        furniture: [
+          FurnitureProduct(name: 'LISABO coffee table', retailer: 'IKEA', price: 'RM 449'),
+          FurnitureProduct(name: 'Rug', retailer: 'Search on IKEA Malaysia'),
+        ],
+      ));
+
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: flow),
+        ChangeNotifierProvider(create: (_) => NotificationsProvider()),
+      ],
+      child: const MaterialApp(home: ReportScreen()),
+    ));
+
+    // Shop is first; one unpriced piece marks the total as a floor.
+    expect(find.text('LISABO coffee table'), findsOneWidget);
+    expect(find.text('RM 449+'), findsOneWidget);
+    expect(find.text('Float the sofa off the wall.'), findsNothing);
+
+    await tester.tap(find.text('Layout'));
+    await tester.pump();
+    expect(find.text('Float the sofa off the wall.'), findsOneWidget);
+    expect(find.text('LISABO coffee table'), findsNothing);
+
+    await tester.tap(find.text('Colours'));
+    await tester.pump();
+    expect(find.text('Clay'), findsOneWidget);
+
+    await tester.tap(find.text('Notes'));
+    await tester.pump();
+    expect(find.text('Linen curtains.'), findsOneWidget);
+    expect(find.text('A bright room with a big window.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

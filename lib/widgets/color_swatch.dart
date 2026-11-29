@@ -59,51 +59,48 @@ class DesignThumb extends StatelessWidget {
   }
 }
 
-/// The report's palette as a paint card: tall chips with name and hex.
+/// The report's palette: tall chips five to a row, each with name and hex.
 class ColorPaletteStrip extends StatelessWidget {
   const ColorPaletteStrip({super.key, required this.palette});
   final List<ColorSwatchEntry> palette;
 
+  static const _perRow = 5;
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: ForgeColors.paper,
-        borderRadius: BorderRadius.circular(ForgeRadius.card),
-        border: Border.all(color: ForgeColors.line),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          for (final (i, c) in palette.indexed) ...[
-            if (i > 0) const Divider(),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(ForgeSpace.sm, ForgeSpace.sm, ForgeSpace.lg, ForgeSpace.sm),
-              child: Row(
-                children: [
-                  Container(
-                    width: 64,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: c.color,
-                      borderRadius: BorderRadius.circular(ForgeRadius.chip),
-                      border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
-                    ),
-                  ),
-                  const SizedBox(width: ForgeSpace.md),
-                  Expanded(
-                    child: Text(c.name, style: ForgeType.ui(fontSize: 15, fontWeight: FontWeight.w600, color: ForgeColors.ink)),
-                  ),
-                  SelectableText(
-                    c.hex.toUpperCase(),
-                    style: ForgeType.ui(fontSize: 13.5, color: ForgeColors.inkSoft, fontFeatures: ForgeType.tabular),
-                  ),
+    return Column(
+      children: [
+        for (var start = 0; start < palette.length; start += _perRow)
+          Padding(
+            padding: EdgeInsets.only(top: start == 0 ? 0 : ForgeSpace.md),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = start; i < start + _perRow; i++) ...[
+                  if (i > start) const SizedBox(width: 10),
+                  Expanded(child: i < palette.length ? _chip(palette[i]) : const SizedBox.shrink()),
                 ],
-              ),
+              ],
             ),
-          ],
-        ],
-      ),
+          ),
+      ],
     );
   }
+
+  Widget _chip(ColorSwatchEntry c) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            height: 80,
+            decoration: BoxDecoration(
+              color: c.color,
+              borderRadius: BorderRadius.circular(ForgeRadius.control),
+              border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(c.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: ForgeType.ui(fontSize: 13, fontWeight: FontWeight.w600, height: 1.25, color: ForgeColors.ink)),
+          SelectableText(c.hex.toUpperCase(), style: ForgeType.ui(fontSize: 12, color: ForgeColors.inkSoft, fontFeatures: ForgeType.tabular)),
+        ],
+      );
 }
