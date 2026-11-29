@@ -90,88 +90,88 @@ class _ExploreScreenState extends State<ExploreScreen> {
   static const _styles = <_StyleEntry>[
     // Calm & Airy
     _StyleEntry(
-      name: 'Scandinavian', roomIdeas: 18, icon: Icons.spa_rounded,
+      name: 'Scandinavian', icon: Icons.spa_rounded,
       description: 'Light woods, soft wool, and bright Nordic simplicity built for long, dark winters.',
     ),
     _StyleEntry(
-      name: 'Minimalist', roomIdeas: 20, icon: Icons.spa_rounded,
+      name: 'Minimalist', icon: Icons.spa_rounded,
       description: 'Pared back to the essentials — clean lines, calm negative space, and a place for everything.',
     ),
     _StyleEntry(
-      name: 'Japandi', roomIdeas: 14, icon: Icons.spa_rounded,
+      name: 'Japandi', icon: Icons.spa_rounded,
       description: 'Scandinavian warmth meets Japanese restraint — natural wood, soft neutrals, and quiet calm.',
     ),
     _StyleEntry(
-      name: 'Coastal / Hamptons', roomIdeas: 10, icon: Icons.beach_access_rounded,
+      name: 'Coastal / Hamptons', icon: Icons.beach_access_rounded,
       description: 'Breezy and bright — soft blues, natural linen, and that just-back-from-the-beach calm.',
     ),
     // Warm & Cosy
     _StyleEntry(
-      name: 'Farmhouse', roomIdeas: 15, icon: Icons.cabin_rounded,
+      name: 'Farmhouse', icon: Icons.cabin_rounded,
       description: 'Country comfort — shiplap, apron sinks, and easy, gather-round warmth.',
     ),
     _StyleEntry(
-      name: 'Rustic', roomIdeas: 13, icon: Icons.cabin_rounded,
+      name: 'Rustic', icon: Icons.cabin_rounded,
       description: 'Rugged and warm — rough timber, stone, and the honest patina of the outdoors.',
     ),
     _StyleEntry(
-      name: 'Cottagecore', roomIdeas: 11, icon: Icons.cabin_rounded,
+      name: 'Cottagecore', icon: Icons.cabin_rounded,
       description: 'Storybook countryside — florals, vintage finds, and soft homespun nostalgia.',
     ),
     // Natural & Earthy
     _StyleEntry(
-      name: 'Organic Modern', roomIdeas: 11, icon: Icons.spa_rounded,
+      name: 'Organic Modern', icon: Icons.spa_rounded,
       description: 'Modern shapes softened by nature — curved forms, earthy tones, and natural fibres.',
     ),
     _StyleEntry(
-      name: 'Wabi-Sabi', roomIdeas: 9, icon: Icons.spa_rounded,
+      name: 'Wabi-Sabi', icon: Icons.spa_rounded,
       description: 'Beauty in the imperfect — raw clay, aged wood, and a gentle, lived-in honesty.',
     ),
     _StyleEntry(
-      name: 'Tropical', roomIdeas: 11, icon: Icons.beach_access_rounded,
+      name: 'Tropical', icon: Icons.beach_access_rounded,
       description: 'Lush island calm — teak, rattan, leafy greens, and resort-cool serenity.',
     ),
     _StyleEntry(
-      name: 'Mediterranean', roomIdeas: 10, icon: Icons.beach_access_rounded,
+      name: 'Mediterranean', icon: Icons.beach_access_rounded,
       description: 'Whitewashed and warm — terracotta, arches, and blue-sea coastal light.',
     ),
     // Moody & Bold
     _StyleEntry(
-      name: 'Industrial', roomIdeas: 15, icon: Icons.architecture_rounded,
+      name: 'Industrial', icon: Icons.architecture_rounded,
       description: 'Raw and honest — exposed brick, black metal, and salvaged-warehouse character.',
     ),
     _StyleEntry(
-      name: 'Dark Academia', roomIdeas: 9, icon: Icons.auto_awesome_rounded,
+      name: 'Dark Academia', icon: Icons.auto_awesome_rounded,
       description: 'Scholarly and moody — leather, dark wood, old books, and candle-lit romance.',
     ),
     _StyleEntry(
-      name: 'Art Deco', roomIdeas: 14, icon: Icons.diamond_rounded,
+      name: 'Art Deco', icon: Icons.diamond_rounded,
       description: 'Roaring-twenties drama — bold geometry, gold, lacquer, and high-shine luxury.',
     ),
     // Bright & Playful
     _StyleEntry(
-      name: 'Bohemian (Boho)', roomIdeas: 12, icon: Icons.auto_awesome_rounded,
+      name: 'Bohemian (Boho)', icon: Icons.auto_awesome_rounded,
       description: 'Layered, lived-in, and full of soul — rich textiles, plants, and globally-gathered treasures.',
     ),
     _StyleEntry(
-      name: 'Mid-Century Modern', roomIdeas: 19, icon: Icons.architecture_rounded,
+      name: 'Mid-Century Modern', icon: Icons.architecture_rounded,
       description: 'Retro-fifties soul — warm walnut, tapered legs, and bold organic shapes.',
     ),
     _StyleEntry(
-      name: 'Maximalist', roomIdeas: 10, icon: Icons.diamond_rounded,
+      name: 'Maximalist', icon: Icons.diamond_rounded,
       description: 'More is more — layered colour, pattern, and collected treasures with no apologies.',
     ),
     // Luxe & Polished
     _StyleEntry(
-      name: 'Quiet Luxury', roomIdeas: 9, icon: Icons.star_rounded,
+      name: 'Quiet Luxury', icon: Icons.star_rounded,
       description: 'Understated wealth — superb materials, perfect tailoring, and zero shouting.',
     ),
     _StyleEntry(
-      name: 'Neoclassical', roomIdeas: 8, icon: Icons.account_balance_rounded,
+      name: 'Neoclassical', icon: Icons.account_balance_rounded,
       description: 'Restrained antiquity — columns, symmetry, and refined classical proportion.',
     ),
     _StyleEntry(
-      name: 'Modern Glam', roomIdeas: 12, icon: Icons.diamond_rounded,
+      name: 'Modern Glam', icon: Icons.diamond_rounded,
       description: 'Hollywood polish for now — velvet, brass, and mirrored sparkle on clean modern bones.',
     ),
   ];
@@ -188,7 +188,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       ForgeAnimations.fadeThrough(
         _ExploreDetailScreen(
           title: style.name,
-          subtitle: '${style.roomIdeas} room ideas',
+          subtitle: style.vibe,
           description: style.description,
           icon: style.icon,
           imageUrl: style.imageUrl,
@@ -285,18 +285,22 @@ class _Vibe {
 class _StyleEntry {
   const _StyleEntry({
     required this.name,
-    required this.roomIdeas,
     required this.icon,
     required this.description,
   });
   final String name;
-  final int roomIdeas;
   final IconData icon;
   final String description;
 
   /// The shared catalogue photo for [name] (empty when none, which
   /// [_ExploreImage] degrades to the [icon] placeholder).
   String get imageUrl => styleImageUrl(name) ?? '';
+
+  /// The one vibe this style belongs to (StyleCatalog.moodSuggestions); the
+  /// vibe test guarantees every Explore style has exactly one.
+  String get vibe => StyleCatalog.moodSuggestions.entries
+      .firstWhere((e) => e.value.contains(name))
+      .key;
 }
 
 /// Two-column grid of vibe tiles. Tapping the selected tile again clears it.
@@ -657,7 +661,7 @@ class _StyleCard extends StatelessWidget {
               ),
               const SizedBox(height: 3),
               Text(
-                '${entry.roomIdeas} room ideas',
+                entry.vibe,
                 style: ForgeType.ui(
                   color: ForgeColors.forgeSlate,
                   fontSize: 11.5,
