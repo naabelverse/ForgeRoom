@@ -81,22 +81,38 @@
       animation: boot-slide 1.2s ease-in-out infinite;
     }
     html.admin #boot .word small { display: block; }
+    /* Main app: only the splash's pen, resting where it starts drawing
+       (splash_screen.dart: floor-left point of the 168px drawing, column
+       centred, so 50.4px left of and 5.5px below the screen centre). */
+    html:not(.admin) #boot > :not(.pen), html.admin #boot .pen { display: none; }
+    #boot .pen {
+      position: fixed; left: calc(50% - 50.4px); top: calc(50% + 5.5px);
+      width: 5.6px; height: 5.6px; margin: -2.8px 0 0 -2.8px;
+      border-radius: 50%; background: #2B211A;
+    }
+    #boot .pen::after {
+      content: ""; position: absolute; left: 50%; top: 50%; box-sizing: border-box;
+      width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
+      border: 1.4px solid rgba(168, 78, 42, .5);
+      animation: pen-pulse 1.4s ease-in-out infinite;
+    }
+    @keyframes pen-pulse { 50% { transform: scale(1.6); opacity: .3; } }
     @keyframes boot-breathe { 50% { transform: scale(.94); opacity: .8; } }
     @keyframes boot-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
     @media (prefers-reduced-motion: reduce) {
-      #boot .tile, #boot .bar::after { animation-duration: 3s; }
+      #boot .tile, #boot .bar::after, #boot .pen::after { animation-duration: 3s; }
     }
   </style>
   <script>
     // Admin console (admin.forgeroom.naabel.com) shows "ADMIN CONSOLE".
     if (location.hostname.indexOf('admin.') === 0) {
       document.documentElement.classList.add('admin');
+      // The app's own faces for the wordmark; injected so it doesn't block paint.
+      var f = document.createElement('link');
+      f.rel = 'stylesheet';
+      f.href = 'https://fonts.googleapis.com/css2?family=Young+Serif&family=Albert+Sans:wght@600&display=swap';
+      document.head.appendChild(f);
     }
-    // The app's own faces for the wordmark; injected so it doesn't block paint.
-    var f = document.createElement('link');
-    f.rel = 'stylesheet';
-    f.href = 'https://fonts.googleapis.com/css2?family=Young+Serif&family=Albert+Sans:wght@600&display=swap';
-    document.head.appendChild(f);
   </script>
 
   <!-- Google Sign-In Web Client ID -->
@@ -126,6 +142,7 @@
     </span>
     <span class="word"><b>ForgeRoom</b><small>ADMIN CONSOLE</small></span>
     <span class="bar"></span>
+    <span class="pen"></span>
   </div>
   <script>
     window.addEventListener('flutter-first-frame', function () {

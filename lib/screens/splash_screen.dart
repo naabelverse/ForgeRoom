@@ -199,8 +199,9 @@ class _OneLinePainter extends CustomPainter {
         ..strokeJoin = StrokeJoin.round,
     );
 
-    // The pen tip, while it is still drawing.
-    if (draw > 0 && draw < 1) {
+    // The pen tip, from the first frame (where the web loader's pen rests)
+    // until the line is done.
+    if (draw < 1) {
       final tip = _metric.getTangentForOffset(len)?.position;
       if (tip != null) {
         canvas.drawCircle(
