@@ -29,7 +29,7 @@ const Map<String, String> _styleImageIds = {
   'Cottagecore': '1731060458043-14bad97ef745',
   'Organic Modern': '1631510390389-c1e4fb20ff31',
   'Wabi-Sabi': '1677204707224-472d63fe2a66',
-  'Mediterranean': '1785708434653-e6b8a3d776d1',
+  'Mediterranean': '1788398882568-62c336043c72',
   'Dark Academia': '1640273837947-ea830d50c191',
   'Art Deco': '1771219491795-3b4dafc1cdf3',
   'Bohemian (Boho)': '1622763853951-ded5a33cb724',
