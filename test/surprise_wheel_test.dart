@@ -1,6 +1,9 @@
 import 'dart:math';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:forgeroom/screens/explore_screen.dart';
+import 'package:forgeroom/utils/style_catalog.dart';
 import 'package:forgeroom/widgets/surprise_wheel_sheet.dart';
 
 void main() {
@@ -23,5 +26,114 @@ void main() {
       expect(pickSurprise(pool, last: 'Art Deco', random: r), isNot('Art Deco'));
     }
     expect(pickSurprise(['Rustic'], last: 'Rustic', random: r), 'Rustic');
+  });
+
+  group('Surprise sheet', () {
+    final started = <Map<String, String?>>[];
+    setUp(started.clear);
+
+    Future<void> pumpExplore(WidgetTester t, {bool reduced = false, Size? size}) async {
+      t.view.physicalSize = size ?? const Size(1000, 3200);
+      t.view.devicePixelRatio = 1.0;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      final home = Scaffold(
+        body: ExploreScreen(
+          random: Random(7),
+          onStartDesign: ({String? style, String? roomType, String? description, String? mood}) =>
+              started.add({'style': style, 'description': description, 'mood': mood}),
+        ),
+      );
+      await t.pumpWidget(MaterialApp(
+        builder: reduced
+            ? (c, child) => MediaQuery(
+                  data: MediaQuery.of(c).copyWith(disableAnimations: true),
+                  child: child!,
+                )
+            : null,
+        home: home,
+      ));
+      await t.pumpAndSettle();
+    }
+
+    String landedVibe(WidgetTester t) => StyleCatalog.moodSuggestions.keys
+        .firstWhere((v) => find.text('You landed on $v').evaluate().isNotEmpty);
+
+    String resultStyle(WidgetTester t) {
+      final result = find.byKey(const Key('surprise-result'));
+      return StyleCatalog.all.firstWhere((s) =>
+          find.descendant(of: result, matching: find.text(s)).evaluate().isNotEmpty);
+    }
+
+    testWidgets('spin lands on a vibe and reveals one of its styles', (t) async {
+      await pumpExplore(t);
+      await t.tap(find.byKey(const Key('surprise-me')));
+      await t.pumpAndSettle();
+      expect(find.text('Spin the wheel'), findsOneWidget);
+      await t.tap(find.byKey(const Key('surprise-spin')));
+      await t.tap(find.byKey(const Key('surprise-spin')), warnIfMissed: false); // double tap
+      await t.pumpAndSettle();
+      final vibe = landedVibe(t);
+      expect(StyleCatalog.moodSuggestions[vibe], contains(resultStyle(t)));
+    });
+
+    testWidgets('a selected vibe skips the wheel', (t) async {
+      await pumpExplore(t);
+      await t.tap(find.text('Moody & Bold').first);
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('surprise-me')));
+      await t.pumpAndSettle();
+      expect(find.text('Spin the wheel'), findsNothing);
+      expect(find.text('Shuffling Moody & Bold'), findsOneWidget);
+      expect(StyleCatalog.moodSuggestions['Moody & Bold'], contains(resultStyle(t)));
+    });
+
+    testWidgets('search active ignores the selected vibe', (t) async {
+      await pumpExplore(t);
+      await t.tap(find.text('Moody & Bold').first);
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField), 'a');
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('surprise-me')));
+      await t.pumpAndSettle();
+      expect(find.text('Spin the wheel'), findsOneWidget);
+    });
+
+    testWidgets('Start design seeds style, mood and description', (t) async {
+      await pumpExplore(t);
+      await t.tap(find.byKey(const Key('surprise-me')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('surprise-spin')));
+      await t.pumpAndSettle();
+      final vibe = landedVibe(t);
+      final style = resultStyle(t);
+      await t.tap(find.text('Start design with this'));
+      await t.pumpAndSettle();
+      expect(started, hasLength(1));
+      expect(started.single['style'], style);
+      expect(started.single['mood'], vibe);
+      expect(started.single['description'], startsWith('$vibe — '));
+    });
+
+    testWidgets('dismissing mid-spin does not throw', (t) async {
+      await pumpExplore(t);
+      await t.tap(find.byKey(const Key('surprise-me')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('surprise-spin')));
+      await t.pump(const Duration(seconds: 1));
+      await t.tapAt(const Offset(10, 10));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('reduced motion shows the result without animating', (t) async {
+      await pumpExplore(t, reduced: true, size: const Size(480, 600));
+      await t.tap(find.byKey(const Key('surprise-me')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('surprise-spin')));
+      await t.pump();
+      expect(find.byKey(const Key('surprise-result')), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
   });
 }
