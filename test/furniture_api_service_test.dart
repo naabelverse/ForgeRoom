@@ -35,7 +35,7 @@ void main() {
     expect(results[1].imageUrl, isNull);
   });
 
-  test('the finish picks the matching IKEA result, else the top one', () async {
+  test('the finish picks the matching IKEA result; no finish keeps the top one, no match links to a search', () async {
     final client = MockClient((req) async => http.Response(
         jsonEncode({
           'products': [
@@ -53,7 +53,10 @@ void main() {
         () => client);
 
     expect(results.map((p) => p.name),
-        ['LISTERBY Coffee table', 'BORGEBY Coffee table', 'LACK Coffee table', 'LACK Coffee table']);
+        ['LISTERBY Coffee table', 'BORGEBY Coffee table', 'LACK Coffee table', 'Teak Coffee Table']);
+    // No teak result: a search link for the planned finish, not a mismatched piece.
+    expect(results[3].retailerLink, 'https://www.ikea.com/my/en/search/?q=teak%20coffee%20table');
+    expect(results[3].imageUrl, isNull);
   });
 
   test('a plain rug beats a patterned one in the same colour family', () async {
