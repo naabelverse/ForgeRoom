@@ -200,7 +200,7 @@ class _InputScreenState extends State<InputScreen> {
                 maxLines: 4,
                 minLines: 3,
                 style: ForgeType.ui(fontSize: 16, height: 1.45, color: ForgeColors.ink),
-                decoration: const InputDecoration(hintText: 'Bright corner bedroom, window facing west, keep the wardrobe…'),
+                decoration: const InputDecoration(hintText: 'e.g. Bright corner bedroom, window facing west, keep the wardrobe…'),
               ),
               _Section(
                 title: 'Size',
