@@ -35,7 +35,10 @@ class ImageGenService {
         ? ''
         : " The first image is the client's room: keep its walls, doors, "
             'windows, floor and camera angle exactly, and remove any watermarks or text. '
-            '${keep.isEmpty ? 'Remove all of its existing furniture.' : 'Keep these existing pieces from it, with the same shape and size: ${keep.join(', ')}. Restyle them to the $style style with new bedding, cushions, throws and curtains, so the room clearly looks redesigned. Remove all its other existing furniture and clutter.'}';
+            '${keep.isEmpty ? 'Remove everything in it that is not part of the building' : 'Keep these existing pieces from it, with the same shape and size: ${keep.join(', ')}. Restyle them to the $style style with new bedding, cushions, throws and curtains, so the room clearly looks redesigned. Remove everything else in it that is not part of the building'}: '
+            'all furniture, rugs, curtains, lamps, appliances, boxes, bags, '
+            'clothes, papers and clutter. Only the walls, floor, ceiling, '
+            'windows, doors and built-in fixtures stay.';
     final items = refs.isNotEmpty
         ? ' Furnish it with the exact products shown in the '
             '${roomPhoto == null ? '' : 'other '}reference images, matching '
