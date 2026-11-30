@@ -318,6 +318,16 @@ class _ExploreScreenState extends State<ExploreScreen> {
           ],
         ),
         const SizedBox(height: 10),
+        // Plain Modern has no vibe, so it's only in Browse all styles.
+        if (q.length >= 3 && 'modern'.startsWith(q)) ...[
+          Text(
+            "Looking for plain Modern? It's a broad, everyday look, so it isn't "
+            'in Explore. Pick it from Browse all styles when you start a design.',
+            key: const Key('modern-note'),
+            style: ForgeType.ui(fontSize: 13, height: 1.4, color: ForgeColors.forgeSlate),
+          ),
+          const SizedBox(height: 12),
+        ],
         if (styles.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 32),
