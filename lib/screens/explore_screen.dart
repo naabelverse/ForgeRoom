@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../utils/forge_animations.dart';
 import '../utils/style_catalog.dart';
+import '../utils/style_guides.dart';
 import '../utils/style_images.dart';
 import '../utils/theme.dart';
 import '../widgets/editorial_header.dart';
@@ -690,6 +691,130 @@ class _SectionLabel extends StatelessWidget {
   }
 }
 
+/// The detail page's "how to get the look": palette, materials, signature
+/// pieces and a tip, from [styleGuides].
+class _StyleGuideSections extends StatelessWidget {
+  const _StyleGuideSections(this.guide);
+  final StyleGuide guide;
+
+  @override
+  Widget build(BuildContext context) {
+    final body = ForgeType.ui(color: ForgeColors.ink, fontSize: 14);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 28),
+        const _SectionLabel('Colour palette'),
+        const SizedBox(height: 12),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (i, s) in guide.palette.indexed) ...[
+              if (i > 0) const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  children: [
+                    Container(
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: Color(s.hex),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: ForgeColors.line),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(s.name,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        style: ForgeType.ui(fontSize: 11, color: ForgeColors.inkSoft)),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 26),
+        const _SectionLabel('Key materials'),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final m in guide.materials)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: ForgeColors.line),
+                ),
+                child: Text(m, style: body.copyWith(fontSize: 13)),
+              ),
+          ],
+        ),
+        const SizedBox(height: 26),
+        const _SectionLabel('Signature pieces'),
+        const SizedBox(height: 12),
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: ForgeColors.line),
+          ),
+          child: Column(
+            children: [
+              for (final (i, p) in guide.pieces.indexed) ...[
+                if (i > 0) const Divider(height: 1, color: ForgeColors.line),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(
+                            color: ForgeColors.clay, shape: BoxShape.circle),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(child: Text(p, style: body)),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        Container(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          decoration: BoxDecoration(
+            color: ForgeColors.clayTint,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.lightbulb_outline, size: 20, color: ForgeColors.clayDeep),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(children: [
+                    const TextSpan(
+                        text: 'Tip: ',
+                        style: TextStyle(fontWeight: FontWeight.w600, color: ForgeColors.clayDeep)),
+                    TextSpan(text: guide.tip),
+                  ]),
+                  style: body.copyWith(fontSize: 13.5, height: 1.5),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _StyleGrid extends StatelessWidget {
   const _StyleGrid({required this.styles, required this.onTap});
   final List<_StyleEntry> styles;
@@ -864,6 +989,7 @@ class _ExploreDetailScreen extends StatelessWidget {
               height: 1.5,
             ),
           ),
+          if (styleGuides[title] case final guide?) _StyleGuideSections(guide),
           if (related.isNotEmpty) ...[
             const SizedBox(height: 28),
             _SectionLabel('More in $vibe'),

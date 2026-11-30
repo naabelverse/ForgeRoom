@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:forgeroom/screens/explore_screen.dart';
 import 'package:forgeroom/utils/style_catalog.dart';
+import 'package:forgeroom/utils/style_guides.dart';
 import 'package:forgeroom/utils/style_images.dart';
 
 void main() {
@@ -71,6 +72,17 @@ void main() {
     }
   });
 
+  test('every Explore style has a full guide for its detail page', () {
+    final explore = StyleCatalog.moodSuggestions.values.expand((s) => s).toSet();
+    expect(styleGuides.keys.toSet(), explore);
+    for (final MapEntry(key: s, value: g) in styleGuides.entries) {
+      expect(g.palette.length, 5, reason: s);
+      expect(g.materials.length, greaterThanOrEqualTo(3), reason: s);
+      expect(g.pieces.length, greaterThanOrEqualTo(3), reason: s);
+      expect(g.tip, isNotEmpty, reason: s);
+    }
+  });
+
   testWidgets('All styles shows exactly the mapped styles, each labelled with '
       'its vibe', (tester) async {
     await pumpExplore(tester);
@@ -94,6 +106,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('More in Calm & Airy'), findsOneWidget);
     expect(find.text('Start a design'), findsOneWidget);
+    expect(find.text('Colour palette'), findsOneWidget);
+    expect(find.text('Matte plaster'), findsOneWidget); // a Minimalist material
+    expect(find.textContaining(styleGuides['Minimalist']!.tip, findRichText: true),
+        findsOneWidget);
     for (final s in ['Scandinavian', 'Japandi', 'Coastal / Hamptons']) {
       expect(find.text(s), findsOneWidget, reason: s);
     }
