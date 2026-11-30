@@ -175,9 +175,9 @@ class _InputScreenState extends State<InputScreen> {
               _ChoiceWrap(
                 options: styleOptions,
                 selected: flow.style,
-                // Only Modern gets an icon: a clay sparkle marks it as the one
+                // Only Modern gets an icon: a clay star marks it as the one
                 // all-round style with no Explore page.
-                iconFor: (s) => s == 'Modern' ? Icons.auto_awesome_rounded : null,
+                iconFor: (s) => s == 'Modern' ? Icons.star_rounded : null,
                 iconColor: ForgeColors.clay,
                 onSelect: (s) => context.read<DesignFlowProvider>().setStyle(s),
               ),
