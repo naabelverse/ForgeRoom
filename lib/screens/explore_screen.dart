@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +9,7 @@ import '../utils/style_catalog.dart';
 import '../utils/style_images.dart';
 import '../utils/theme.dart';
 import '../widgets/editorial_header.dart';
+import '../widgets/surprise_wheel_sheet.dart';
 
 /// Curated style inspiration. Pick a vibe (how the room should feel) and the
 /// grid narrows to the styles that fit it; search covers every style.
@@ -18,6 +21,7 @@ class ExploreScreen extends StatefulWidget {
     super.key,
     required this.onStartDesign,
     this.scrollController,
+    this.random,
   });
 
   final void Function({
@@ -31,6 +35,9 @@ class ExploreScreen extends StatefulWidget {
   /// tab returns to the top.
   final ScrollController? scrollController;
 
+  /// Seeds the Surprise wheel; tests pass a fixed one.
+  final Random? random;
+
   @override
   State<ExploreScreen> createState() => _ExploreScreenState();
 }
@@ -39,6 +46,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
   _Vibe? _vibe;
   final _searchController = TextEditingController();
   String _query = '';
+  String? _lastSurprise;
+  late final Random _random = widget.random ?? Random();
 
   @override
   void dispose() {
@@ -184,8 +193,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
   /// Opens [style]'s detail page. [replace] swaps the current detail page
   /// instead of stacking, so hopping between related styles keeps Back one
   /// tap from Explore.
-  void _openStyle(_StyleEntry style, {bool replace = false}) {
-    final vibe = _vibe;
+  void _openStyle(_StyleEntry style, {bool replace = false, _Vibe? seedVibe}) {
+    final vibe = seedVibe ?? _vibe;
     final route = ForgeAnimations.fadeThrough(
       _ExploreDetailScreen(
         title: style.name,
@@ -209,6 +218,42 @@ class _ExploreScreenState extends State<ExploreScreen> {
       Navigator.pushReplacement(context, route);
     } else {
       Navigator.push(context, route);
+    }
+  }
+
+  Future<void> _surprise() async {
+    final fixed = _query.trim().isEmpty ? _vibe?.name : null;
+    final result = await showSurpriseWheel(
+      context,
+      vibes: [for (final v in _vibes) SurpriseVibe(name: v.name, icon: v.icon)],
+      styles: [
+        for (final s in _styles)
+          SurpriseStyle(
+            name: s.name,
+            vibe: s.vibe,
+            description: s.description,
+            imageUrl: s.imageUrl,
+          ),
+      ],
+      fixedVibe: fixed,
+      lastPick: _lastSurprise,
+      random: _random,
+      onPicked: (s) => _lastSurprise = s,
+    );
+    if (result == null || !mounted) return;
+    switch (result.action) {
+      case SurpriseAction.startDesign:
+        final vibe = _vibes.firstWhere((v) => v.name == result.vibe);
+        widget.onStartDesign(
+          style: result.style,
+          mood: vibe.name,
+          description: '${vibe.name} — ${vibe.description}',
+        );
+      case SurpriseAction.viewDetails:
+        _openStyle(
+          _styleByName(result.style),
+          seedVibe: _vibes.firstWhere((v) => v.name == result.vibe),
+        );
     }
   }
 
@@ -236,9 +281,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
       controller: widget.scrollController,
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
       children: [
-        const EditorialPageHeader(
+        EditorialPageHeader(
           title: 'Explore',
           eyebrow: 'How should your room feel?',
+          trailing: _SurprisePill(onTap: _surprise),
         ),
         const SizedBox(height: 16),
         _SearchBar(
@@ -279,6 +325,43 @@ class _ExploreScreenState extends State<ExploreScreen> {
         else
           _StyleGrid(styles: styles, onTap: _openStyle),
       ],
+    );
+  }
+}
+
+class _SurprisePill extends StatelessWidget {
+  const _SurprisePill({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final pill = Material(
+      key: const Key('surprise-me'),
+      color: ForgeColors.clay,
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.casino_outlined, size: 18, color: ForgeColors.forgeCream),
+              const SizedBox(width: 6),
+              Text('Surprise me',
+                  style: ForgeType.ui(
+                      fontSize: 13, fontWeight: FontWeight.w600, color: ForgeColors.forgeCream)),
+            ],
+          ),
+        ),
+      ),
+    );
+    // Visible pill stays compact; the tap target is a full 48 dp tall.
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: SizedBox(height: 48, child: Center(child: pill)),
     );
   }
 }
