@@ -33,8 +33,8 @@ class ImageGenService {
         .toList();
     final room = roomPhoto == null
         ? ''
-        : " The first image is the client's room: keep its walls, windows, "
-            'floor and camera angle exactly, and remove any watermarks or text. '
+        : " The first image is the client's room: keep its walls, doors, "
+            'windows, floor and camera angle exactly, and remove any watermarks or text. '
             '${keep.isEmpty ? 'Remove all of its existing furniture.' : 'Keep these existing pieces from it, unchanged: ${keep.join(', ')}. Remove all its other existing furniture.'}';
     final items = refs.isNotEmpty
         ? ' Furnish it with the exact products shown in the '
