@@ -1,5 +1,3 @@
-import 'constants.dart';
-
 /// Single source of truth for the Input screen's style picker — the featured
 /// "Popular" set, the full browsable catalogue, and the mood → suggested-styles
 /// mapping. Kept separate from the rich Explore catalogue (which couples each
@@ -21,10 +19,12 @@ class StyleCatalog {
     'Quiet Luxury', 'Neoclassical', 'Modern Glam',
   ];
 
-  /// The featured set shown when no mood is chosen ("Popular styles"). Reuses
-  /// the existing six presets so it stays in sync with the Default-style
-  /// preference. Edit freely — values must exist in [all].
-  static const List<String> popular = AppConstants.designStyles;
+  /// The top five shown when no mood is chosen. Edit freely — values must
+  /// exist in [all]. A selected style outside this set is still shown (the
+  /// Input screen prepends it), e.g. a Default-style of 'Tropical'.
+  static const List<String> popular = [
+    'Minimalist', 'Scandinavian', 'Japandi', 'Modern', 'Industrial',
+  ];
 
   /// Explore vibe → its styles. Drives both the Explore vibe filter and the
   /// Input screen's "Suggested for this mood". Keys are the Explore vibe names

@@ -9,7 +9,6 @@ import '../utils/constants.dart';
 import '../utils/forge_animations.dart';
 import '../utils/measurement_unit.dart';
 import '../utils/style_catalog.dart';
-import '../utils/style_icons.dart';
 import '../utils/theme.dart';
 import '../widgets/editorial_header.dart';
 import '../widgets/forge_button.dart';
@@ -169,14 +168,13 @@ class _InputScreenState extends State<InputScreen> {
               ),
               _Section(
                 title: 'Style',
-                hint: useMoodSuggestions ? 'Required. Suggested for this mood.' : 'Required. Popular styles.',
+                hint: useMoodSuggestions ? 'Required. Suggested for this mood.' : 'Required. Pick one below or browse the full list.',
                 action: flow.style.isEmpty ? null : 'Clear',
                 onAction: () => context.read<DesignFlowProvider>().setStyle(''),
               ),
               _ChoiceWrap(
                 options: styleOptions,
                 selected: flow.style,
-                iconFor: styleIcon,
                 onSelect: (s) => context.read<DesignFlowProvider>().setStyle(s),
               ),
               const SizedBox(height: ForgeSpace.md),
@@ -302,10 +300,10 @@ class _Section extends StatelessWidget {
 
 /// Single-select chips: paper with a hairline, ink when chosen.
 class _ChoiceWrap extends StatelessWidget {
-  const _ChoiceWrap({required this.options, required this.selected, required this.iconFor, required this.onSelect});
+  const _ChoiceWrap({required this.options, required this.selected, this.iconFor, required this.onSelect});
   final List<String> options;
   final String selected;
-  final IconData Function(String) iconFor;
+  final IconData Function(String)? iconFor;
   final ValueChanged<String> onSelect;
 
   @override
@@ -314,15 +312,15 @@ class _ChoiceWrap extends StatelessWidget {
       spacing: ForgeSpace.sm,
       runSpacing: ForgeSpace.sm,
       children: [
-        for (final o in options) _Choice(icon: iconFor(o), label: o, selected: selected == o, onTap: () => onSelect(o)),
+        for (final o in options) _Choice(icon: iconFor?.call(o), label: o, selected: selected == o, onTap: () => onSelect(o)),
       ],
     );
   }
 }
 
 class _Choice extends StatelessWidget {
-  const _Choice({required this.icon, required this.label, required this.selected, required this.onTap});
-  final IconData icon;
+  const _Choice({this.icon, required this.label, required this.selected, required this.onTap});
+  final IconData? icon;
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -350,8 +348,10 @@ class _Choice extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 18, color: fg),
-              const SizedBox(width: ForgeSpace.sm),
+              if (icon != null) ...[
+                Icon(icon, size: 18, color: fg),
+                const SizedBox(width: ForgeSpace.sm),
+              ],
               Text(label, style: ForgeType.ui(fontSize: 14.5, fontWeight: FontWeight.w600, color: fg)),
             ],
           ),
