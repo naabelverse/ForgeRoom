@@ -106,15 +106,10 @@ class _DesignItem extends StatelessWidget {
             onTap();
           },
           child: Center(
-            child: AnimatedContainer(
-              duration: ForgeMotion.fast,
-              curve: ForgeMotion.easeOut,
+            child: Container(
               width: 50,
               height: 50,
-              decoration: BoxDecoration(
-                color: active ? ForgeColors.olive : ForgeColors.clay,
-                shape: BoxShape.circle,
-              ),
+              decoration: const BoxDecoration(color: ForgeColors.clay, shape: BoxShape.circle),
               child: AnimatedSwitcher(
                 duration: ForgeMotion.fast,
                 transitionBuilder: (child, anim) => RotationTransition(
