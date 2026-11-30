@@ -13,6 +13,7 @@ import '../utils/style_icons.dart';
 import '../utils/theme.dart';
 import '../widgets/editorial_header.dart';
 import '../widgets/forge_button.dart';
+import '../widgets/measurement_unit_sheet.dart';
 import '../widgets/style_picker_sheet.dart';
 import 'loading_screen.dart';
 
@@ -53,8 +54,10 @@ class _InputScreenState extends State<InputScreen> {
 
   /// Loads the saved measurement unit and converts the current field values
   /// from the previous unit into it, so the physical room size stays constant.
-  Future<void> _loadUnit() async {
-    final unit = await MeasurementUnitPreference.load();
+  Future<void> _loadUnit() async => _applyUnit(await MeasurementUnitPreference.load());
+
+  /// Switches the fields to [unit], converting any entered values.
+  void _applyUnit(MeasurementUnit unit) {
     if (!mounted || unit == _unit) return;
     setState(() {
       _length.text = _reconvert(_length.text, _unit, unit);
@@ -199,7 +202,12 @@ class _InputScreenState extends State<InputScreen> {
                 style: ForgeType.ui(fontSize: 16, height: 1.45, color: ForgeColors.ink),
                 decoration: const InputDecoration(hintText: 'Bright corner bedroom, window facing west, keep the wardrobe…'),
               ),
-              _Section(title: 'Size', hint: 'Required. In ${_unit.label.toLowerCase()}, a rough guess is fine.'),
+              _Section(
+                title: 'Size',
+                hint: 'Required. In ${_unit.label.toLowerCase()}, a rough guess is fine.',
+                action: 'Change unit',
+                onAction: () => showMeasurementUnitSheet(context, onChanged: _applyUnit),
+              ),
               Row(
                 children: [
                   Expanded(child: _DimField(controller: _length, label: 'Length', suffix: _unit.code)),
