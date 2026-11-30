@@ -582,7 +582,10 @@ class _PointerPainter extends CustomPainter {
       ..lineTo(size.width, 0)
       ..lineTo(size.width / 2, size.height)
       ..close();
-    canvas.drawShadow(path, ForgeColors.ink, 2, false);
+    // Plain offset fill for the shadow: canvas.drawShadow didn't render on a
+    // phone browser, which took the whole pointer with it.
+    canvas.drawPath(path.shift(const Offset(0, 1.5)),
+        Paint()..color = ForgeColors.ink.withValues(alpha: 0.25));
     canvas.drawPath(path, Paint()..color = ForgeColors.forgeCream);
     canvas.drawPath(
       path,
