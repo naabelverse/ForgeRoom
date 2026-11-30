@@ -24,6 +24,7 @@ class ImageGenService {
     List<String> furniture = const [],
     List<FurnitureProduct> products = const [],
     List<String> layout = const [],
+    List<String> keep = const [],
   }) async {
     // Sample (mock) products have no real photo; the backend only accepts IKEA URLs.
     final refs = products
@@ -33,13 +34,14 @@ class ImageGenService {
     final room = roomPhoto == null
         ? ''
         : " The first image is the client's room: keep its walls, windows, "
-            'floor and camera angle exactly, and remove any watermarks or text.';
+            'floor and camera angle exactly, and remove any watermarks or text. '
+            '${keep.isEmpty ? 'Remove all of its existing furniture.' : 'Keep these existing pieces from it, unchanged: ${keep.join(', ')}. Remove all its other existing furniture.'}';
     final items = refs.isNotEmpty
         ? ' Furnish it with the exact products shown in the '
             '${roomPhoto == null ? '' : 'other '}reference images, matching '
             'their shape, colour and material: '
             '${refs.map((p) => p.name).join(', ')}. Add only small decor '
-            '(plants, cushions, art) beyond these, no other large furniture.'
+            '(plants, cushions, art) beyond these, no other new large furniture.'
         : furniture.isEmpty
             ? ''
             : ' Furnish it with: ${furniture.join(', ')}.';

@@ -11,6 +11,9 @@ class LlmDesignDraft {
   final List<String> decorationIdeas;
   final List<String> furnitureKeywords;
 
+  /// Existing pieces from the photo that the plan keeps; the render removes the rest.
+  final List<String> keepItems;
+
   /// True when this is canned demo data (backend has no AI key), not a plan
   /// generated from the user's photo and inputs.
   final bool isMock;
@@ -21,6 +24,7 @@ class LlmDesignDraft {
     required this.colorPalette,
     required this.decorationIdeas,
     required this.furnitureKeywords,
+    this.keepItems = const [],
     this.isMock = false,
   });
 
@@ -39,6 +43,8 @@ class LlmDesignDraft {
             (j['decorationIdeas'] ?? []).map((e) => e.toString())),
         furnitureKeywords: List<String>.from(
             (j['furnitureKeywords'] ?? []).map((e) => e.toString())),
+        keepItems: List<String>.from(
+            (j['keepItems'] ?? []).map((e) => e.toString())),
       );
 }
 
