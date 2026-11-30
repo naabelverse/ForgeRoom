@@ -304,7 +304,6 @@ class _SurpriseSheetState extends State<_SurpriseSheet> with TickerProviderState
                 shuffle: _shuffle,
                 photos: _photos(vibe),
                 result: _picked ?? _photos(vibe).first,
-                vibe: vibe,
               ),
             ],
             const SizedBox(height: 16),
@@ -363,13 +362,11 @@ class _FlipCard extends StatelessWidget {
     required this.shuffle,
     required this.photos,
     required this.result,
-    required this.vibe,
   });
   final AnimationController flip;
   final AnimationController shuffle;
   final List<SurpriseStyle> photos;
   final SurpriseStyle result;
-  final String vibe;
 
   @override
   Widget build(BuildContext context) {
@@ -388,7 +385,7 @@ class _FlipCard extends StatelessWidget {
               ? Transform(
                   alignment: Alignment.center,
                   transform: Matrix4.rotationY(pi),
-                  child: _CardFront(style: result, vibe: vibe),
+                  child: _CardFront(style: result),
                 )
               : _CardBack(url: photo.imageUrl),
         );
@@ -434,9 +431,8 @@ class _CardBack extends StatelessWidget {
 }
 
 class _CardFront extends StatelessWidget {
-  const _CardFront({required this.style, required this.vibe});
+  const _CardFront({required this.style});
   final SurpriseStyle style;
-  final String vibe;
 
   @override
   Widget build(BuildContext context) {
@@ -455,29 +451,11 @@ class _CardFront extends StatelessWidget {
           SizedBox(
             height: 130,
             width: double.infinity,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                CachedNetworkImage(
-                  imageUrl: style.imageUrl,
-                  fit: BoxFit.cover,
-                  placeholder: (_, __) => const ColoredBox(color: ForgeColors.clayTint),
-                  errorWidget: (_, __, ___) => const ColoredBox(color: ForgeColors.clayTint),
-                ),
-                Positioned(
-                  left: 10,
-                  top: 10,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: ForgeColors.clayTint,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(vibe,
-                        style: ForgeType.ui(fontSize: 11.5, color: ForgeColors.clayDeep)),
-                  ),
-                ),
-              ],
+            child: CachedNetworkImage(
+              imageUrl: style.imageUrl,
+              fit: BoxFit.cover,
+              placeholder: (_, __) => const ColoredBox(color: ForgeColors.clayTint),
+              errorWidget: (_, __, ___) => const ColoredBox(color: ForgeColors.clayTint),
             ),
           ),
           Expanded(
