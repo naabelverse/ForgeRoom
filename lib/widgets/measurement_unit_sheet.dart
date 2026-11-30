@@ -75,7 +75,7 @@ class _MeasurementUnitSheetState extends State<_MeasurementUnitSheet> {
             ),
             const SizedBox(height: 18),
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Container(
                   width: 36,
@@ -108,8 +108,7 @@ class _MeasurementUnitSheetState extends State<_MeasurementUnitSheet> {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        'Choose how room dimensions are displayed and entered '
-                        'in ForgeRoom.',
+                        'Used for room sizes across the app.',
                         style: ForgeType.ui(
                           color: ForgeColors.forgeSlate,
                           fontSize: 12.5,
