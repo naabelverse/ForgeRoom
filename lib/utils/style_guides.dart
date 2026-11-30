@@ -20,21 +20,21 @@ const Map<String, StyleGuide> styleGuides = {
   'Scandinavian': StyleGuide(
     palette: [
       (name: 'White', hex: 0xFFF4F1EA), (name: 'Pale oak', hex: 0xFFD8C3A0),
-      (name: 'Soft grey', hex: 0xFFB9B7B0), (name: 'Sage', hex: 0xFF9CAF94),
+      (name: 'Soft grey', hex: 0xFFB9B7B0), (name: 'Cobalt', hex: 0xFF1F5C8F),
       (name: 'Charcoal', hex: 0xFF3D3F42),
     ],
     materials: ['Light oak', 'Wool', 'Linen', 'Sheepskin', 'Matte ceramic'],
-    pieces: ['Light-wood dining chairs', 'Chunky wool throw', 'Simple pendant lamp', 'Low oak sideboard'],
-    tip: 'Keep walls and floors pale, and bring warmth in through wood and textiles rather than colour.',
+    pieces: ['Sheepskin-draped chair', 'Low white sideboard', 'Slim floor lamp', 'Oak floorboards'],
+    tip: 'Keep walls and floors pale, warm them with wood and wool, and let one bold piece carry the colour.',
   ),
   'Minimalist': StyleGuide(
     palette: [
       (name: 'White', hex: 0xFFF5F4F0), (name: 'Warm grey', hex: 0xFFCFCAC2),
-      (name: 'Stone', hex: 0xFFA59E94), (name: 'Oak', hex: 0xFFC4A57D),
+      (name: 'Stone', hex: 0xFFA59E94), (name: 'Walnut', hex: 0xFF4A3D33),
       (name: 'Black', hex: 0xFF222222),
     ],
-    materials: ['Matte plaster', 'Pale oak', 'Concrete', 'Linen', 'Glass'],
-    pieces: ['Low, clean-lined sofa', 'Handleless storage', 'One statement lamp', 'A single large artwork'],
+    materials: ['Matte plaster', 'Dark wood', 'Concrete', 'Linen', 'Glass'],
+    pieces: ['Low, clean-lined sofa', 'Handleless storage', 'One statement lamp', 'Low round coffee table'],
     tip: 'Give every object a home behind doors, and leave at least one surface completely bare.',
   ),
   'Japandi': StyleGuide(
@@ -44,18 +44,18 @@ const Map<String, StyleGuide> styleGuides = {
       (name: 'Charcoal', hex: 0xFF3A3633),
     ],
     materials: ['Oak', 'Bamboo', 'Paper', 'Linen', 'Stoneware'],
-    pieces: ['Low platform bed or sofa', 'Paper lantern pendant', 'Slatted wood screen', 'Handmade ceramic vase'],
+    pieces: ['Low platform bed or sofa', 'Woven pendant lights', 'Oak lattice room divider', 'Handmade ceramic pots'],
     tip: 'Keep furniture low to the ground and choose fewer, better pieces with visible craft.',
   ),
   'Coastal / Hamptons': StyleGuide(
     palette: [
       (name: 'White', hex: 0xFFF7F5F0), (name: 'Sand', hex: 0xFFE3D5BC),
       (name: 'Sky blue', hex: 0xFFA9C4D6), (name: 'Driftwood', hex: 0xFFA8987F),
-      (name: 'Navy', hex: 0xFF24395A),
+      (name: 'Pebble grey', hex: 0xFF8C8A85),
     ],
-    materials: ['Whitewashed wood', 'Linen', 'Rattan', 'Jute', 'Cotton'],
-    pieces: ['Slipcovered white sofa', 'Rattan armchair', 'Jute rug', 'Striped cushions'],
-    tip: 'Stick to white, sand and blue, and keep fabrics loose and easy to wash.',
+    materials: ['Whitewashed wood', 'Weathered wood', 'Linen', 'Jute', 'Cotton'],
+    pieces: ['Slipcovered white sofa', 'Weathered-wood coffee table', 'Louvred sideboard', 'Potted palms'],
+    tip: 'Stick to white, sand and soft grey with a touch of sky blue, and keep fabrics loose and easy to wash.',
   ),
   // Warm & Cosy
   'Farmhouse': StyleGuide(
@@ -71,11 +71,11 @@ const Map<String, StyleGuide> styleGuides = {
   'Rustic': StyleGuide(
     palette: [
       (name: 'Cream', hex: 0xFFE9DFCC), (name: 'Stone', hex: 0xFF9C9488),
-      (name: 'Rust', hex: 0xFFA0522D), (name: 'Moss', hex: 0xFF5F6B45),
-      (name: 'Timber', hex: 0xFF7A5236),
+      (name: 'Honey oak', hex: 0xFFB07A45), (name: 'Timber', hex: 0xFF7A5236),
+      (name: 'Charcoal', hex: 0xFF2F302E),
     ],
     materials: ['Rough timber', 'Stone', 'Leather', 'Wool', 'Wrought iron'],
-    pieces: ['Stone fireplace', 'Live-edge wood table', 'Leather armchair', 'Plaid wool throw'],
+    pieces: ['Stone fireplace', 'Live-edge wood table', 'Leather armchair', 'Basket of firewood'],
     tip: 'Let surfaces stay rough and imperfect: knots, scratches and patina are the point.',
   ),
   'Cottagecore': StyleGuide(
@@ -91,32 +91,32 @@ const Map<String, StyleGuide> styleGuides = {
   // Natural & Earthy
   'Organic Modern': StyleGuide(
     palette: [
-      (name: 'Bone', hex: 0xFFEDE6DA), (name: 'Mushroom', hex: 0xFFB9A893),
-      (name: 'Terracotta', hex: 0xFFB86F4E), (name: 'Olive', hex: 0xFF747A55),
-      (name: 'Walnut', hex: 0xFF5C4331),
+      (name: 'Bone', hex: 0xFFEDE6DA), (name: 'Light oak', hex: 0xFFD0B48A),
+      (name: 'Mushroom', hex: 0xFFB9A893), (name: 'Stone grey', hex: 0xFF8E8B85),
+      (name: 'Olive', hex: 0xFF747A55),
     ],
-    materials: ['Travertine', 'Bouclé', 'Light wood', 'Linen', 'Rattan'],
-    pieces: ['Curved bouclé sofa', 'Round travertine coffee table', 'Sculptural floor lamp', 'Large leafy plant'],
+    materials: ['Light oak', 'Bouclé', 'Linen', 'Rattan', 'Stoneware'],
+    pieces: ['Curved bouclé armchair', 'Round coffee table', 'Rattan wall mirror', 'Indoor tree in a basket'],
     tip: 'Pick rounded shapes over sharp corners, and keep colour to earthy neutrals.',
   ),
   'Wabi-Sabi': StyleGuide(
     palette: [
-      (name: 'Plaster', hex: 0xFFDCD3C4), (name: 'Clay', hex: 0xFFB9A38A),
-      (name: 'Ash', hex: 0xFF8F8A82), (name: 'Moss', hex: 0xFF6F7358),
+      (name: 'Plaster', hex: 0xFFDCD3C4), (name: 'Ash', hex: 0xFF8F8A82),
+      (name: 'Aged wood', hex: 0xFF89634B), (name: 'Moss', hex: 0xFF6F7358),
       (name: 'Charcoal', hex: 0xFF3B3835),
     ],
     materials: ['Limewash plaster', 'Aged wood', 'Raw clay', 'Linen', 'Stone'],
-    pieces: ['Handmade clay pottery', 'Aged timber bench', 'Rumpled linen bedding', 'A dried branch in a vase'],
+    pieces: ['Handmade clay pottery', 'Aged timber bench', 'Loose linen curtain', 'A dried branch in a vase'],
     tip: 'Choose handmade and worn over new and perfect, and leave empty space around each object.',
   ),
   'Tropical': StyleGuide(
     palette: [
       (name: 'Capiz white', hex: 0xFFEFE9DD), (name: 'Sand', hex: 0xFFD9C7A8),
-      (name: 'Rattan', hex: 0xFFB88A55), (name: 'Palm', hex: 0xFF3F6B4A),
+      (name: 'Aqua', hex: 0xFF9EC4CC), (name: 'Palm', hex: 0xFF3F6B4A),
       (name: 'Dark timber', hex: 0xFF4A3426),
     ],
     materials: ['Teak', 'Rattan', 'Capiz shell', 'Linen', 'Stone'],
-    pieces: ['Capiz-shell pendant light', 'Dark teak daybed', 'Rattan armchair', 'Large palm or monstera'],
+    pieces: ['Capiz-shell pendant lights', 'Dark teak daybed', 'Low sofa with aqua cushions', 'Big windows onto greenery'],
     tip: 'Balance dark timber with pale walls and plenty of greenery so it feels breezy, not heavy.',
   ),
   'Mediterranean': StyleGuide(
@@ -126,18 +126,18 @@ const Map<String, StyleGuide> styleGuides = {
       (name: 'Sea blue', hex: 0xFF3E6E8E),
     ],
     materials: ['Rough plaster', 'Terracotta tile', 'Timber beams', 'Wrought iron', 'Linen'],
-    pieces: ['Arched doorway or niche', 'Terracotta floor tiles', 'Wrought-iron lantern', 'Olive tree in a pot'],
+    pieces: ['Arched doorway or niche', 'Arched plaster fireplace', 'Timber-lined ceiling', 'Olive tree in a pot'],
     tip: 'Keep walls white and textured, and use terracotta and wood for warmth underfoot and overhead.',
   ),
   // Moody & Bold
   'Industrial': StyleGuide(
     palette: [
       (name: 'Concrete', hex: 0xFFA3A19C), (name: 'Warm grey', hex: 0xFF6B6760),
-      (name: 'Brick', hex: 0xFF9A4F38), (name: 'Tan leather', hex: 0xFF8C5A35),
+      (name: 'Brick', hex: 0xFF9A4F38), (name: 'Weathered oak', hex: 0xFF9A8268),
       (name: 'Black steel', hex: 0xFF262626),
     ],
     materials: ['Exposed brick', 'Black steel', 'Concrete', 'Leather', 'Reclaimed wood'],
-    pieces: ['Leather club chair', 'Metal-frame shelving', 'Exposed-bulb pendants', 'Reclaimed-wood table'],
+    pieces: ['Black leather sofa', 'Metal spiral staircase', 'Exposed-bulb pendants', 'Reclaimed-wood table'],
     tip: 'Soften the hard materials with leather, wood and a big rug so it feels lived in, not cold.',
   ),
   'Dark Academia': StyleGuide(
@@ -153,11 +153,11 @@ const Map<String, StyleGuide> styleGuides = {
   'Art Deco': StyleGuide(
     palette: [
       (name: 'Ivory', hex: 0xFFEFE6D2), (name: 'Gold', hex: 0xFFC9A44C),
-      (name: 'Emerald', hex: 0xFF1F5B4A), (name: 'Sapphire', hex: 0xFF24406E),
+      (name: 'Emerald', hex: 0xFF1F5B4A), (name: 'Mahogany', hex: 0xFF5A2E22),
       (name: 'Black', hex: 0xFF1A1A1A),
     ],
-    materials: ['Lacquer', 'Brass', 'Velvet', 'Marble', 'Mirrored glass'],
-    pieces: ['Curved velvet sofa', 'Sunburst mirror', 'Black-and-white checkerboard floor', 'Fan-shaped wall lights'],
+    materials: ['Wood veneer', 'Brass', 'Velvet', 'Marble', 'Glass'],
+    pieces: ['Curved velvet sofa', 'Fan-motif wall panels', 'Black-and-white checkerboard floor', 'Tiered crystal chandelier'],
     tip: 'Repeat one geometric motif, like fans, chevrons or arches, across fabrics, lights and mirrors.',
   ),
   // Bright & Playful
@@ -167,8 +167,8 @@ const Map<String, StyleGuide> styleGuides = {
       (name: 'Terracotta', hex: 0xFFB5603E), (name: 'Teal', hex: 0xFF2F6B6B),
       (name: 'Plum', hex: 0xFF6B3A4E),
     ],
-    materials: ['Rattan', 'Macramé', 'Kilim rugs', 'Linen', 'Carved wood'],
-    pieces: ['Layered kilim rugs', 'Rattan hanging chair', 'Floor cushions and poufs', 'Trailing plants'],
+    materials: ['Rattan', 'Chunky knit', 'Leather', 'Linen', 'Terracotta pots'],
+    pieces: ['Vintage leather armchair', 'Chunky knit pouf', 'Plants in woven baskets', 'Trailing plants on shelves'],
     tip: 'Layer rugs and textiles in warm tones, and add plants at every height.',
   ),
   'Mid-Century Modern': StyleGuide(
@@ -178,7 +178,7 @@ const Map<String, StyleGuide> styleGuides = {
       (name: 'Teak', hex: 0xFF9A5B2E),
     ],
     materials: ['Teak', 'Walnut', 'Moulded plywood', 'Wool', 'Brass'],
-    pieces: ['Tapered-leg teak sideboard', 'Arc floor lamp', 'Lounge chair with ottoman', 'Sunburst wall clock'],
+    pieces: ['Arc floor lamp', 'Olive sofa on tapered legs', 'Slatted walnut coffee table', 'Wood-frame lounge chairs'],
     tip: 'Keep furniture slim and raised on legs, and use the bright colours as accents against warm wood.',
   ),
   'Maximalist': StyleGuide(
@@ -198,15 +198,15 @@ const Map<String, StyleGuide> styleGuides = {
       (name: 'Camel', hex: 0xFFB08A5E), (name: 'Taupe', hex: 0xFF8E8174),
       (name: 'Espresso', hex: 0xFF3B2E26),
     ],
-    materials: ['Cashmere', 'Travertine', 'Walnut', 'Bouclé', 'Brushed bronze'],
-    pieces: ['Deep, tailored sofa', 'Travertine side table', 'Cashmere throw', 'Large abstract artwork'],
+    materials: ['Marble', 'Walnut', 'Cashmere', 'Bouclé', 'Brushed bronze'],
+    pieces: ['Deep, tailored sofa', 'Walnut-panelled wall', 'Cashmere throw', 'Sculptural wall art'],
     tip: 'Spend on fewer, better materials and keep the palette tonal: no logos, no shine.',
   ),
   'Neoclassical': StyleGuide(
     palette: [
       (name: 'Ivory', hex: 0xFFF1EBDF), (name: 'Marble', hex: 0xFFE6E2DA),
-      (name: 'Dove grey', hex: 0xFFBDB8AE), (name: 'Sage', hex: 0xFF9AA38F),
-      (name: 'Gilt', hex: 0xFFB8964F),
+      (name: 'Gilt', hex: 0xFFB8964F), (name: 'Cognac', hex: 0xFF7A4024),
+      (name: 'Black marble', hex: 0xFF2A2622),
     ],
     materials: ['Marble', 'Plaster mouldings', 'Painted wood', 'Silk', 'Gilt'],
     pieces: ['Marble fireplace', 'Classical bust or urn', 'Panelled walls', 'A pair of matching armchairs'],
@@ -218,7 +218,7 @@ const Map<String, StyleGuide> styleGuides = {
       (name: 'Silver', hex: 0xFFB4B7BC), (name: 'Dove grey', hex: 0xFF8E8D8B),
       (name: 'Black marble', hex: 0xFF242426),
     ],
-    materials: ['Velvet', 'Mirrored glass', 'Marble', 'Polished chrome', 'Glass'],
+    materials: ['Velvet', 'Mirrored glass', 'Marble', 'Polished chrome', 'Crystal'],
     pieces: ['Tufted velvet sofa', 'Glass and chrome coffee table', 'Black marble feature wall', 'Crystal chandelier'],
     tip: 'Keep shapes clean and modern so the shine and velvet look polished, not over the top.',
   ),
