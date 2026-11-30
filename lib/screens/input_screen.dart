@@ -177,6 +177,15 @@ class _InputScreenState extends State<InputScreen> {
                 selected: flow.style,
                 onSelect: (s) => context.read<DesignFlowProvider>().setStyle(s),
               ),
+              // Plain Modern has no vibe, so it has no Explore page.
+              if (flow.style == 'Modern') ...[
+                const SizedBox(height: ForgeSpace.sm),
+                Text(
+                  'Modern is a broad, everyday look, so it has no page in Explore.',
+                  key: const Key('modern-input-note'),
+                  style: ForgeType.ui(fontSize: 13, height: 1.4, color: ForgeColors.inkSoft),
+                ),
+              ],
               const SizedBox(height: ForgeSpace.md),
               Align(
                 alignment: Alignment.centerLeft,

@@ -146,5 +146,20 @@ void main() {
     await tester.enterText(find.byType(TextField), 'zzz');
     await tester.pumpAndSettle();
     expect(find.text('No results found'), findsOneWidget);
+    expect(find.byKey(const Key('modern-note')), findsNothing);
+  });
+
+  testWidgets('searching "mod" or "modern" explains where plain Modern is',
+      (tester) async {
+    await pumpExplore(tester);
+    expect(find.byKey(const Key('modern-note')), findsNothing);
+    for (final q in ['mod', 'Modern']) {
+      await tester.enterText(find.byType(TextField), q);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('modern-note')), findsOneWidget, reason: q);
+    }
+    await tester.enterText(find.byType(TextField), 'organic modern');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('modern-note')), findsNothing);
   });
 }
