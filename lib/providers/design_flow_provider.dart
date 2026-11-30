@@ -206,7 +206,9 @@ class DesignFlowProvider extends ChangeNotifier {
               .toList(),
           furniture: draft.furnitureKeywords,
           layout: draft.layoutRecommendations,
-          keep: draft.keepItems,
+          // Pieces stay only on the user's request; with no description
+          // the room is always cleared, whatever the plan returned.
+          keep: description.trim().isEmpty ? const [] : draft.keepItems,
         );
         if (bytes != null) {
           generatedImageUrl = await storage.uploadImage(bytes);

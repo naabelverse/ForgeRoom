@@ -43,25 +43,36 @@ $vlmAnalysis
 
 TASK
 Write a plan for THIS room, not a generic room. The user should recognise
-their own room in it: refer to the specific furniture, windows, doors and
-problems from the survey by name and position (e.g. "Turn the grey sofa
-against the back wall to face the window"). Decide which existing pieces
-to keep, move or replace, and fix each problem the survey lists. Kept pieces
-should still look redesigned: restyle them to the preferred style with new
-bedding, cushions, throws, curtains and decor, so the room clearly changes
-even when little furniture is bought. Choose the
-palette to work with the existing wall and floor colours unless the user asks
-for a change. Only suggest buying furniture the room is missing or that should
-be replaced. If the survey says there is no photo, or begins with "NOT A ROOM:",
-base the plan on the user's description and dimensions instead.
+their own room in it: refer to its windows, doors, built-ins and problems from
+the survey by position (e.g. "Put the sofa against the back wall, facing the
+window on the left").
+
+The redesign starts from a cleared room. Every piece of furniture, rug,
+curtain, appliance, decor item and loose object in the photo is removed,
+UNLESS the user description explicitly asks to keep it (e.g. "keep my bed",
+"I want to keep the TV"). Only those pieces go in keepItems. If the user does
+not ask to keep anything, keepItems is [] and nothing stays, however good it
+looks; never keep a piece on your own judgement. Fixed features (walls, floor,
+ceiling, windows, doors, built-in wardrobes or cabinets, sockets, aircon, fans,
+radiators) always stay and are not keepItems.
+
+Place the new furniture, and any kept pieces, relative to those fixed features.
+Never tell the user to tidy, sort, move or store items that are being removed.
+Kept pieces should still look redesigned: restyle them to the preferred style
+with new bedding, cushions, throws, curtains and decor. Because the room is
+cleared, furnitureKeywords must include the pieces this room type needs (e.g. a
+bed for a bedroom, a sofa for a living room) unless the user kept them. Choose
+the palette to work with the existing wall and floor colours unless the user
+asks for a change. If the survey says there is no photo, or begins with
+"NOT A ROOM:", base the plan on the user's description and dimensions instead.
 
 Return a STRICT JSON object (no markdown, no commentary) with these fields:
 {
   "title": "<short title for the design, max 60 chars>",
-  "layoutRecommendations": ["<1-2 sentences naming an existing item or feature and where it should go>", "... 4-6 items"],
+  "layoutRecommendations": ["<1-2 sentences naming a piece and where it goes relative to this room's windows, doors or walls>", "... 4-6 items"],
   "colorPalette": [{"name": "<color name>", "hex": "#RRGGBB"}],
   "decorationIdeas": ["<rental-friendly, no-drill idea tied to a specific wall, corner or problem in this room>"],
-  "keepItems": ["<existing large piece from the survey that stays (bed, wardrobe, desk, sofa, table, chest of drawers), with its colour or material, e.g. \\"grey fabric sofa\\"; not bedding, cushions, curtains or small decor; [] if the room is empty or everything is replaced>"],
+  "keepItems": ["<existing piece from the survey that the user description explicitly asks to keep, with its colour or material, e.g. \\"grey fabric sofa\\"; [] when the user did not ask to keep anything>"],
   "furnitureKeywords": [{"type": "<1-3 word product type as IKEA names it, e.g. \\"rug\\", \\"3-seat sofa\\", \\"floor lamp\\"; no colours, sizes or materials>", "finish": "<the one colour or material this piece should have in the plan, as IKEA words it, e.g. \\"oak\\", \\"birch\\", \\"white\\", \\"black\\", \\"beige\\", \\"rattan\\"; \\"\\" if any>"}]
 }
 

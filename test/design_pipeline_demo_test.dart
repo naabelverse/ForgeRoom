@@ -31,4 +31,50 @@ void main() {
     expect(p.report!.isDemo, isTrue);
     expect(p.report!.vlmAnalysis, startsWith('Demo analysis'));
   });
+
+  // The plan may still list pieces to keep; the render keeps them only when
+  // the user's "About the room" text asked for it.
+  Future<String?> renderPrompt(String description) async {
+    String? prompt;
+    Map<String, dynamic> claude(String text) => {
+          'content': [
+            {'type': 'text', 'text': text}
+          ]
+        };
+    final backend = MockClient((req) async {
+      switch (req.url.path) {
+        case '/api/ai/vlm':
+          return http.Response(jsonEncode(claude('Grey sofa on the back wall.')), 200);
+        case '/api/ai/llm':
+          return http.Response(
+              jsonEncode(claude(jsonEncode({
+                'title': 'T',
+                'keepItems': ['grey fabric sofa'],
+                'furnitureKeywords': [],
+              }))),
+              200);
+        case '/api/ai/image':
+          prompt = jsonDecode(req.body)['prompt'];
+          return http.Response('{}', 500);
+      }
+      return http.Response('{}', 503);
+    });
+    final p = DesignFlowProvider(auth: AuthService())
+      ..setPhoto(Uint8List.fromList([0xFF, 0xD8, 0xFF]))
+      ..setDescription(description);
+    await http.runWithClient(p.runDesignPipeline, () => backend);
+    expect(p.error, isNull);
+    return prompt;
+  }
+
+  test('no keep request in the description clears the whole room', () async {
+    final prompt = await renderPrompt('');
+    expect(prompt, contains('Remove everything in it that is not part of the building'));
+    expect(prompt, isNot(contains('grey fabric sofa')));
+  });
+
+  test('a keep request in the description keeps that piece', () async {
+    final prompt = await renderPrompt('Please keep my grey sofa.');
+    expect(prompt, contains('Keep these existing pieces from it, with the same shape and size: grey fabric sofa'));
+  });
 }
