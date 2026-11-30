@@ -65,7 +65,7 @@ const Map<String, StyleGuide> styleGuides = {
       (name: 'Black iron', hex: 0xFF2A2724),
     ],
     materials: ['Reclaimed wood', 'Black iron', 'Shiplap', 'Cotton', 'Galvanised metal'],
-    pieces: ['Farmhouse table with benches', 'Exposed ceiling beams', 'Black iron light fitting', 'Open shelves with crockery'],
+    pieces: ['Farmhouse table with benches', 'Exposed ceiling beams', 'Cast-iron wood stove', 'Open shelves with crockery'],
     tip: 'Add one or two black iron accents per room so the wood and cream don\'t look flat.',
   ),
   'Rustic': StyleGuide(
@@ -157,7 +157,7 @@ const Map<String, StyleGuide> styleGuides = {
       (name: 'Black', hex: 0xFF1A1A1A),
     ],
     materials: ['Lacquer', 'Brass', 'Velvet', 'Marble', 'Mirrored glass'],
-    pieces: ['Curved velvet sofa', 'Sunburst mirror', 'Geometric-pattern rug', 'Fan-shaped wall lights'],
+    pieces: ['Curved velvet sofa', 'Sunburst mirror', 'Black-and-white checkerboard floor', 'Fan-shaped wall lights'],
     tip: 'Repeat one geometric motif, like fans, chevrons or arches, across fabrics, lights and mirrors.',
   ),
   // Bright & Playful
@@ -214,12 +214,12 @@ const Map<String, StyleGuide> styleGuides = {
   ),
   'Modern Glam': StyleGuide(
     palette: [
-      (name: 'Marble', hex: 0xFFEDEBE7), (name: 'Blush', hex: 0xFFE8C4BE),
-      (name: 'Champagne', hex: 0xFFD9C29A), (name: 'Gold', hex: 0xFFC6A25B),
-      (name: 'Charcoal', hex: 0xFF2E2E30),
+      (name: 'Marble', hex: 0xFFEDEBE7), (name: 'Ice blue', hex: 0xFFB9CED8),
+      (name: 'Silver', hex: 0xFFB4B7BC), (name: 'Dove grey', hex: 0xFF8E8D8B),
+      (name: 'Black marble', hex: 0xFF242426),
     ],
-    materials: ['Velvet', 'Mirrored glass', 'Marble', 'Brass', 'Lacquer'],
-    pieces: ['Channel-tufted velvet sofa', 'Mirrored side table', 'Marble coffee table', 'Globe chandelier'],
+    materials: ['Velvet', 'Mirrored glass', 'Marble', 'Polished chrome', 'Glass'],
+    pieces: ['Tufted velvet sofa', 'Glass and chrome coffee table', 'Black marble feature wall', 'Crystal chandelier'],
     tip: 'Keep shapes clean and modern so the shine and velvet look polished, not over the top.',
   ),
 };
