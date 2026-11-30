@@ -205,6 +205,7 @@ class DesignFlowProvider extends ChangeNotifier {
               .toList(),
           furniture: draft.furnitureKeywords,
           layout: draft.layoutRecommendations,
+          keep: draft.keepItems,
         );
         if (bytes != null) {
           generatedImageUrl = await storage.uploadImage(bytes);

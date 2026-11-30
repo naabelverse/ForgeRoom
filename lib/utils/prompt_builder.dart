@@ -58,6 +58,7 @@ Return a STRICT JSON object (no markdown, no commentary) with these fields:
   "layoutRecommendations": ["<1-2 sentences naming an existing item or feature and where it should go>", "... 4-6 items"],
   "colorPalette": [{"name": "<color name>", "hex": "#RRGGBB"}],
   "decorationIdeas": ["<rental-friendly, no-drill idea tied to a specific wall, corner or problem in this room>"],
+  "keepItems": ["<existing piece from the survey that stays in the room, with its colour or material, e.g. \\"grey fabric sofa\\"; [] if the room is empty or everything is replaced>"],
   "furnitureKeywords": ["<1-3 word product type as IKEA names it, e.g. \\"rug\\", \\"3-seat sofa\\", \\"floor lamp\\"; no colours, sizes or materials; most important first, max 4>"]
 }
 
