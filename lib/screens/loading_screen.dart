@@ -238,7 +238,9 @@ class _StageArtState extends State<_StageArt> with SingleTickerProviderStateMixi
   }
 
   @override
-  Widget build(BuildContext context) => CustomPaint(painter: _ArtPainter(widget.step, _c));
+  // A childless CustomPaint sizes to zero under the switcher's loose Stack
+  // constraints, so it must be told to fill its box.
+  Widget build(BuildContext context) => SizedBox.expand(child: CustomPaint(painter: _ArtPainter(widget.step, _c)));
 }
 
 /// Draws on a 200×160 grid, scaled to fit.
