@@ -46,7 +46,10 @@ Write a plan for THIS room, not a generic room. The user should recognise
 their own room in it: refer to the specific furniture, windows, doors and
 problems from the survey by name and position (e.g. "Turn the grey sofa
 against the back wall to face the window"). Decide which existing pieces
-to keep, move or replace, and fix each problem the survey lists. Choose the
+to keep, move or replace, and fix each problem the survey lists. Kept pieces
+should still look redesigned: restyle them to the preferred style with new
+bedding, cushions, throws, curtains and decor, so the room clearly changes
+even when little furniture is bought. Choose the
 palette to work with the existing wall and floor colours unless the user asks
 for a change. Only suggest buying furniture the room is missing or that should
 be replaced. If the survey says there is no photo, or begins with "NOT A ROOM:",
@@ -58,7 +61,7 @@ Return a STRICT JSON object (no markdown, no commentary) with these fields:
   "layoutRecommendations": ["<1-2 sentences naming an existing item or feature and where it should go>", "... 4-6 items"],
   "colorPalette": [{"name": "<color name>", "hex": "#RRGGBB"}],
   "decorationIdeas": ["<rental-friendly, no-drill idea tied to a specific wall, corner or problem in this room>"],
-  "keepItems": ["<existing piece from the survey that stays in the room, with its colour or material, e.g. \\"grey fabric sofa\\"; [] if the room is empty or everything is replaced>"],
+  "keepItems": ["<existing large piece from the survey that stays (bed, wardrobe, desk, sofa, table, chest of drawers), with its colour or material, e.g. \\"grey fabric sofa\\"; not bedding, cushions, curtains or small decor; [] if the room is empty or everything is replaced>"],
   "furnitureKeywords": ["<1-3 word product type as IKEA names it, e.g. \\"rug\\", \\"3-seat sofa\\", \\"floor lamp\\"; no colours, sizes or materials; most important first, max 4>"]
 }
 
