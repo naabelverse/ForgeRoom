@@ -21,7 +21,7 @@ class StyleCatalog {
   /// exist in [all]. A selected style outside this set is still shown (the
   /// Input screen prepends it), e.g. a Default-style of 'Tropical'.
   static const List<String> popular = [
-    'Minimalist', 'Scandinavian', 'Japandi', 'Modern', 'Industrial',
+    'Scandinavian', 'Minimalist', 'Modern', 'Japandi', 'Industrial',
   ];
 
   /// Explore vibe → its styles. Drives both the Explore vibe filter and the
