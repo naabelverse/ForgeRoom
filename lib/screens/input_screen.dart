@@ -152,7 +152,7 @@ class _InputScreenState extends State<InputScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(ForgeSpace.gutter, ForgeSpace.md, ForgeSpace.gutter, ForgeSpace.xxl),
             children: [
-              const EditorialPageHeader(title: 'New design', eyebrow: 'Fill in the required sections so the design fits your room.'),
+              const EditorialPageHeader(title: 'Redesign your room', eyebrow: 'Fill in the required sections so the design fits your room.'),
               const SizedBox(height: ForgeSpace.xl),
               _PhotoPicker(
                 bytes: flow.roomPhoto,
