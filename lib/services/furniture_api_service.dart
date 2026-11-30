@@ -14,17 +14,33 @@ class FurnitureApiService {
   Future<List<FurnitureProduct>> searchProducts(List<String> keywords,
       {List<String> finishes = const []}) async {
     final results = <FurnitureProduct>[];
-    // 4 keywords per design: the RapidAPI IKEA plan is only 250 searches/month.
+    // 4 keywords + at most 2 finish re-searches per design: the RapidAPI IKEA
+    // plan is only 250 searches/month.
+    var reSearches = 2;
     for (var i = 0; i < keywords.length && i < 4; i++) {
       final keyword = keywords[i].trim();
       if (keyword.isEmpty) continue;
+      final finish = i < finishes.length ? finishes[i].trim() : '';
       FurnitureProduct? ikea;
+      var failed = false;
       try {
-        ikea = await _searchIkea(keyword, i < finishes.length ? finishes[i] : '');
-      } catch (_) {}
-      // Quota spent (429), no key, timeout or no match: link to IKEA's own
-      // search for this keyword instead of dropping it.
-      results.add(ikea ?? _searchLink(keyword));
+        ikea = await _searchIkea(keyword, finish);
+      } catch (_) {
+        failed = true;
+      }
+      // The search worked but nothing is in the planned finish: search once
+      // more with the finish ("rattan bar stool"). Not after a failure (quota,
+      // timeout), which a second call would only repeat.
+      if (ikea == null && !failed && finish.isNotEmpty && reSearches > 0) {
+        reSearches--;
+        try {
+          ikea = await _searchIkea('$finish $keyword', finish);
+        } catch (_) {}
+      }
+      // Quota spent (429), no key, timeout, no result, or none in the planned
+      // finish: link to IKEA's own search (e.g. "rattan bar stool") rather than
+      // list a piece that contradicts the plan and the render.
+      results.add(ikea ?? _searchLink(finish.isEmpty ? keyword : '$finish $keyword'));
     }
     return results;
   }
@@ -33,13 +49,16 @@ class FurnitureApiService {
     final uri = Uri.parse(
         '${AppConstants.apiBaseUrl}/api/ai/ikea?keyword=${Uri.encodeComponent(keyword)}');
     final res = await http.get(uri, headers: _auth.authHeaders(json: false));
-    if (res.statusCode != 200) return null; // incl. 503: no RapidAPI key on backend
+    // incl. 503 (no RapidAPI key) and 429 (quota spent)
+    if (res.statusCode != 200) throw Exception('IKEA search failed (${res.statusCode})');
 
     final body = jsonDecode(res.body);
     if (body is! Map<String, dynamic>) return null;
     final List items = (body['products'] as List?) ?? (body['data'] as List?) ?? const [];
     if (items.isEmpty) return null;
-    final first = Map<String, dynamic>.from(_bestMatch(items, finish) as Map);
+    final pick = _bestMatch(items, finish);
+    if (pick == null) return null;
+    final first = Map<String, dynamic>.from(pick as Map);
     return FurnitureProduct(
       name: first['name']?.toString() ?? keyword,
       imageUrl: (first['image'] ?? first['imageUrl'])?.toString(),
@@ -51,14 +70,14 @@ class FurnitureApiService {
 
   /// The first result (IKEA relevance order) whose name or URL slug names the
   /// most words of [finish], e.g. "oak" matches ".../borgeby-coffee-table-oak-veneer-...".
-  /// No finish or no match keeps the top result. A patterned or multicolour
+  /// No finish keeps the top result; a finish nothing matches gives null. A patterned or multicolour
   /// piece still beats a non-match but loses to a plain match, unless the
   /// finish asks for a pattern.
   static Object? _bestMatch(List items, String finish) {
     final f = finish.toLowerCase();
     final words = f.split(RegExp(r'[^a-z-]+')).where((w) => w.length > 2).toList();
     final busy = RegExp(r'pattern|multicolou?r|stripe');
-    Object? best = items.first;
+    Object? best = words.isEmpty ? items.first : null;
     var bestScore = 0.0;
     for (final item in items) {
       if (item is! Map) continue;
