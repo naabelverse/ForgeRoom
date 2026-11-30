@@ -7,15 +7,13 @@ class StyleCatalog {
 
   /// The full selectable set, shown in the "Browse all styles" modal: exactly
   /// the Explore styles (every [moodSuggestions] value) plus 'Modern', the one
-  /// preset with no vibe. The six presets come first so a Default-style pick
-  /// is always present, then the rest in Explore's vibe order.
+  /// preset with no vibe. Same order as Explore, Modern next to Minimalist.
   static const List<String> all = [
-    // Presets (also [popular]) — keep first.
-    'Minimalist', 'Scandinavian', 'Industrial', 'Tropical', 'Modern', 'Japandi',
-    // The rest of the Explore styles, in vibe order.
-    'Coastal / Hamptons', 'Farmhouse', 'Rustic', 'Cottagecore',
-    'Organic Modern', 'Wabi-Sabi', 'Mediterranean', 'Dark Academia',
-    'Art Deco', 'Bohemian (Boho)', 'Mid-Century Modern', 'Maximalist',
+    'Scandinavian', 'Minimalist', 'Modern', 'Japandi', 'Coastal / Hamptons',
+    'Farmhouse', 'Rustic', 'Cottagecore',
+    'Organic Modern', 'Wabi-Sabi', 'Tropical', 'Mediterranean',
+    'Industrial', 'Dark Academia', 'Art Deco',
+    'Bohemian (Boho)', 'Mid-Century Modern', 'Maximalist',
     'Quiet Luxury', 'Neoclassical', 'Modern Glam',
   ];
 
