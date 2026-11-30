@@ -369,6 +369,20 @@ class _BeforeAfter extends StatefulWidget {
 
 class _BeforeAfterState extends State<_BeforeAfter> {
   double _split = 0.5;
+  // The render matches the photo's aspect, so frame both at it and the whole room shows.
+  double _aspect = 350 / 320;
+
+  @override
+  void initState() {
+    super.initState();
+    final b = widget.before;
+    if (b != null) {
+      decodeImageFromList(b).then((img) {
+        if (mounted) setState(() => _aspect = img.width / img.height);
+        img.dispose();
+      }, onError: (_) {});
+    }
+  }
 
   void _set(double v) => setState(() => _split = v.clamp(0.0, 1.0));
 
@@ -389,7 +403,7 @@ class _BeforeAfterState extends State<_BeforeAfter> {
     return ClipRRect(
       borderRadius: BorderRadius.circular(22),
       child: AspectRatio(
-        aspectRatio: 350 / 320,
+        aspectRatio: _aspect,
         child: before == null
             ? after
             : LayoutBuilder(builder: (context, box) {
