@@ -137,7 +137,7 @@ class _MeasurementUnitSheetState extends State<_MeasurementUnitSheet> {
   }
 }
 
-/// One selectable unit card: amber ruler chip, label + short code, and a
+/// One selectable unit card: amber chip showing the short code, label, and a
 /// trailing indicator that fills with the brand amber→rust gradient + check
 /// when selected.
 class _UnitCard extends StatelessWidget {
@@ -188,36 +188,23 @@ class _UnitCard extends StatelessWidget {
                     color: ForgeColors.forgeAmber.withValues(alpha: 0.12),
                   ),
                   alignment: Alignment.center,
-                  child: const Icon(
-                    Icons.straighten_rounded,
-                    color: ForgeColors.forgeRust,
-                    size: 19,
+                  child: Text(
+                    unit.code,
+                    style: ForgeType.display(
+                      color: ForgeColors.forgeRust,
+                      fontSize: 15,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Text(
-                        unit.label,
-                        style: ForgeType.ui(
-                          color: ForgeColors.forgeBlack,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        unit.code,
-                        style: ForgeType.display(
-                          color: ForgeColors.forgeSlate,
-                          fontSize: 12,
-
-                        ),
-                      ),
-                    ],
+                  child: Text(
+                    unit.label,
+                    style: ForgeType.ui(
+                      color: ForgeColors.forgeBlack,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
