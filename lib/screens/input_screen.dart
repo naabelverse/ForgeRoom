@@ -194,13 +194,13 @@ class _InputScreenState extends State<InputScreen> {
                   },
                 ),
               ),
-              const _Section(title: 'About the room', hint: 'Light, windows, anything you want to keep. Optional.'),
+              const _Section(title: 'About the room', hint: 'Light, windows, and which furniture to keep if your photo shows a lot. Optional.'),
               TextField(
                 controller: _description,
                 maxLines: 4,
                 minLines: 3,
                 style: ForgeType.ui(fontSize: 16, height: 1.45, color: ForgeColors.ink),
-                decoration: const InputDecoration(hintText: 'e.g. Bright corner bedroom, window facing west, keep the wardrobe…'),
+                decoration: const InputDecoration(hintText: 'e.g. Bright corner bedroom, window facing west. Keep the wardrobe and bed, replace the rest…'),
               ),
               _Section(
                 title: 'Size',
