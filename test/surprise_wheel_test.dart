@@ -83,6 +83,8 @@ void main() {
       await t.tap(find.byKey(const Key('surprise-me')));
       await t.pumpAndSettle();
       expect(find.text('Spin the wheel'), findsOneWidget);
+      expect(find.text('Spin for a vibe'), findsOneWidget);
+      expect(find.text('Land on a feeling, then we deal you a style from it.'), findsOneWidget);
       await t.tap(find.byKey(const Key('surprise-spin')));
       await t.pump(const Duration(milliseconds: 500));
       expect(find.text('Spinning…'), findsOneWidget);

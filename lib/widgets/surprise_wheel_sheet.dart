@@ -246,6 +246,17 @@ class _SurpriseSheetState extends State<_SurpriseSheet> with TickerProviderState
           children: [
             // The wheel gives way to the face-down card once it has landed.
             if (!fixed && landed == null) ...[
+              Text(
+                'Spin for a vibe',
+                style: ForgeType.display(
+                    fontSize: 18, fontWeight: FontWeight.w600, color: ForgeColors.ink),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Land on a feeling, then we deal you a style from it.',
+                textAlign: TextAlign.center,
+                style: ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft),
+              ),
               SizedBox(
                 width: 220,
                 height: 236,
@@ -530,7 +541,7 @@ class _WheelPainter extends CustomPainter {
       icon.dispose();
       final label = TextPainter(
         text: TextSpan(
-          text: vibes[i].name.split(' & ').join('\n'),
+          text: vibes[i].name.replaceFirst(' & ', ' &\n'),
           style: ForgeType.ui(fontSize: 10, fontWeight: FontWeight.w600, color: textColor),
         ),
         textAlign: TextAlign.center,
