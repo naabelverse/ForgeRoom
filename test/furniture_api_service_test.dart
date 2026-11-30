@@ -80,4 +80,35 @@ void main() {
     expect(results.map((p) => p.name),
         ['STOENSE Rug, low pile', 'JÄRNVÄG Rug, low pile', 'JÄRNVÄG Rug, low pile']);
   });
+
+  test('no match re-searches with the finish, at most twice, and never after a failure', () async {
+    final asked = <String>[];
+    Map<String, String> item(String name, String slug) => {'name': name, 'url': 'https://www.ikea.com/my/en/p/$slug/'};
+    final byKeyword = {
+      'bar stool': [item('JANINGE Bar stool', 'janinge-bar-stool-white-60246081')],
+      'rattan bar stool': [item('NILSOVE Bar stool', 'nilsove-bar-stool-rattan-white-10000001')],
+      'floor lamp': [item('ÅRSTID Floor lamp', 'arstid-floor-lamp-brass-white-40321320')],
+      'rattan floor lamp': [item('ÅRSTID Floor lamp', 'arstid-floor-lamp-brass-white-40321320')],
+      'rug': [item('STOENSE Rug, low pile', 'stoense-rug-low-pile-off-white-00426809')],
+    };
+    final client = MockClient((req) async {
+      final k = req.url.queryParameters['keyword']!;
+      asked.add(k);
+      final hits = byKeyword[k];
+      return hits == null
+          ? http.Response('{"error":"Furniture search failed"}', 429)
+          : http.Response(jsonEncode({'products': hits}), 200);
+    });
+
+    final results = await http.runWithClient(
+        () => FurnitureApiService(AuthService()).searchProducts(
+            ['sofa', 'bar stool', 'floor lamp', 'rug'],
+            finishes: ['grey', 'rattan', 'rattan', 'jute']),
+        () => client);
+
+    // sofa: 429, no re-search. bar stool: found on re-search. floor lamp: re-search
+    // still has no rattan. rug: cap of 2 used up, so no "jute rug" call.
+    expect(asked, ['sofa', 'bar stool', 'rattan bar stool', 'floor lamp', 'rattan floor lamp', 'rug']);
+    expect(results.map((p) => p.name), ['Grey Sofa', 'NILSOVE Bar stool', 'Rattan Floor Lamp', 'Jute Rug']);
+  });
 }

@@ -14,15 +14,29 @@ class FurnitureApiService {
   Future<List<FurnitureProduct>> searchProducts(List<String> keywords,
       {List<String> finishes = const []}) async {
     final results = <FurnitureProduct>[];
-    // 4 keywords per design: the RapidAPI IKEA plan is only 250 searches/month.
+    // 4 keywords + at most 2 finish re-searches per design: the RapidAPI IKEA
+    // plan is only 250 searches/month.
+    var reSearches = 2;
     for (var i = 0; i < keywords.length && i < 4; i++) {
       final keyword = keywords[i].trim();
       if (keyword.isEmpty) continue;
       final finish = i < finishes.length ? finishes[i].trim() : '';
       FurnitureProduct? ikea;
+      var failed = false;
       try {
         ikea = await _searchIkea(keyword, finish);
-      } catch (_) {}
+      } catch (_) {
+        failed = true;
+      }
+      // The search worked but nothing is in the planned finish: search once
+      // more with the finish ("rattan bar stool"). Not after a failure (quota,
+      // timeout), which a second call would only repeat.
+      if (ikea == null && !failed && finish.isNotEmpty && reSearches > 0) {
+        reSearches--;
+        try {
+          ikea = await _searchIkea('$finish $keyword', finish);
+        } catch (_) {}
+      }
       // Quota spent (429), no key, timeout, no result, or none in the planned
       // finish: link to IKEA's own search (e.g. "rattan bar stool") rather than
       // list a piece that contradicts the plan and the render.
@@ -35,7 +49,8 @@ class FurnitureApiService {
     final uri = Uri.parse(
         '${AppConstants.apiBaseUrl}/api/ai/ikea?keyword=${Uri.encodeComponent(keyword)}');
     final res = await http.get(uri, headers: _auth.authHeaders(json: false));
-    if (res.statusCode != 200) return null; // incl. 503: no RapidAPI key on backend
+    // incl. 503 (no RapidAPI key) and 429 (quota spent)
+    if (res.statusCode != 200) throw Exception('IKEA search failed (${res.statusCode})');
 
     final body = jsonDecode(res.body);
     if (body is! Map<String, dynamic>) return null;
