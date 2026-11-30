@@ -347,7 +347,7 @@ class _SurprisePill extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.casino_outlined, size: 18, color: ForgeColors.forgeCream),
+              const Icon(Icons.shuffle_rounded, size: 18, color: ForgeColors.forgeCream),
               const SizedBox(width: 6),
               Text('Surprise me',
                   style: ForgeType.ui(
