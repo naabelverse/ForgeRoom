@@ -65,7 +65,7 @@ const Map<String, StyleGuide> styleGuides = {
       (name: 'Black iron', hex: 0xFF2A2724),
     ],
     materials: ['Reclaimed wood', 'Black iron', 'Shiplap', 'Cotton', 'Wool'],
-    pieces: ['Exposed ceiling beams', 'Cast-iron wood stove', 'Woven patterned rug', 'Simple wood coffee table'],
+    pieces: ['Exposed ceiling beams', 'Cast-iron wood stove', 'Woven patterned rug', 'Deep-set sash windows'],
     tip: 'Add one or two black iron accents per room so the wood and cream don\'t look flat.',
   ),
   'Rustic': StyleGuide(
@@ -146,9 +146,9 @@ const Map<String, StyleGuide> styleGuides = {
       (name: 'Oxblood', hex: 0xFF5E2128), (name: 'Forest', hex: 0xFF2F4A3A),
       (name: 'Walnut', hex: 0xFF4E3424),
     ],
-    materials: ['Dark wood', 'Leather', 'Tapestry', 'Parquet', 'Brass'],
+    materials: ['Dark wood', 'Leather', 'Tapestry', 'Worn floorboards', 'Brass'],
     pieces: ['Floor-to-ceiling bookshelves', 'Dark wood-panelled walls', 'Tapestry or mural wall', 'Tall panelled doors'],
-    tip: 'Paint the walls a deep colour and layer warm lamps at different heights instead of one ceiling light.',
+    tip: 'Go dark on the walls with wood panelling or deep paint, and layer warm lamps at different heights instead of one ceiling light.',
   ),
   'Art Deco': StyleGuide(
     palette: [
@@ -208,8 +208,8 @@ const Map<String, StyleGuide> styleGuides = {
       (name: 'Gilt', hex: 0xFFB8964F), (name: 'Cognac', hex: 0xFF7A4024),
       (name: 'Black marble', hex: 0xFF2A2622),
     ],
-    materials: ['Marble', 'Plaster mouldings', 'Painted wood', 'Silk', 'Gilt'],
-    pieces: ['Marble fireplace', 'Classical bust or urn', 'Panelled walls', 'Tufted leather sofa'],
+    materials: ['Marble', 'Plaster mouldings', 'Travertine', 'Crystal', 'Linen'],
+    pieces: ['Marble fireplace', 'Classical bust or urn', 'Panelled walls', 'Crystal wall sconce'],
     tip: 'Arrange things in pairs around a centre point. Symmetry is what makes it look classical.',
   ),
   'Modern Glam': StyleGuide(
@@ -218,7 +218,7 @@ const Map<String, StyleGuide> styleGuides = {
       (name: 'Silver', hex: 0xFFB4B7BC), (name: 'Dove grey', hex: 0xFF8E8D8B),
       (name: 'Black marble', hex: 0xFF242426),
     ],
-    materials: ['Velvet', 'Mirrored glass', 'Marble', 'Polished chrome', 'Crystal'],
+    materials: ['Velvet', 'Mirrored glass', 'Marble', 'Polished chrome', 'Plush wool'],
     pieces: ['Tufted velvet sofa', 'Glass and chrome coffee table', 'Black marble feature wall', 'Grey wingback armchair'],
     tip: 'Keep shapes clean and modern so the shine and velvet look polished, not over the top.',
   ),
