@@ -70,6 +70,9 @@ void main() {
     for (final s in StyleCatalog.all) {
       expect(styleImageUrl(s), isNotNull, reason: s);
     }
+    // The five chips follow the same order as the full list.
+    expect(StyleCatalog.popular,
+        StyleCatalog.all.where(StyleCatalog.popular.contains).toList());
   });
 
   test('every Explore style has a full guide for its detail page', () {
