@@ -175,6 +175,10 @@ class _InputScreenState extends State<InputScreen> {
               _ChoiceWrap(
                 options: styleOptions,
                 selected: flow.style,
+                // Only Modern gets an icon: a clay sparkle marks it as the one
+                // all-round style with no Explore page.
+                iconFor: (s) => s == 'Modern' ? Icons.auto_awesome_rounded : null,
+                iconColor: ForgeColors.clay,
                 onSelect: (s) => context.read<DesignFlowProvider>().setStyle(s),
               ),
               // Plain Modern has no vibe, so it has no Explore page.
@@ -309,10 +313,11 @@ class _Section extends StatelessWidget {
 
 /// Single-select chips: paper with a hairline, ink when chosen.
 class _ChoiceWrap extends StatelessWidget {
-  const _ChoiceWrap({required this.options, required this.selected, this.iconFor, required this.onSelect});
+  const _ChoiceWrap({required this.options, required this.selected, this.iconFor, this.iconColor, required this.onSelect});
   final List<String> options;
   final String selected;
-  final IconData Function(String)? iconFor;
+  final IconData? Function(String)? iconFor;
+  final Color? iconColor;
   final ValueChanged<String> onSelect;
 
   @override
@@ -321,15 +326,16 @@ class _ChoiceWrap extends StatelessWidget {
       spacing: ForgeSpace.sm,
       runSpacing: ForgeSpace.sm,
       children: [
-        for (final o in options) _Choice(icon: iconFor?.call(o), label: o, selected: selected == o, onTap: () => onSelect(o)),
+        for (final o in options) _Choice(icon: iconFor?.call(o), iconColor: iconColor, label: o, selected: selected == o, onTap: () => onSelect(o)),
       ],
     );
   }
 }
 
 class _Choice extends StatelessWidget {
-  const _Choice({this.icon, required this.label, required this.selected, required this.onTap});
+  const _Choice({this.icon, this.iconColor, required this.label, required this.selected, required this.onTap});
   final IconData? icon;
+  final Color? iconColor; // unselected only; selected icons follow the text
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -358,7 +364,7 @@ class _Choice extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 18, color: fg),
+                Icon(icon, size: 18, color: selected ? fg : (iconColor ?? fg)),
                 const SizedBox(width: ForgeSpace.sm),
               ],
               Text(label, style: ForgeType.ui(fontSize: 14.5, fontWeight: FontWeight.w600, color: fg)),
