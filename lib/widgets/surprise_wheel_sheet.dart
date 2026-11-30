@@ -278,7 +278,12 @@ class _SurpriseSheetState extends State<_SurpriseSheet> with TickerProviderState
                         ),
                       ),
                     ),
-                    const Icon(Icons.arrow_drop_down_rounded, size: 44, color: ForgeColors.clay),
+                    // Cream with an ink edge so it reads on every slice,
+                    // including the clay-dark Luxe one.
+                    const Positioned(
+                      top: 4,
+                      child: CustomPaint(size: Size(26, 32), painter: _PointerPainter()),
+                    ),
                   ],
                 ),
               ),
@@ -564,4 +569,31 @@ class _WheelPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_WheelPainter old) => old.winner != winner;
+}
+
+/// The downward pin above the wheel: cream fill, ink outline.
+class _PointerPainter extends CustomPainter {
+  const _PointerPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width / 2, size.height)
+      ..close();
+    canvas.drawShadow(path, ForgeColors.ink, 2, false);
+    canvas.drawPath(path, Paint()..color = ForgeColors.forgeCream);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = ForgeColors.ink
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.5
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_PointerPainter oldDelegate) => false;
 }
