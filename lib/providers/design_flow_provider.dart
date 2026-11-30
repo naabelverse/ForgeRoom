@@ -183,7 +183,8 @@ class DesignFlowProvider extends ChangeNotifier {
       notifyListeners();
 
       final List<FurnitureProduct> products =
-          await furniture.searchProducts(draft.furnitureKeywords);
+          await furniture.searchProducts(draft.furnitureKeywords,
+              finishes: draft.furnitureFinishes);
 
       // Render a photoreal preview and persist it to the image store so the
       // History thumbnail has a durable, web-resolvable URL. Non-fatal: any
