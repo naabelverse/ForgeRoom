@@ -246,14 +246,32 @@ class _StyleRow extends StatelessWidget {
             ),
             child: Row(
               children: [
+                // Same clay star as the Input screen's Modern chip: the one
+                // all-round style with no Explore page.
+                if (name == 'Modern') ...[
+                  const Icon(Icons.star_rounded,
+                      color: ForgeColors.clay, size: 18),
+                  const SizedBox(width: 8),
+                ],
                 Expanded(
-                  child: Text(
-                    name,
-                    style: ForgeType.ui(
-                      color: ForgeColors.forgeBlack,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name,
+                        style: ForgeType.ui(
+                          color: ForgeColors.forgeBlack,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      if (name == 'Modern')
+                        Text(
+                          'All-round look, not in Explore',
+                          style: ForgeType.ui(
+                              color: ForgeColors.inkSoft, fontSize: 12.5),
+                        ),
+                    ],
                   ),
                 ),
                 const SizedBox(width: 8),
