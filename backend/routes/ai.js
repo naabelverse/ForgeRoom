@@ -138,7 +138,8 @@ router.post('/image', async (req, res, next) => {
     .filter((u) => typeof u === 'string' && REF_URL.test(u))
     .slice(0, MAX_REFS);
   // quality pinned: the default "auto" often picks high, roughly 4x the cost.
-  const opts = { model: IMAGE_MODEL, prompt, size: '1024x1024', quality: 'medium', n: 1 };
+  // size auto: the render follows the photo's aspect, so the view isn't cropped or extended.
+  const opts = { model: IMAGE_MODEL, prompt, size: 'auto', quality: 'medium', n: 1 };
   let t0 = Date.now();
   const log = (status) => logUsage({ kind: 'image', userId: req.userId, ok: is2xx(status), status, ms: Date.now() - t0 });
   try {
