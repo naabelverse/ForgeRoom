@@ -100,6 +100,36 @@ class _InputScreenState extends State<InputScreen> {
     super.dispose();
   }
 
+  /// "Other" room type: asks for a name and sets it. A name matching a preset
+  /// (any case) picks that preset instead.
+  Future<void> _askOtherRoom(String? current) async {
+    final controller = TextEditingController(text: current ?? '');
+    final typed = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: ForgeColors.paper,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(ForgeRadius.card)),
+        title: Text('Other room', style: ForgeType.display(color: ForgeColors.ink, fontSize: 22)),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 30,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(hintText: 'e.g. Bathroom, Kids Room, Balcony'),
+          onSubmitted: (v) => Navigator.pop(ctx, v),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, controller.text), child: const Text('Done')),
+        ],
+      ),
+    );
+    final room = typed?.trim() ?? '';
+    if (!mounted || room.isEmpty) return;
+    final preset = AppConstants.roomTypes.where((r) => r.toLowerCase() == room.toLowerCase());
+    context.read<DesignFlowProvider>().setRoomType(preset.isEmpty ? room : preset.first);
+  }
+
   Future<void> _pickImage(ImageSource source) async {
     final x = await _picker.pickImage(source: source, maxWidth: 1600, imageQuality: 85);
     if (x == null) return;
@@ -139,6 +169,8 @@ class _InputScreenState extends State<InputScreen> {
     // presets show. A chosen style outside the featured set (from Browse all /
     // Explore) is surfaced first so it stays visible.
     final moodSuggestions = flow.mood.isEmpty ? null : StyleCatalog.moodSuggestions[flow.mood];
+    final customRoom = flow.roomType.isNotEmpty && !AppConstants.roomTypes.contains(flow.roomType) ? flow.roomType : null;
+    final otherRoom = customRoom ?? 'Other';
     final useMoodSuggestions = moodSuggestions != null && moodSuggestions.isNotEmpty;
     final featuredStyles = useMoodSuggestions ? moodSuggestions.take(6).toList() : StyleCatalog.popular;
     final styleOptions = flow.style.isNotEmpty && !featuredStyles.contains(flow.style)
@@ -159,12 +191,15 @@ class _InputScreenState extends State<InputScreen> {
                 onGallery: () => _pickImage(ImageSource.gallery),
                 onClear: flow.roomPhoto == null ? null : () => context.read<DesignFlowProvider>().setPhoto(null),
               ),
-              const _Section(title: 'Room type', hint: 'Required'),
+              const _Section(title: 'Room type', hint: 'Required. Pick the room in your photo.'),
               _ChoiceWrap(
-                options: AppConstants.roomTypes,
+                // A typed room replaces "Other" on the last chip; tapping it edits.
+                options: [...AppConstants.roomTypes, otherRoom],
                 selected: flow.roomType,
-                iconFor: _roomIcon,
-                onSelect: (r) => context.read<DesignFlowProvider>().setRoomType(r),
+                iconFor: (r) => r == otherRoom ? Icons.edit_outlined : _roomIcon(r),
+                onSelect: (r) => r == otherRoom
+                    ? _askOtherRoom(customRoom)
+                    : context.read<DesignFlowProvider>().setRoomType(r),
               ),
               _Section(
                 title: 'Style',
