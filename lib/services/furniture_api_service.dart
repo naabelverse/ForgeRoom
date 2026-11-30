@@ -51,15 +51,23 @@ class FurnitureApiService {
 
   /// The first result (IKEA relevance order) whose name or URL slug names the
   /// most words of [finish], e.g. "oak" matches ".../borgeby-coffee-table-oak-veneer-...".
-  /// No finish or no match keeps the top result.
+  /// No finish or no match keeps the top result. A patterned or multicolour
+  /// piece still beats a non-match but loses to a plain match, unless the
+  /// finish asks for a pattern.
   static Object? _bestMatch(List items, String finish) {
-    final words = finish.toLowerCase().split(RegExp(r'[^a-z]+')).where((w) => w.length > 2).toList();
+    final f = finish.toLowerCase();
+    final words = f.split(RegExp(r'[^a-z-]+')).where((w) => w.length > 2).toList();
+    final busy = RegExp(r'pattern|multicolou?r|stripe');
     Object? best = items.first;
-    var bestScore = 0;
+    var bestScore = 0.0;
     for (final item in items) {
       if (item is! Map) continue;
       final text = '${item['name']} ${item['url']}'.toLowerCase();
-      final score = words.where(text.contains).length;
+      var score = words
+          .where((w) => [w, ..._alike[w] ?? const <String>[]].any(text.contains))
+          .length
+          .toDouble();
+      if (score > 0 && busy.hasMatch(text) && !busy.hasMatch(f)) score -= 0.5;
       if (score > bestScore) {
         best = item;
         bestScore = score;
@@ -67,6 +75,14 @@ class FurnitureApiService {
     }
     return best;
   }
+
+  /// IKEA's names for the same light neutral: a plan asking for "beige" should
+  /// also take the plain off-white rug.
+  static const _alike = {
+    'beige': ['off-white', 'cream', 'natural'],
+    'cream': ['off-white', 'beige'],
+    'off-white': ['beige', 'cream'],
+  };
 
   FurnitureProduct _searchLink(String keyword) => FurnitureProduct(
         name: _titleCase(keyword),
