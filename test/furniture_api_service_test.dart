@@ -55,4 +55,26 @@ void main() {
     expect(results.map((p) => p.name),
         ['LISTERBY Coffee table', 'BORGEBY Coffee table', 'LACK Coffee table', 'LACK Coffee table']);
   });
+
+  test('a plain rug beats a patterned one in the same colour family', () async {
+    // Real IKEA "rug" results (2026-11-30); patterned put first to prove the tie-break.
+    final client = MockClient((req) async => http.Response(
+        jsonEncode({
+          'products': [
+            {'name': 'JÄRNVÄG Rug, low pile', 'url': 'https://www.ikea.com/my/en/p/jaernvaeg-rug-low-pile-ornament-pattern-pink-beige-70623076/'},
+            {'name': 'STOENSE Rug, low pile', 'url': 'https://www.ikea.com/my/en/p/stoense-rug-low-pile-off-white-00426809/'},
+            {'name': 'TIPHEDE Rug, flatwoven', 'url': 'https://www.ikea.com/my/en/p/tiphede-rug-flatwoven-natural-black-80435591/'},
+          ]
+        }),
+        200));
+
+    final results = await http.runWithClient(
+        () => FurnitureApiService(AuthService()).searchProducts(
+            ['rug', 'rug', 'rug'],
+            finishes: ['beige', 'pink', 'patterned beige']),
+        () => client);
+
+    expect(results.map((p) => p.name),
+        ['STOENSE Rug, low pile', 'JÄRNVÄG Rug, low pile', 'JÄRNVÄG Rug, low pile']);
+  });
 }
