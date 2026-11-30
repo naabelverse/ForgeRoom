@@ -206,7 +206,7 @@ router.get('/ikea', async (req, res, next) => {
     log(upstream.status);
     if (!upstream.ok) return res.status(upstream.status).json({ error: 'Furniture search failed' });
     const body = await upstream.json();
-    const products = (body.products || []).slice(0, 3).map((p) => ({
+    const products = (body.products || []).slice(0, 8).map((p) => ({
       name: [p.name, p.type_name].filter(Boolean).join(' '),
       image: p.image || null,
       price: p.price?.formatted || null,

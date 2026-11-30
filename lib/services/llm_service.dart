@@ -11,6 +11,10 @@ class LlmDesignDraft {
   final List<String> decorationIdeas;
   final List<String> furnitureKeywords;
 
+  /// Wanted colour/material per keyword (same order, '' = any), used to pick
+  /// the matching IKEA result without spending extra searches.
+  final List<String> furnitureFinishes;
+
   /// Existing pieces from the photo that the plan keeps; the render removes the rest.
   final List<String> keepItems;
 
@@ -24,6 +28,7 @@ class LlmDesignDraft {
     required this.colorPalette,
     required this.decorationIdeas,
     required this.furnitureKeywords,
+    this.furnitureFinishes = const [],
     this.keepItems = const [],
     this.isMock = false,
   });
@@ -41,8 +46,15 @@ class LlmDesignDraft {
             .toList(),
         decorationIdeas: List<String>.from(
             (j['decorationIdeas'] ?? []).map((e) => e.toString())),
-        furnitureKeywords: List<String>.from(
-            (j['furnitureKeywords'] ?? []).map((e) => e.toString())),
+        // Items are {"type", "finish"}; plain strings (older plans) still parse.
+        furnitureKeywords: [
+          for (final e in (j['furnitureKeywords'] ?? []) as List)
+            (e is Map ? e['type'] : e)?.toString() ?? ''
+        ],
+        furnitureFinishes: [
+          for (final e in (j['furnitureKeywords'] ?? []) as List)
+            (e is Map ? e['finish'] : null)?.toString() ?? ''
+        ],
         keepItems: List<String>.from(
             (j['keepItems'] ?? []).map((e) => e.toString())),
       );

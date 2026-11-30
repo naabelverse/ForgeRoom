@@ -8,15 +8,19 @@ class FurnitureApiService {
   FurnitureApiService(this._auth);
   final AuthService _auth;
 
-  Future<List<FurnitureProduct>> searchProducts(List<String> keywords) async {
+  /// [finishes] holds the wanted colour/material per keyword (same order,
+  /// '' = any). The search itself stays the bare keyword so the per-keyword
+  /// cache keeps hitting; the finish only picks among the results.
+  Future<List<FurnitureProduct>> searchProducts(List<String> keywords,
+      {List<String> finishes = const []}) async {
     final results = <FurnitureProduct>[];
     // 4 keywords per design: the RapidAPI IKEA plan is only 250 searches/month.
-    for (final raw in keywords.take(4)) {
-      final keyword = raw.trim();
+    for (var i = 0; i < keywords.length && i < 4; i++) {
+      final keyword = keywords[i].trim();
       if (keyword.isEmpty) continue;
       FurnitureProduct? ikea;
       try {
-        ikea = await _searchIkea(keyword);
+        ikea = await _searchIkea(keyword, i < finishes.length ? finishes[i] : '');
       } catch (_) {}
       // Quota spent (429), no key, timeout or no match: link to IKEA's own
       // search for this keyword instead of dropping it.
@@ -25,7 +29,7 @@ class FurnitureApiService {
     return results;
   }
 
-  Future<FurnitureProduct?> _searchIkea(String keyword) async {
+  Future<FurnitureProduct?> _searchIkea(String keyword, String finish) async {
     final uri = Uri.parse(
         '${AppConstants.apiBaseUrl}/api/ai/ikea?keyword=${Uri.encodeComponent(keyword)}');
     final res = await http.get(uri, headers: _auth.authHeaders(json: false));
@@ -35,7 +39,7 @@ class FurnitureApiService {
     if (body is! Map<String, dynamic>) return null;
     final List items = (body['products'] as List?) ?? (body['data'] as List?) ?? const [];
     if (items.isEmpty) return null;
-    final first = Map<String, dynamic>.from(items.first as Map);
+    final first = Map<String, dynamic>.from(_bestMatch(items, finish) as Map);
     return FurnitureProduct(
       name: first['name']?.toString() ?? keyword,
       imageUrl: (first['image'] ?? first['imageUrl'])?.toString(),
@@ -43,6 +47,25 @@ class FurnitureApiService {
       retailerLink: (first['url'] ?? first['productUrl'])?.toString(),
       retailer: 'IKEA Malaysia',
     );
+  }
+
+  /// The first result (IKEA relevance order) whose name or URL slug names the
+  /// most words of [finish], e.g. "oak" matches ".../borgeby-coffee-table-oak-veneer-...".
+  /// No finish or no match keeps the top result.
+  static Object? _bestMatch(List items, String finish) {
+    final words = finish.toLowerCase().split(RegExp(r'[^a-z]+')).where((w) => w.length > 2).toList();
+    Object? best = items.first;
+    var bestScore = 0;
+    for (final item in items) {
+      if (item is! Map) continue;
+      final text = '${item['name']} ${item['url']}'.toLowerCase();
+      final score = words.where(text.contains).length;
+      if (score > bestScore) {
+        best = item;
+        bestScore = score;
+      }
+    }
+    return best;
   }
 
   FurnitureProduct _searchLink(String keyword) => FurnitureProduct(

@@ -34,4 +34,25 @@ void main() {
     expect(results[1].price, isNull);
     expect(results[1].imageUrl, isNull);
   });
+
+  test('the finish picks the matching IKEA result, else the top one', () async {
+    final client = MockClient((req) async => http.Response(
+        jsonEncode({
+          'products': [
+            {'name': 'LACK Coffee table', 'url': 'https://www.ikea.com/my/en/p/lack-coffee-table-black-brown-20352987/'},
+            {'name': 'BORGEBY Coffee table', 'url': 'https://www.ikea.com/my/en/p/borgeby-coffee-table-birch-veneer-70449402/'},
+            {'name': 'LISTERBY Coffee table', 'url': 'https://www.ikea.com/my/en/p/listerby-coffee-table-oak-veneer-30451369/'},
+          ]
+        }),
+        200));
+
+    final results = await http.runWithClient(
+        () => FurnitureApiService(AuthService()).searchProducts(
+            ['coffee table', 'coffee table', 'coffee table', 'coffee table'],
+            finishes: ['light oak', 'birch', '', 'teak']),
+        () => client);
+
+    expect(results.map((p) => p.name),
+        ['LISTERBY Coffee table', 'BORGEBY Coffee table', 'LACK Coffee table', 'LACK Coffee table']);
+  });
 }

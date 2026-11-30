@@ -62,10 +62,11 @@ Return a STRICT JSON object (no markdown, no commentary) with these fields:
   "colorPalette": [{"name": "<color name>", "hex": "#RRGGBB"}],
   "decorationIdeas": ["<rental-friendly, no-drill idea tied to a specific wall, corner or problem in this room>"],
   "keepItems": ["<existing large piece from the survey that stays (bed, wardrobe, desk, sofa, table, chest of drawers), with its colour or material, e.g. \\"grey fabric sofa\\"; not bedding, cushions, curtains or small decor; [] if the room is empty or everything is replaced>"],
-  "furnitureKeywords": ["<1-3 word product type as IKEA names it, e.g. \\"rug\\", \\"3-seat sofa\\", \\"floor lamp\\"; no colours, sizes or materials; most important first, max 4>"]
+  "furnitureKeywords": [{"type": "<1-3 word product type as IKEA names it, e.g. \\"rug\\", \\"3-seat sofa\\", \\"floor lamp\\"; no colours, sizes or materials>", "finish": "<the one colour or material this piece should have in the plan, as IKEA words it, e.g. \\"oak\\", \\"birch\\", \\"white\\", \\"black\\", \\"beige\\", \\"rattan\\"; \\"\\" if any>"}]
 }
 
 CONSTRAINTS
+- furnitureKeywords: at most 4 pieces to buy, most important first.
 - Honor rental restrictions: no drilling, no permanent paint, no structural changes.
 - Be budget-conscious for students and first-time Malaysian homeowners.
 - All recommendations must fit the stated dimensions.
