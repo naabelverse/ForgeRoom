@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -68,5 +70,45 @@ void main() {
     expect(find.text('Linen curtains.'), findsOneWidget);
     expect(find.text('A bright room with a big window.'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('before photo covers only its side of the split', (tester) async {
+    tester.view.physicalSize = const Size(390, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    // 1x1 PNG
+    final png = base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
+    final flow = DesignFlowProvider(auth: AuthService())
+      ..setPhoto(png)
+      ..viewReport(const DesignReport(
+        localId: 'x',
+        generatedImageUrl: 'https://example.com/r.png',
+        title: 'T',
+        roomType: 'Bedroom',
+        style: 'Modern',
+        description: '',
+        dimensions: RoomDimensions(lengthM: 3, widthM: 3, heightM: 2.7),
+        vlmAnalysis: '',
+        layoutRecommendations: [],
+        colorPalette: [],
+        decorationIdeas: [],
+        furniture: [],
+      ));
+
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: flow),
+        ChangeNotifierProvider(create: (_) => NotificationsProvider()),
+      ],
+      child: const MaterialApp(home: ReportScreen()),
+    ));
+
+    final photo = find.byWidgetPredicate((w) => w is Image && w.image is MemoryImage);
+    final clip = tester.getSize(find.ancestor(of: photo, matching: find.byType(ClipRect)).first);
+    final frame = tester.getSize(find.ancestor(of: photo, matching: find.byType(AspectRatio)).first);
+    expect(clip.width, closeTo(frame.width / 2, 1)); // split starts at 50%
+    await tester.pump(const Duration(seconds: 5)); // let entrance animations finish
   });
 }

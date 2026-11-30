@@ -421,14 +421,19 @@ class _BeforeAfterState extends State<_BeforeAfter> {
                       fit: StackFit.expand,
                       children: [
                         after,
-                        ClipRect(
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            widthFactor: _split,
-                            child: SizedBox(
-                                width: w,
-                                height: h,
-                                child: Image.memory(before, fit: BoxFit.cover)),
+                        // Outer Align loosens StackFit.expand's tight size; without
+                        // it widthFactor is ignored and the photo hides the render.
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: ClipRect(
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              widthFactor: _split,
+                              child: SizedBox(
+                                  width: w,
+                                  height: h,
+                                  child: Image.memory(before, fit: BoxFit.cover)),
+                            ),
                           ),
                         ),
                         Positioned(
