@@ -48,7 +48,7 @@ test('health is public', async () => {
 });
 
 test('AI and feedback routes require a valid token', async () => {
-  for (const path of ['/api/ai/vlm', '/api/ai/llm', '/api/feedback']) {
+  for (const path of ['/api/ai/vlm', '/api/ai/llm', '/api/feedback', '/api/support']) {
     assert.equal((await post(path, {}, {})).status, 401, `${path} without token`);
     assert.equal(
       (await post(path, {}, { Authorization: 'Bearer not-a-jwt' })).status,
@@ -98,6 +98,39 @@ test('/api/feedback rejects bad ratings and long comments', async () => {
     assert.equal((await post('/api/feedback', body)).status, 400, JSON.stringify(body).slice(0, 40));
   }
   assert.equal(saved.length, 0);
+});
+
+test('/api/support validates, emails support, reports send failures and rate-limits', async () => {
+  const mailer = require('../utils/mailer');
+  const real = mailer.sendSupportEmail;
+  const sent = [];
+  User.findById = async (id) => ({ _id: id, name: 'Aina', email: 'aina@example.com', role: 'user', status: 'active' });
+  try {
+    mailer.sendSupportEmail = async (m) => sent.push(m);
+    for (const body of [{}, { topic: 'bug' }, { topic: 'nope', message: 'hi' }, { topic: 'bug', message: '   ' },
+      { topic: 'bug', message: 'x'.repeat(2001) }]) {
+      assert.equal((await post('/api/support', body)).status, 400, JSON.stringify(body).slice(0, 40));
+    }
+    assert.equal(sent.length, 0);
+
+    assert.equal((await post('/api/support', { topic: 'bug', message: '  Render failed  ' })).status, 201);
+    assert.equal(sent[0].topic, 'Bug');
+    assert.equal(sent[0].message, 'Render failed');
+    assert.equal(sent[0].user.email, 'aina@example.com');
+
+    mailer.sendSupportEmail = async () => { throw new Error('Resend 500'); };
+    const failed = await post('/api/support', { topic: 'idea', message: 'hi' });
+    assert.equal(failed.status, 502);
+    assert.match((await failed.json()).error, /support@naabel\.com/);
+
+    // 5 sent per hour; 400s and 502s above didn't count.
+    mailer.sendSupportEmail = async (m) => sent.push(m);
+    for (let i = 0; i < 4; i++) assert.equal((await post('/api/support', { topic: 'design', message: 'hi' })).status, 201);
+    assert.equal((await post('/api/support', { topic: 'design', message: 'hi' })).status, 429);
+  } finally {
+    mailer.sendSupportEmail = real;
+    User.findById = activeUser;
+  }
 });
 
 test('/api/ai/ikea requires auth and returns 503 without a RapidAPI key', async () => {

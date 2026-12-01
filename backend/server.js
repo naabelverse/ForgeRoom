@@ -12,6 +12,7 @@ const imageRoutes = require('./routes/images');
 const announcementRoutes = require('./routes/announcements');
 const aiRoutes = require('./routes/ai');
 const feedbackRoutes = require('./routes/feedback');
+const supportRoutes = require('./routes/support');
 const adminRoutes = require('./routes/admin');
 const { authRequired, adminRequired } = require('./middleware/auth');
 
@@ -45,6 +46,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/designs', designRoutes);
 app.use('/api/announcements', announcementRoutes);
 app.use('/api/feedback', authRequired, feedbackRoutes);
+app.use('/api/support', authRequired, supportRoutes);
 app.use('/api/ai', aiRoutes);
 app.use(
   '/api/images',
