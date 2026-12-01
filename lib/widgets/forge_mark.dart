@@ -96,10 +96,21 @@ class ForgeMarkPainter extends CustomPainter {
 
     if (tint > 0) {
       Paint fill(Color c, [double a = 1]) => Paint()..color = c.withValues(alpha: a * tint);
-      canvas.drawCircle(const Offset(52, 60), 17, fill(const Color(0xFFF3C08A), 0.5));
-      canvas.drawPath(_shade, fill(const Color(0xFFE9B872)));
-      canvas.drawPath(_chair, fill(const Color(0xFFE7C2AE)));
-      canvas.drawPath(_leaves, fill(const Color(0xFF9DBF8F)));
+      // Lamp light: warm yellow fading out, so it reads as light, not a disc.
+      const glow = Color(0xFFFFD978);
+      final glowRect = Rect.fromCircle(center: const Offset(52, 60), radius: 30);
+      canvas.drawCircle(
+        glowRect.center,
+        30,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [glow.withValues(alpha: tint), glow.withValues(alpha: 0.75 * tint), glow.withValues(alpha: 0)],
+            stops: const [0, 0.45, 1],
+          ).createShader(glowRect),
+      );
+      canvas.drawPath(_shade, fill(ForgeColors.ink));
+      canvas.drawPath(_chair, fill(ForgeColors.clay));
+      canvas.drawPath(_leaves, fill(ForgeColors.olive));
     }
 
     final len = _metric.length * draw;
