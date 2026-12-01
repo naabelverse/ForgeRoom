@@ -81,6 +81,8 @@ void showHelpSupportSheet(BuildContext context) {
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
               childrenPadding: const EdgeInsets.only(bottom: 12),
+              // Default is centre, which indents answers shorter than one line.
+              expandedAlignment: Alignment.centerLeft,
               shape: const Border(),
               title: Text(q,
                   style: ForgeType.ui(
