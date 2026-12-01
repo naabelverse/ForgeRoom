@@ -2259,7 +2259,7 @@ class _PasswordField extends StatelessWidget {
             color: ForgeColors.forgeBlack,
           ),
           decoration: InputDecoration(
-            hintText: '••••••••',
+            hintText: 'Enter password',
             hintStyle: ForgeType.ui(
               color: ForgeColors.forgeSlate,
               fontSize: 15,
