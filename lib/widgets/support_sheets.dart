@@ -74,7 +74,7 @@ void showHelpSupportSheet(BuildContext context) {
           const _SheetTitle(
             icon: Icons.help_outline_rounded,
             title: 'Help & support',
-            subtitle: 'Common questions answered. Still stuck? Email us below.',
+            subtitle: 'Common questions, answered.',
           ),
           const SizedBox(height: 8),
           for (final (q, a) in _faqs)
