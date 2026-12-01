@@ -100,35 +100,52 @@ test('/api/feedback rejects bad ratings and long comments', async () => {
   assert.equal(saved.length, 0);
 });
 
-test('/api/support validates, emails support, reports send failures and rate-limits', async () => {
+test('/api/support validates, emails + saves, fails only when both fail, and rate-limits', async () => {
   const mailer = require('../utils/mailer');
-  const real = mailer.sendSupportEmail;
+  const SupportMessage = require('../models/SupportMessage');
+  const [realSend, realCreate] = [mailer.sendSupportEmail, SupportMessage.create];
   const sent = [];
+  const rows = [];
+  const ok = (m) => sent.push(m);
+  const boom = (what) => async () => { throw new Error(`${what} down`); };
   User.findById = async (id) => ({ _id: id, name: 'Aina', email: 'aina@example.com', role: 'user', status: 'active' });
   try {
-    mailer.sendSupportEmail = async (m) => sent.push(m);
-    for (const body of [{}, { topic: 'bug' }, { topic: 'nope', message: 'hi' }, { topic: 'bug', message: '   ' },
-      { topic: 'bug', message: 'x'.repeat(2001) }]) {
+    mailer.sendSupportEmail = async (m) => ok(m);
+    SupportMessage.create = async (doc) => rows.push(doc);
+    for (const body of [{}, { topic: 'bug' }, { topic: 'nope', message: 'hi' }, { topic: 'toString', message: 'hi' },
+      { topic: 'bug', message: '   ' }, { topic: 'bug', message: 'x'.repeat(2001) }]) {
       assert.equal((await post('/api/support', body)).status, 400, JSON.stringify(body).slice(0, 40));
     }
-    assert.equal(sent.length, 0);
+    assert.equal(sent.length + rows.length, 0);
 
     assert.equal((await post('/api/support', { topic: 'bug', message: '  Render failed  ' })).status, 201);
     assert.equal(sent[0].topic, 'Bug');
     assert.equal(sent[0].message, 'Render failed');
     assert.equal(sent[0].user.email, 'aina@example.com');
+    assert.deepEqual(rows[0], { userId: USER_ID, topic: 'bug', message: 'Render failed', emailed: true });
 
-    mailer.sendSupportEmail = async () => { throw new Error('Resend 500'); };
+    // Email down: still saved (emailed: false), so the user sees success.
+    mailer.sendSupportEmail = boom('Resend');
+    assert.equal((await post('/api/support', { topic: 'idea', message: 'hi' })).status, 201);
+    assert.equal(rows[1].emailed, false);
+
+    // Database down but email sent: success. Both down: 502 naming the address.
+    mailer.sendSupportEmail = async (m) => ok(m);
+    SupportMessage.create = boom('db');
+    assert.equal((await post('/api/support', { topic: 'idea', message: 'hi' })).status, 201);
+    mailer.sendSupportEmail = boom('Resend');
     const failed = await post('/api/support', { topic: 'idea', message: 'hi' });
     assert.equal(failed.status, 502);
     assert.match((await failed.json()).error, /support@naabel\.com/);
 
-    // 5 sent per hour; 400s and 502s above didn't count.
-    mailer.sendSupportEmail = async (m) => sent.push(m);
-    for (let i = 0; i < 4; i++) assert.equal((await post('/api/support', { topic: 'design', message: 'hi' })).status, 201);
+    // 5 per hour: three 201s above, the 400s and the 502 didn't count.
+    mailer.sendSupportEmail = async (m) => ok(m);
+    SupportMessage.create = async (doc) => rows.push(doc);
+    for (let i = 0; i < 2; i++) assert.equal((await post('/api/support', { topic: 'design', message: 'hi' })).status, 201);
     assert.equal((await post('/api/support', { topic: 'design', message: 'hi' })).status, 429);
   } finally {
-    mailer.sendSupportEmail = real;
+    mailer.sendSupportEmail = realSend;
+    SupportMessage.create = realCreate;
     User.findById = activeUser;
   }
 });
@@ -189,7 +206,8 @@ test('DELETE /api/auth/me needs the password, refuses admins, then wipes the acc
   const Design = require('../models/Design');
   const Image = require('../models/Image');
   const Otp = require('../models/Otp');
-  const models = [Design, Image, Feedback, Otp];
+  const SupportMessage = require('../models/SupportMessage');
+  const models = [Design, Image, Feedback, Otp, SupportMessage];
   const orig = models.map((m) => m.deleteMany);
   const origDeleteOne = User.deleteOne;
   const wiped = [];
@@ -213,7 +231,7 @@ test('DELETE /api/auth/me needs the password, refuses admins, then wipes the acc
     assert.deepEqual(wiped, []);
     role = 'user';
     assert.equal((await del({ password: 'right' })).status, 200);
-    assert.deepEqual(wiped.sort(), ['Design', 'Feedback', 'Image', 'Otp', 'User']);
+    assert.deepEqual(wiped.sort(), ['Design', 'Feedback', 'Image', 'Otp', 'SupportMessage', 'User']);
   } finally {
     models.forEach((m, i) => (m.deleteMany = orig[i]));
     User.deleteOne = origDeleteOne;

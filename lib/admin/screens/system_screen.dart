@@ -20,6 +20,7 @@ const _counts = [
   ('designs', 'Designs'),
   ('images', 'Stored images'),
   ('feedback', 'Feedback'),
+  ('support', 'Support messages'),
   ('announcements', 'Announcements'),
   ('ikeaCache', 'IKEA cache'),
 ];

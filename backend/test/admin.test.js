@@ -181,6 +181,27 @@ test('reviewing feedback sets reviewedAt', async () => {
   assert.ok((await res.json()).feedback.reviewedAt);
 });
 
+test('support list filters by topic and status; resolving sets resolvedAt', async () => {
+  const SupportMessage = require('../models/SupportMessage');
+  let filter = null;
+  const chain = { sort: () => chain, skip: () => chain, limit: () => chain, populate: () => chain, lean: async () => [] };
+  SupportMessage.find = (f) => ((filter = f), chain);
+  SupportMessage.countDocuments = async () => 0;
+  assert.equal((await call('GET', '/api/admin/support?topic=bug&resolved=false')).status, 200);
+  assert.deepEqual(filter, { topic: 'bug', resolvedAt: null });
+  await call('GET', '/api/admin/support?topic=$where&resolved=true');
+  assert.deepEqual(filter, { resolvedAt: { $ne: null } });
+
+  const id = '64b0000000000000000000a8';
+  let update = null;
+  SupportMessage.findByIdAndUpdate = (_id, u) => ((update = u), { lean: async () => ({ _id, topic: 'bug', ...u }) });
+  assert.equal((await call('PATCH', `/api/admin/support/${id}`, { resolved: 'yes' })).status, 400);
+  const res = await call('PATCH', `/api/admin/support/${id}`, { resolved: true });
+  assert.equal(res.status, 200);
+  assert.ok(update.resolvedAt instanceof Date);
+  assert.equal(audits.at(-1).action, 'support.resolve');
+});
+
 test('/system never returns key values', async () => {
   process.env.OPENAI_API_KEY = 'sk-secret';
   try {
