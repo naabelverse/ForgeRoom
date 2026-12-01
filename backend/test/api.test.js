@@ -299,6 +299,9 @@ test('PATCH /api/auth/me validates the name and avatar, trims and saves', async 
     assert.equal((await patch({ name: '   ' })).status, 400);
     assert.equal((await patch({ name: 'A'.repeat(81) })).status, 400);
     assert.equal((await patch({ name: 'Aina Zahra', avatarUrl: 42 })).status, 400);
+    for (const bad of ['javascript:alert(1)', 'not a url', 'data:image/png;base64,AA', 'https://x/' + 'a'.repeat(2048)]) {
+      assert.equal((await patch({ name: 'Aina Zahra', avatarUrl: bad })).status, 400, bad);
+    }
     assert.equal(saves, 0);
 
     const res = await patch({ name: '  Aina Zahra  ' }); // no avatarUrl: photo kept
