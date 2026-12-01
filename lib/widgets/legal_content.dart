@@ -71,7 +71,7 @@ const List<LegalClause> privacyClauses = [
   LegalClause(
     lead: 'Contact',
     body:
-        'For privacy questions or data requests, email support@forgeroom.naabel.com. By tapping "I Agree" below, you confirm you have read and understood both sections.',
+        'For privacy questions or data requests, email support@naabel.com. By tapping "I Agree" below, you confirm you have read and understood both sections.',
   ),
 ];
 
