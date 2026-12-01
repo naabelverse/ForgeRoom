@@ -4,12 +4,12 @@ const User = require('../models/User');
 const Design = require('../models/Design');
 const Image = require('../models/Image');
 const Feedback = require('../models/Feedback');
-const Otp = require('../models/Otp');
 const mongoose = require('mongoose');
 const Announcement = require('../models/Announcement');
 const ApiUsage = require('../models/ApiUsage');
 const IkeaCache = require('../models/IkeaCache');
 const { version } = require('../package.json');
+const { deleteAccount } = require('../utils/deleteAccount');
 const {
   pageParams, isObjectId, searchRegex, parseImageId, estimateCost, toCsv, buildAttention,
   klDates, klMidnight, klMonth, klDayRange, monthRange, TZ, IKEA_MONTHLY_QUOTA, ANTHROPIC_KEY_EXPIRES,
@@ -127,22 +127,15 @@ router.patch('/users/:id', wrap(async (req, res) => {
   res.json({ user });
 }));
 
-// DELETE /users/:id — the user's designs, images, feedback and OTPs, then the
-// user. Best-effort sequential deletes, no transaction; the user goes last so
-// a failure part-way leaves an account that can be deleted again.
+// DELETE /users/:id — the user and all their data (see utils/deleteAccount).
 router.delete('/users/:id', wrap(async (req, res) => {
   const target = await targetUser(req, res);
   if (!target || res.headersSent) return;
   if (await isLastActiveAdmin(target)) {
     return res.status(400).json({ error: 'At least one active admin is required' });
   }
-  const id = target._id;
-  const designs = await Design.deleteMany({ userId: id });
-  await Image.deleteMany({ userId: id });
-  await Feedback.deleteMany({ userId: id });
-  await Otp.deleteMany({ email: target.email });
-  await User.deleteOne({ _id: id });
-  audit(req, 'user.delete', 'user', id, `${target.name || ''} <${target.email || ''}>, ${designs.deletedCount || 0} designs`);
+  const designCount = await deleteAccount(target);
+  audit(req, 'user.delete', 'user', target._id, `${target.name || ''} <${target.email || ''}>, ${designCount} designs`);
   res.json({ ok: true });
 }));
 

@@ -66,7 +66,7 @@ const List<LegalClause> privacyClauses = [
   LegalClause(
     lead: 'Your Controls',
     body:
-        'You can delete individual designs from your History at any time. To delete your account, or to get a copy of your data, email us and we will remove your account together with its designs, images and feedback.',
+        'You can delete individual designs from your History at any time, or delete your account together with all its designs, images and feedback from Profile → Delete account. To get a copy of your data, email us.',
   ),
   LegalClause(
     lead: 'Contact',

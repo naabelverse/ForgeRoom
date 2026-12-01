@@ -152,6 +152,42 @@ test('login refuses a suspended account', async () => {
   }
 });
 
+test('DELETE /api/auth/me needs the password, refuses admins, then wipes the account', async () => {
+  const Design = require('../models/Design');
+  const Image = require('../models/Image');
+  const Otp = require('../models/Otp');
+  const models = [Design, Image, Feedback, Otp];
+  const orig = models.map((m) => m.deleteMany);
+  const origDeleteOne = User.deleteOne;
+  const wiped = [];
+  models.forEach((m) => (m.deleteMany = async () => (wiped.push(m.modelName), { deletedCount: 0 })));
+  User.deleteOne = async () => wiped.push('User');
+  let role = 'user';
+  User.findById = async (id) => ({
+    _id: id, email: 'a@b.co', role, status: 'active', passwordHash: 'h',
+    verifyPassword: async (p) => p === 'right',
+  });
+  const del = (body) => fetch(base + '/api/auth/me', {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json', ...auth },
+    body: JSON.stringify(body),
+  });
+  try {
+    assert.equal((await del({})).status, 400);
+    assert.equal((await del({ password: 'wrong' })).status, 401);
+    role = 'admin';
+    assert.equal((await del({ password: 'right' })).status, 403);
+    assert.deepEqual(wiped, []);
+    role = 'user';
+    assert.equal((await del({ password: 'right' })).status, 200);
+    assert.deepEqual(wiped.sort(), ['Design', 'Feedback', 'Image', 'Otp', 'User']);
+  } finally {
+    models.forEach((m, i) => (m.deleteMany = orig[i]));
+    User.deleteOne = origDeleteOne;
+    User.findById = activeUser;
+  }
+});
+
 // A cache hit served by /api/ai/ikea without touching RapidAPI.
 async function ikeaCacheHit() {
   const products = [{ name: 'KIVIK sofa', image: null, price: 'RM449', url: null }];
