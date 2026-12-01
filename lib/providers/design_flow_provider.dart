@@ -198,6 +198,9 @@ class DesignFlowProvider extends ChangeNotifier {
           style: style,
           roomType: roomType,
           description: description,
+          lengthM: lengthM,
+          widthM: widthM,
+          heightM: heightM,
           roomPhoto: roomPhoto,
           products: products,
           paletteNames: draft.colorPalette

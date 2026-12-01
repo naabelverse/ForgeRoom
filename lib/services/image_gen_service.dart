@@ -19,6 +19,9 @@ class ImageGenService {
     required String style,
     required String roomType,
     required String description,
+    required double lengthM,
+    required double widthM,
+    required double heightM,
     Uint8List? roomPhoto,
     List<String> paletteNames = const [],
     List<String> furniture = const [],
@@ -50,13 +53,22 @@ class ImageGenService {
             : ' Furnish it with: ${furniture.join(', ')}.';
     final palette =
         paletteNames.isEmpty ? '' : ' Colour palette: ${paletteNames.join(', ')}.';
-    final plan = layout.isEmpty ? '' : ' Layout: ${layout.take(3).join(' ')}';
+    final plan = layout.isEmpty ? '' : ' Layout: ${layout.join(' ')}';
     final brief =
         description.trim().isEmpty ? '' : ' Brief: ${description.trim()}.';
     final prompt =
         'Photorealistic interior design render of a fully furnished, '
         'professionally styled $style $roomType, natural daylight, wide-angle, '
-        'magazine quality, no text or watermarks.'
+        'magazine quality, no text or watermarks. The room is '
+        '${lengthM.toStringAsFixed(1)}m x ${widthM.toStringAsFixed(1)}m with a '
+        '${heightM.toStringAsFixed(1)}m ceiling; every piece must be a '
+        'realistic size for a room this big. Arrange it so it is '
+        'usable: no furniture blocks a door, window, or the doors and drawers '
+        'of a wardrobe or cabinet; leave clear floor in front of them and a '
+        'walkway through the room. A bed has its headboard against a solid '
+        'wall, not across a window and not directly facing the door. Do not '
+        'add, move or remove any window, door, aircon unit, ceiling fan, '
+        'socket or switch.'
         '$room$items$palette$plan$brief';
 
     try {
