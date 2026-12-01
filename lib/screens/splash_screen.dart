@@ -82,7 +82,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                 Opacity(
                   opacity: after,
                   child: Text(
-                    'AI interior design',
+                    'AI-assisted interior design',
                     style: ForgeType.ui(fontSize: 17, fontWeight: FontWeight.w600, letterSpacing: 0.2, color: ForgeColors.clay),
                   ),
                 ),

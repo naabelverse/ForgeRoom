@@ -26,7 +26,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.byKey(const ValueKey('splash-wordmark')), findsOneWidget);
-    expect(find.text('AI interior design'), findsOneWidget);
+    expect(find.text('AI-assisted interior design'), findsOneWidget);
 
     // Replace the tree so the controller is disposed before it routes.
     await tester.pumpWidget(const SizedBox());
