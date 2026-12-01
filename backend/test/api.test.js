@@ -377,3 +377,28 @@ test('parseImageId reads stored image urls only', () => {
 test('unknown routes return 404', async () => {
   assert.equal((await fetch(base + '/api/nope')).status, 404);
 });
+
+test('image upload accepts raster images only and reads never run script', async () => {
+  const Image = require('../models/Image');
+  const { create, findById } = Image;
+  const rows = [];
+  Image.create = async (doc) => (rows.push(doc), { _id: '64b0000000000000000000ab' });
+  Image.findById = () => ({ lean: async () => ({ data: Buffer.from('<svg/>'), contentType: 'image/svg+xml' }) });
+  const upload = (type) =>
+    fetch(base + '/api/images', { method: 'POST', headers: { 'Content-Type': type, ...auth }, body: 'bytes' });
+  try {
+    assert.equal((await upload('image/svg+xml')).status, 415);
+    assert.equal((await upload('application/octet-stream')).status, 415);
+    assert.equal(rows.length, 0);
+    assert.equal((await upload('image/jpeg')).status, 201);
+    assert.equal((await upload('image/PNG')).status, 201);
+    assert.deepEqual(rows.map((r) => r.contentType), ['image/jpeg', 'image/png']);
+
+    const res = await fetch(base + '/api/images/64b0000000000000000000ab'); // an old stored SVG
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+    assert.match(res.headers.get('content-security-policy'), /sandbox/);
+  } finally {
+    Image.create = create;
+    Image.findById = findById;
+  }
+});
