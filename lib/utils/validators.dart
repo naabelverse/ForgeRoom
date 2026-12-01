@@ -1,27 +1,29 @@
 import 'package:flutter/services.dart';
 
-/// Restricts name input to letters and spaces. Shared by the sign-up form and
-/// the Edit Profile sheet so typing behaves identically in both places.
+/// Restricts name input to letters (any script), spaces and the punctuation
+/// real names use: ' ’ - / . (e.g. "Nur'aina", "Ravi a/l Kumar"). Shared by the
+/// sign-up form and the Edit Profile sheet so typing behaves the same in both.
 final List<TextInputFormatter> nameInputFormatters = <TextInputFormatter>[
-  FilteringTextInputFormatter.allow(RegExp(r'[A-Za-z ]')),
+  FilteringTextInputFormatter.allow(RegExp(r"[\p{L}\p{M} '’./-]", unicode: true)),
 ];
+
+/// The server's limit on a display name (PATCH /api/auth/me).
+const maxNameLength = 80;
 
 /// The single source of truth for display-name validation. Used by both the
 /// registration form and Edit Profile so the rules and inline error messages
-/// stay in sync. Requires a letters-only first and last name, each capitalized.
+/// stay in sync. Needs at least two words, each starting with a letter; case is
+/// the user's choice ("Muhammad bin Ali" is a valid name).
 String? validateFullName(String? v) {
   final value = v?.trim() ?? '';
   if (value.isEmpty) return 'Enter your name';
   final collapsed = value.replaceAll(RegExp(r' +'), ' ');
-  if (!RegExp(r'^[A-Za-z]+( [A-Za-z]+)+$').hasMatch(collapsed)) {
-    return 'Enter first and last name, letters only';
+  if (collapsed.length > maxNameLength) {
+    return 'Name must be $maxNameLength characters or fewer';
   }
-  for (final word in collapsed.split(' ')) {
-    final first = word[0];
-    final rest = word.substring(1);
-    if (first != first.toUpperCase() || rest != rest.toLowerCase()) {
-      return 'Capitalize each word (e.g. "John Doe")';
-    }
+  const word = r"\p{L}[\p{L}\p{M}'’./-]*";
+  if (!RegExp('^$word( $word)+\$', unicode: true).hasMatch(collapsed)) {
+    return 'Enter your first and last name';
   }
   return null;
 }

@@ -942,7 +942,12 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
   /// accounts reuse the exact registration rule.
   String? _validateName(String? v) {
     if (widget.isGoogleUser) {
-      return (v == null || v.trim().isEmpty) ? 'Enter your name' : null;
+      final value = v?.trim() ?? '';
+      if (value.isEmpty) return 'Enter your name';
+      if (value.length > maxNameLength) {
+        return 'Name must be $maxNameLength characters or fewer';
+      }
+      return null;
     }
     return validateFullName(v);
   }
@@ -1057,6 +1062,11 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
           );
       navigator.pop();
       messenger.showSnackBar(_snack('Profile updated'));
+    } on AuthException catch (e) {
+      // The server's own reason (e.g. a name over its length limit).
+      if (!mounted) return;
+      setState(() => _saving = false);
+      messenger.showSnackBar(_snack(e.message, isError: true));
     } catch (_) {
       if (!mounted) return;
       setState(() => _saving = false);
