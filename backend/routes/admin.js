@@ -348,7 +348,7 @@ router.get('/stats', wrap(async (req, res) => {
   const [
     users, newUsers, designs, newDesigns, activeAnnouncements, ratingGroups,
     designDays, userDays, topStyles, topRoomTypes, latestDesigns, comments,
-    lowFeedback, failedRenders24h, calls,
+    lowFeedback, openSupport, failedRenders24h, calls,
   ] = await Promise.all([
     count(User, {}),
     count(User, { createdAt: { $gte: weekAgo } }),
@@ -373,6 +373,8 @@ router.get('/stats', wrap(async (req, res) => {
       .populate(...OWNER).sort({ createdAt: -1 }).limit(2).lean(),
     Feedback.find({ rating: { $lte: 2 }, reviewedAt: null })
       .populate(...OWNER).sort({ createdAt: -1 }).limit(20).lean(),
+    // ponytail: newest 20 open only, so the sidebar badge tops out at 20.
+    SupportMessage.find({ resolvedAt: null }).populate(...OWNER).sort({ createdAt: -1 }).limit(20).lean(),
     count(ApiUsage, { kind: 'image', ok: false, backfilled: { $ne: true }, createdAt: { $gte: dayAgo } }),
     monthCalls(now),
   ]);
@@ -405,7 +407,7 @@ router.get('/stats', wrap(async (req, res) => {
     topRoomTypes,
     latestDesigns,
     comments,
-    attention: buildAttention({ lowFeedback, failedRenders24h, ikeaUsed: calls.ikea, now }),
+    attention: buildAttention({ lowFeedback, openSupport, failedRenders24h, ikeaUsed: calls.ikea, now }),
     budget: {
       month: klMonth(now),
       claudeCalls: calls.vlm + calls.llm,

@@ -40,6 +40,15 @@ test('buildAttention flags failing renders, IKEA quota and key expiry', () => {
   assert.deepEqual(later.map((i) => i.level), ['critical', 'warning', 'info']);
 });
 
+test('buildAttention lists open support messages', () => {
+  const items = buildAttention({
+    openSupport: [{ _id: 'm1', topic: 'bug', message: 'Render failed', userId: { name: 'Aina' }, createdAt: new Date('2026-12-01') }],
+    now: new Date('2026-06-01'),
+  });
+  assert.deepEqual(items.map((i) => [i.kind, i.title, i.action, i.targetId]),
+    [['support', 'Bug message from Aina', 'View message', 'm1']]);
+});
+
 test('buildAttention lists low feedback and escalates key expiry', () => {
   const quiet = buildAttention({ lowFeedback: [], failedRenders24h: 2, ikeaUsed: 10, now: new Date('2026-06-01') });
   assert.deepEqual(quiet, []);
