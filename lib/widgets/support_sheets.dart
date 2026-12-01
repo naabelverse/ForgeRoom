@@ -15,10 +15,11 @@ const supportEmail = 'support@forgeroom.naabel.com';
 const _faqs = [
   (
     'How does ForgeRoom design my room?',
-    'Upload a photo of your room and add its size and your preferred style. '
-        'The AI studies the photo (furniture, windows, lighting, problem spots) '
-        'and writes a plan for that exact room: layout, colour palette, '
-        'decoration ideas and furniture you can buy.',
+    'Add a photo of your room, its size and your preferred style. The AI '
+        'studies the photo (furniture, windows, lighting, problem spots) and '
+        'writes a plan for that exact room: layout, colour palette, decoration '
+        'ideas and furniture you can buy, plus a picture of the redesigned room. '
+        'No photo? It plans from your description and room size instead.',
   ),
   (
     'What kind of photo works best?',
@@ -47,8 +48,8 @@ const _faqs = [
     'What happens to my photo?',
     'Your photo is sent to our AI providers (Anthropic and OpenAI) to analyse '
         'the room and create the render. We don\'t keep the original photo; only '
-        'the generated design image is saved with your design. See the Privacy '
-        'policy in Profile for details.',
+        'the generated render is stored on our server. See the Privacy policy in '
+        'Profile for details.',
   ),
 ];
 
@@ -73,7 +74,7 @@ void showHelpSupportSheet(BuildContext context) {
           const _SheetTitle(
             icon: Icons.help_outline_rounded,
             title: 'Help & support',
-            subtitle: 'Answers to common questions, or get in touch with us.',
+            subtitle: 'Common questions answered. Still stuck? Email us below.',
           ),
           const SizedBox(height: 8),
           for (final (q, a) in _faqs)
