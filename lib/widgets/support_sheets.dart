@@ -10,7 +10,7 @@ import '../utils/constants.dart';
 import '../utils/theme.dart';
 import 'forge_button.dart';
 
-const supportEmail = 'support@forgeroom.naabel.com';
+const supportEmail = 'support@naabel.com';
 
 const _faqs = [
   (
