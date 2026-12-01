@@ -1,6 +1,8 @@
-// OTP emails go through Resend's HTTPS API: Railway blocks outbound SMTP
+// Emails go through Resend's HTTPS API: Railway blocks outbound SMTP
 // (ports 25/465/587) below the Pro plan, so Gmail SMTP timed out there.
-async function sendOtpEmail(to, code) {
+const SUPPORT_EMAIL = 'support@naabel.com';
+
+async function sendEmail({ to, subject, text, html, replyTo }) {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.MAIL_FROM;
   if (!key || !from) {
@@ -10,12 +12,17 @@ async function sendOtpEmail(to, code) {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     signal: AbortSignal.timeout(10000),
-    body: JSON.stringify({
-      from,
-      to: [to],
-      subject: 'Your ForgeRoom password reset code',
-      text: `Your ForgeRoom password reset code is ${code}. It expires in 5 minutes. If you didn't request this, you can ignore this email.`,
-      html: `
+    body: JSON.stringify({ from, to: [to], subject, text, html, reply_to: replyTo }),
+  });
+  if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 200)}`);
+}
+
+function sendOtpEmail(to, code) {
+  return sendEmail({
+    to,
+    subject: 'Your ForgeRoom password reset code',
+    text: `Your ForgeRoom password reset code is ${code}. It expires in 5 minutes. If you didn't request this, you can ignore this email.`,
+    html: `
       <div style="font-family:Inter,Arial,sans-serif;max-width:480px;margin:0 auto;padding:32px;color:#101010;">
         <h2 style="margin:0 0 12px;font-family:'Playfair Display',Georgia,serif;color:#101010;">Reset your password</h2>
         <p style="color:#555;font-size:14px;line-height:1.5;">Use the code below to reset your ForgeRoom password. It expires in 5 minutes.</p>
@@ -25,9 +32,18 @@ async function sendOtpEmail(to, code) {
         <p style="color:#888;font-size:12px;line-height:1.5;">If you didn't request this, you can safely ignore this email.</p>
       </div>
     `,
-    }),
   });
-  if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 200)}`);
 }
 
-module.exports = { sendOtpEmail };
+// In-app "Send us a message". Plain text only, so user input needs no HTML
+// escaping; Reply-To lets support answer the user straight from the inbox.
+function sendSupportEmail({ user, topic, message }) {
+  return sendEmail({
+    to: SUPPORT_EMAIL,
+    replyTo: user.email,
+    subject: `ForgeRoom support: ${topic}`,
+    text: `From: ${user.name || '(no name)'} <${user.email}>\nUser ID: ${user._id}\nTopic: ${topic}\n\n${message}`,
+  });
+}
+
+module.exports = { sendEmail, sendOtpEmail, sendSupportEmail, SUPPORT_EMAIL };

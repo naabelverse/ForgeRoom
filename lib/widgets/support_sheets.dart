@@ -94,13 +94,13 @@ void showHelpSupportSheet(BuildContext context) {
               ],
             ),
           const SizedBox(height: 20),
-          Text('Didn\'t find your answer? Send us an email and we\'ll get back to you.',
+          Text('Didn\'t find your answer? Send us a message and we\'ll get back to you.',
               style: ForgeType.ui(color: ForgeColors.forgeSlate, fontSize: 12.5)),
           const SizedBox(height: 10),
           ForgeButton(
-            label: 'Email support',
+            label: 'Send us a message',
             icon: Icons.mail_outline_rounded,
-            onPressed: () => _emailSupport(ctx),
+            onPressed: () => _showSupportMessageSheet(ctx),
           ),
         ],
       ),
@@ -117,6 +117,271 @@ Future<void> _emailSupport(BuildContext context) async {
   if (!opened && context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('No email app found. Write to $supportEmail')),
+    );
+  }
+}
+
+/// Help & support → Send us a message: topic + message, emailed to support by
+/// the backend with the user's account email as Reply-To.
+void _showSupportMessageSheet(BuildContext context) {
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: Colors.white,
+    isScrollControlled: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(ForgeRadius.sheet)),
+    ),
+    builder: (ctx) => const _SupportMessageSheet(),
+  );
+}
+
+// Keys match backend/routes/support.js.
+const _topics = [
+  ('design', 'My design', Icons.chair_outlined),
+  ('bug', 'Bug', Icons.bug_report_outlined),
+  ('idea', 'Suggestion', Icons.lightbulb_outline_rounded),
+];
+
+class _SupportMessageSheet extends StatefulWidget {
+  const _SupportMessageSheet();
+
+  @override
+  State<_SupportMessageSheet> createState() => _SupportMessageSheetState();
+}
+
+class _SupportMessageSheetState extends State<_SupportMessageSheet> {
+  String _topic = _topics.first.$1;
+  bool _sending = false;
+  String? _error;
+  final _message = TextEditingController();
+
+  @override
+  void dispose() {
+    _message.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    try {
+      final res = await http.post(
+        Uri.parse('${AppConstants.apiBaseUrl}/api/support'),
+        headers: context.read<AuthNotifier>().service.authHeaders(),
+        body: jsonEncode({'topic': _topic, 'message': _message.text.trim()}),
+      );
+      if (!mounted) return;
+      if (res.statusCode != 201) {
+        String? msg;
+        try {
+          msg = (jsonDecode(res.body) as Map?)?['error']?.toString();
+        } catch (_) {} // e.g. the global rate limiter's plain-text body
+        throw msg ?? 'Could not send your message. Please try again.';
+      }
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.of(context).pop();
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Message sent. We\'ll reply by email.')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _sending = false;
+        _error = e is String
+            ? e
+            : 'Couldn\'t reach ForgeRoom. Check your connection and try again.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final email = context.read<AuthNotifier>().service.currentUser?.email;
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+            20, 14, 20, 22 + MediaQuery.of(context).viewInsets.bottom),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const _Grabber(),
+            Row(
+              children: [
+                const Expanded(
+                  child: _SheetTitle(
+                    icon: Icons.mail_outline_rounded,
+                    title: 'Send us a message',
+                    subtitle: 'Tell us what\'s wrong, missing or worth adding.',
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Close',
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.close_rounded, color: ForgeColors.inkSoft),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            Text('What\'s this about?',
+                style: ForgeType.ui(fontSize: 14, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (key, label, icon) in _topics)
+                  _TopicChip(
+                    label: label,
+                    icon: icon,
+                    selected: _topic == key,
+                    onTap: _sending ? null : () => setState(() => _topic = key),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            Text('Your message',
+                style: ForgeType.ui(fontSize: 14, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _message,
+              enabled: !_sending,
+              minLines: 5,
+              maxLines: 8,
+              maxLength: 2000,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                hintText: 'What happened, what you expected instead, or what '
+                    'would make ForgeRoom better.',
+              ),
+            ),
+            if (email != null) ...[
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                decoration: BoxDecoration(
+                  color: ForgeColors.paper,
+                  borderRadius: BorderRadius.circular(ForgeRadius.control),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.check_rounded, size: 18, color: ForgeColors.olive),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text.rich(
+                        TextSpan(children: [
+                          const TextSpan(text: 'We\'ll reply to '),
+                          TextSpan(
+                            text: email,
+                            style: const TextStyle(
+                                color: ForgeColors.ink, fontWeight: FontWeight.w600),
+                          ),
+                        ]),
+                        style: ForgeType.ui(color: ForgeColors.inkSoft, fontSize: 13),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            if (_error != null) ...[
+              const SizedBox(height: 10),
+              Text(_error!,
+                  style: ForgeType.ui(color: ForgeColors.forgeError, fontSize: 12.5)),
+            ],
+            const SizedBox(height: 16),
+            const Divider(height: 1, color: ForgeColors.line),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: InkWell(
+                    onTap: () => _emailSupport(context),
+                    child: Text.rich(
+                      const TextSpan(children: [
+                        TextSpan(text: 'Or email\n'),
+                        TextSpan(
+                          text: supportEmail,
+                          style: TextStyle(color: ForgeColors.clay, fontWeight: FontWeight.w600),
+                        ),
+                      ]),
+                      style: ForgeType.ui(color: ForgeColors.inkSoft, fontSize: 12, height: 1.4),
+                    ),
+                  ),
+                ),
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _message,
+                  builder: (context, value, _) => ForgeButton(
+                    label: 'Send message',
+                    expand: false,
+                    loading: _sending,
+                    onPressed: value.text.trim().isEmpty ? null : _submit,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TopicChip extends StatelessWidget {
+  const _TopicChip({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(ForgeRadius.chip),
+      side: BorderSide(
+        color: selected ? ForgeColors.clay : ForgeColors.line,
+        width: selected ? 1.5 : 1,
+      ),
+    );
+    return Semantics(
+      button: true,
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
+      child: Material(
+        color: selected ? ForgeColors.clayTint : Colors.white,
+        shape: shape,
+        child: InkWell(
+          customBorder: shape,
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon,
+                      size: 16,
+                      color: selected ? ForgeColors.clayDeep : ForgeColors.inkSoft),
+                  const SizedBox(width: 7),
+                  Text(label,
+                      style: ForgeType.ui(
+                          fontSize: 13.5,
+                          fontWeight: selected ? FontWeight.w600 : FontWeight.w500)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
