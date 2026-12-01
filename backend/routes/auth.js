@@ -251,6 +251,17 @@ router.get('/me', authRequired, async (req, res, next) => {
   }
 });
 
+// Photo URLs are rendered by the app, so only plain http(s) links are stored
+// (uploads from /api/images and Google profile pictures).
+function isHttpUrl(s) {
+  if (s.length > 2048) return false;
+  try {
+    return ['http:', 'https:'].includes(new URL(s).protocol);
+  } catch {
+    return false;
+  }
+}
+
 router.patch('/me', authRequired, async (req, res, next) => {
   try {
     const { name } = req.body || {};
@@ -272,7 +283,11 @@ router.patch('/me', authRequired, async (req, res, next) => {
       if (avatarUrl !== null && typeof avatarUrl !== 'string') {
         return res.status(400).json({ error: 'avatarUrl must be a string' });
       }
-      user.avatarUrl = avatarUrl ? avatarUrl.trim() : null;
+      const url = avatarUrl ? avatarUrl.trim() : null;
+      if (url && !isHttpUrl(url)) {
+        return res.status(400).json({ error: 'avatarUrl must be an http(s) URL' });
+      }
+      user.avatarUrl = url;
     }
 
     await user.save();
