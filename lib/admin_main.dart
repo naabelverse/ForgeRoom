@@ -74,13 +74,15 @@ class _AdminHomeState extends State<AdminHome> {
 
   void _go(AdminSection s) => setState(() => _section = s);
 
-  /// Open feedback items as a count on Feedback; a system alert as "!" on
-  /// API usage.
+  /// Open feedback and support items as counts on Feedback and Support; a
+  /// system alert as "!" on API usage.
   void _setBadges(List<Map<String, dynamic>> attention) {
     final feedback = attention.where((a) => a['kind'] == 'feedback').length;
+    final support = attention.where((a) => a['kind'] == 'support').length;
     final alert = attention.any((a) => a['kind'] == 'system' && a['level'] != 'info');
     setState(() => _badges = {
           if (feedback > 0) AdminSection.feedback: '$feedback',
+          if (support > 0) AdminSection.support: '$support',
           if (alert) AdminSection.usage: '!',
         });
   }

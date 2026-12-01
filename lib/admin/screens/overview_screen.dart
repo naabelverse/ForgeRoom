@@ -11,6 +11,7 @@ import '../widgets/charts.dart';
 /// Where an attention item's action button goes.
 AdminSection sectionForAction(String action) => switch (action) {
       'View feedback' => AdminSection.feedback,
+      'View message' => AdminSection.support,
       'View system status' => AdminSection.system,
       _ => AdminSection.usage,
     };
@@ -205,7 +206,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
     return AdminCard(
       title: 'Needs attention',
       trailing: Wrap(spacing: 6, children: [
-        for (final (key, label) in const [('all', 'All'), ('feedback', 'Feedback'), ('system', 'System')])
+        for (final (key, label) in const [('all', 'All'), ('feedback', 'Feedback'), ('support', 'Support'), ('system', 'System')])
           _TabChip(
             key: Key('attention-tab-$key'),
             label: '$label ${count(key)}',

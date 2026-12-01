@@ -110,7 +110,9 @@ const LEVEL_ORDER = { critical: 0, warning: 1, info: 2 };
 const shortDate = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: TZ });
 
 // The Overview's "Needs attention" list, most urgent first.
-function buildAttention({ lowFeedback = [], failedRenders24h = 0, ikeaUsed = 0, now = new Date() }) {
+const SUPPORT_TOPICS = { design: 'Design', bug: 'Bug', idea: 'Suggestion' };
+
+function buildAttention({ lowFeedback = [], openSupport = [], failedRenders24h = 0, ikeaUsed = 0, now = new Date() }) {
   const items = [];
   if (failedRenders24h >= 3) {
     items.push({
@@ -132,6 +134,17 @@ function buildAttention({ lowFeedback = [], failedRenders24h = 0, ikeaUsed = 0, 
       meta: shortDate(f.createdAt),
       action: 'View feedback',
       targetId: String(f._id),
+    });
+  }
+  for (const m of openSupport) {
+    items.push({
+      level: 'warning',
+      kind: 'support',
+      title: `${SUPPORT_TOPICS[m.topic] || 'Support'} message from ${m.userId?.name || 'a user'}`,
+      body: m.message,
+      meta: shortDate(m.createdAt),
+      action: 'View message',
+      targetId: String(m._id),
     });
   }
   const pct = Math.floor((ikeaUsed / IKEA_MONTHLY_QUOTA) * 100);
