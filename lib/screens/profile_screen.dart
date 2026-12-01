@@ -476,7 +476,7 @@ class _AppBranding extends StatelessWidget {
         const SizedBox(height: 7),
         // Tagline — refined editorial italic, slightly softened.
         Text(
-          'AI-Assisted Interior Design',
+          'AI-assisted interior design',
           textAlign: TextAlign.center,
           style: ForgeType.display(
             color: ForgeColors.forgeSlate.withValues(alpha: 0.85),
