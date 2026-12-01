@@ -249,6 +249,37 @@ test('DELETE /api/auth/me needs the password, refuses admins, then wipes the acc
   }
 });
 
+test('POST /api/auth/change-password checks input and the current password, then saves a new hash', async () => {
+  let passwordHash = await User.hashPassword('Old#Pass1');
+  let saves = 0;
+  User.findById = async (id) => {
+    const user = new User({ _id: id, name: 'A', email: 'a@b.co', role: 'user', status: 'active', passwordHash });
+    user.save = async () => (saves++, (passwordHash = user.passwordHash));
+    return user;
+  };
+  const change = (currentPassword, newPassword) =>
+    post('/api/auth/change-password', { currentPassword, newPassword });
+  try {
+    assert.equal((await change('', 'New#Pass1')).status, 400); // missing field
+    assert.equal((await change('Old#Pass1', 'short')).status, 400); // under 8 chars
+    assert.equal((await change('Wrong#Pass1', 'New#Pass1')).status, 401);
+    assert.equal((await change('Old#Pass1', 'Old#Pass1')).status, 400); // same as current
+    assert.equal(saves, 0);
+
+    assert.equal((await change('Old#Pass1', 'New#Pass1')).status, 200);
+    assert.equal(saves, 1);
+    const saved = new User({ passwordHash });
+    assert.equal(await saved.verifyPassword('New#Pass1'), true);
+    assert.equal(await saved.verifyPassword('Old#Pass1'), false);
+
+    passwordHash = null; // Google-only account
+    assert.equal((await change('anything', 'New#Pass2')).status, 400);
+    assert.equal(saves, 1);
+  } finally {
+    User.findById = activeUser;
+  }
+});
+
 // A cache hit served by /api/ai/ikea without touching RapidAPI.
 async function ikeaCacheHit() {
   const products = [{ name: 'KIVIK sofa', image: null, price: 'RM449', url: null }];
