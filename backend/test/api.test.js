@@ -280,6 +280,43 @@ test('POST /api/auth/change-password checks input and the current password, then
   }
 });
 
+test('PATCH /api/auth/me validates the name and avatar, trims and saves', async () => {
+  let stored = { name: 'Old Name', avatarUrl: 'https://x/old.png' };
+  let saves = 0;
+  User.findById = async (id) => {
+    const user = new User({ _id: id, email: 'a@b.co', role: 'user', status: 'active', ...stored });
+    user.save = async () => (saves++, (stored = { name: user.name, avatarUrl: user.avatarUrl }));
+    return user;
+  };
+  const patch = (body) =>
+    fetch(base + '/api/auth/me', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', ...auth },
+      body: JSON.stringify(body),
+    });
+  try {
+    assert.equal((await patch({})).status, 400); // no name
+    assert.equal((await patch({ name: '   ' })).status, 400);
+    assert.equal((await patch({ name: 'A'.repeat(81) })).status, 400);
+    assert.equal((await patch({ name: 'Aina Zahra', avatarUrl: 42 })).status, 400);
+    assert.equal(saves, 0);
+
+    const res = await patch({ name: '  Aina Zahra  ' }); // no avatarUrl: photo kept
+    assert.equal(res.status, 200);
+    const { user } = await res.json();
+    assert.equal(user.name, 'Aina Zahra');
+    assert.equal(user.passwordHash, undefined); // never sent to the client
+    assert.deepEqual(stored, { name: 'Aina Zahra', avatarUrl: 'https://x/old.png' });
+
+    assert.equal((await patch({ name: 'Aina Zahra', avatarUrl: ' https://x/new.png ' })).status, 200);
+    assert.equal(stored.avatarUrl, 'https://x/new.png');
+    assert.equal((await patch({ name: 'Aina Zahra', avatarUrl: null })).status, 200);
+    assert.equal(stored.avatarUrl, null); // photo removed
+  } finally {
+    User.findById = activeUser;
+  }
+});
+
 // A cache hit served by /api/ai/ikea without touching RapidAPI.
 async function ikeaCacheHit() {
   const products = [{ name: 'KIVIK sofa', image: null, price: 'RM449', url: null }];
