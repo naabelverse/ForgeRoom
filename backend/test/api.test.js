@@ -251,10 +251,11 @@ test('DELETE /api/auth/me needs the password, refuses admins, then wipes the acc
 
 test('POST /api/auth/change-password checks input and the current password, then saves a new hash', async () => {
   let passwordHash = await User.hashPassword('Old#Pass1');
+  let tokenVersion = 0;
   let saves = 0;
   User.findById = async (id) => {
-    const user = new User({ _id: id, name: 'A', email: 'a@b.co', role: 'user', status: 'active', passwordHash });
-    user.save = async () => (saves++, (passwordHash = user.passwordHash));
+    const user = new User({ _id: id, name: 'A', email: 'a@b.co', role: 'user', status: 'active', passwordHash, tokenVersion });
+    user.save = async () => (saves++, (passwordHash = user.passwordHash), (tokenVersion = user.tokenVersion));
     return user;
   };
   const change = (currentPassword, newPassword) =>
@@ -266,14 +267,21 @@ test('POST /api/auth/change-password checks input and the current password, then
     assert.equal((await change('Old#Pass1', 'Old#Pass1')).status, 400); // same as current
     assert.equal(saves, 0);
 
-    assert.equal((await change('Old#Pass1', 'New#Pass1')).status, 200);
+    const ok = await change('Old#Pass1', 'New#Pass1');
+    assert.equal(ok.status, 200);
     assert.equal(saves, 1);
+    // Other devices' tokens stop working; this device gets a fresh one.
+    const { token } = await ok.json();
+    const me = (headers) => fetch(base + '/api/auth/me', { headers });
+    assert.equal((await me(auth)).status, 401);
+    const fresh = { Authorization: `Bearer ${token}` };
+    assert.equal((await me(fresh)).status, 200);
     const saved = new User({ passwordHash });
     assert.equal(await saved.verifyPassword('New#Pass1'), true);
     assert.equal(await saved.verifyPassword('Old#Pass1'), false);
 
     passwordHash = null; // Google-only account
-    assert.equal((await change('anything', 'New#Pass2')).status, 400);
+    assert.equal((await post('/api/auth/change-password', { currentPassword: 'anything', newPassword: 'New#Pass2' }, fresh)).status, 400);
     assert.equal(saves, 1);
   } finally {
     User.findById = activeUser;
@@ -400,5 +408,22 @@ test('image upload accepts raster images only and reads never run script', async
   } finally {
     Image.create = create;
     Image.findById = findById;
+  }
+});
+
+test('password routes lock an IP out after 10 failed attempts', async () => {
+  const { findOne } = User;
+  User.findOne = async () => null; // every login fails
+  try {
+    // Earlier tests already spent some of this IP's tries, so stop at the first 429.
+    let locked;
+    for (let i = 0; i < 11; i++) {
+      locked = await post('/api/auth/login', { email: 'x@y.co', password: 'nope' }, {});
+      if (locked.status !== 401) break;
+    }
+    assert.equal(locked.status, 429);
+    assert.match((await locked.json()).error, /Too many attempts/);
+  } finally {
+    User.findOne = findOne;
   }
 });

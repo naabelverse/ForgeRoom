@@ -1,4 +1,5 @@
 const express = require('express');
+const rateLimit = require('express-rate-limit');
 const { OAuth2Client } = require('google-auth-library');
 const User = require('../models/User');
 const Otp = require('../models/Otp');
@@ -19,6 +20,19 @@ function generateOtpCode() {
   return String(Math.floor(100000 + Math.random() * 900000));
 }
 
+// Routes that check a password: 10 failed tries per IP per 15 minutes each.
+// Successful requests don't count, so normal use never hits it.
+function passwordLimiter() {
+  return rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    skipSuccessfulRequests: true,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { error: 'Too many attempts. Try again in 15 minutes.' },
+  });
+}
+
 router.post('/register', async (req, res, next) => {
   try {
     const { name, email, password } = req.body || {};
@@ -34,14 +48,14 @@ router.post('/register', async (req, res, next) => {
 
     const passwordHash = await User.hashPassword(password);
     const user = await User.create({ name: name.trim(), email, passwordHash });
-    const token = signToken(user._id);
+    const token = signToken(user._id, user.tokenVersion);
     res.status(201).json({ token, user });
   } catch (err) {
     next(err);
   }
 });
 
-router.post('/login', async (req, res, next) => {
+router.post('/login', passwordLimiter(), async (req, res, next) => {
   try {
     const { email, password } = req.body || {};
     if (!email || !password) {
@@ -53,7 +67,7 @@ router.post('/login', async (req, res, next) => {
     if (!ok) return res.status(401).json({ error: 'Invalid credentials' });
     if (user.status === 'suspended') return res.status(403).json({ error: 'Account suspended' });
 
-    const token = signToken(user._id);
+    const token = signToken(user._id, user.tokenVersion);
     res.json({ token, user });
   } catch (err) {
     next(err);
@@ -162,6 +176,7 @@ router.post('/reset-password', async (req, res, next) => {
     if (!user) return res.status(404).json({ error: 'No account found for that email' });
 
     user.passwordHash = await User.hashPassword(password);
+    user.tokenVersion = (user.tokenVersion || 0) + 1; // sign out every device
     await user.save();
     await Otp.deleteMany({ email: normalized });
     res.json({ ok: true });
@@ -234,7 +249,7 @@ router.post('/google', async (req, res, next) => {
     }
     if (user.status === 'suspended') return res.status(403).json({ error: 'Account suspended' });
 
-    const token = signToken(user._id);
+    const token = signToken(user._id, user.tokenVersion);
     res.json({ token, user });
   } catch (err) {
     next(err);
@@ -301,7 +316,7 @@ router.patch('/me', authRequired, async (req, res, next) => {
 // all its data. Password accounts must re-enter the password, so a stolen
 // session token alone can't wipe the account. Admins are refused here so the
 // admin console can't be locked out by accident.
-router.delete('/me', authRequired, async (req, res, next) => {
+router.delete('/me', passwordLimiter(), authRequired, async (req, res, next) => {
   try {
     const user = await User.findById(req.userId);
     if (!user) return res.status(404).json({ error: 'User not found' });
@@ -324,7 +339,7 @@ router.delete('/me', authRequired, async (req, res, next) => {
   }
 });
 
-router.post('/change-password', authRequired, async (req, res, next) => {
+router.post('/change-password', passwordLimiter(), authRequired, async (req, res, next) => {
   try {
     const { currentPassword, newPassword } = req.body || {};
     if (
@@ -364,8 +379,10 @@ router.post('/change-password', authRequired, async (req, res, next) => {
     }
 
     user.passwordHash = await User.hashPassword(newPassword);
+    user.tokenVersion = (user.tokenVersion || 0) + 1; // sign out other devices
     await user.save();
-    res.json({ ok: true });
+    // This device stays signed in with a fresh token.
+    res.json({ ok: true, token: signToken(user._id, user.tokenVersion) });
   } catch (err) {
     next(err);
   }
