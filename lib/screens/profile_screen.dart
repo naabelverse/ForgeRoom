@@ -79,6 +79,8 @@ class ProfileScreen extends StatelessWidget {
     if (!context.mounted) return;
     await context.read<AuthNotifier>().logout();
     if (!context.mounted) return;
+    // Don't show this account's designs to whoever signs in next.
+    context.read<DesignFlowProvider>().history = const [];
     Navigator.pushAndRemoveUntil(
       context,
       ForgeAnimations.fadeThrough(const LoginScreen()),
@@ -92,6 +94,7 @@ class ProfileScreen extends StatelessWidget {
       builder: (ctx) => _DeleteAccountDialog(hasPassword: hasPassword),
     );
     if (deleted != true || !context.mounted) return;
+    context.read<DesignFlowProvider>().history = const [];
     Navigator.pushAndRemoveUntil(
       context,
       ForgeAnimations.fadeThrough(const LoginScreen()),
@@ -133,7 +136,7 @@ class ProfileScreen extends StatelessWidget {
             const SizedBox(height: 14),
             ForgeAnimations.fadeInUp(
               delay: const Duration(milliseconds: 140),
-              _StatsRow(history: history),
+              _StatsRow(history: history, memberSince: user?.createdAt),
             ),
             const SizedBox(height: 18),
             ForgeAnimations.fadeInUp(
@@ -557,8 +560,9 @@ class _AppBranding extends StatelessWidget {
 }
 
 class _StatsRow extends StatelessWidget {
-  const _StatsRow({required this.history});
+  const _StatsRow({required this.history, this.memberSince});
   final List history;
+  final DateTime? memberSince;
 
   static const _months = [
     'January',
@@ -583,14 +587,14 @@ class _StatsRow extends StatelessWidget {
         .where((s) => s != null && s.toString().isNotEmpty)
         .toSet()
         .length;
+    // Case-insensitive: a typed room ("garage" / "Garage") is one room.
     final rooms = history
-        .map((d) => d.roomType)
-        .where((r) => r != null && r.toString().isNotEmpty)
+        .map((d) => d.roomType?.toString().trim().toLowerCase())
+        .where((r) => r != null && r.isNotEmpty)
         .toSet()
         .length;
 
-    final now = DateTime.now();
-    final memberSince = 'Member since ${_months[now.month - 1]} ${now.year}';
+    final since = memberSince?.toLocal();
 
     return Container(
       decoration: BoxDecoration(
@@ -610,8 +614,9 @@ class _StatsRow extends StatelessWidget {
               ],
             ),
           ),
-          const Divider(height: 1, color: ForgeColors.forgeBorder),
-          Padding(
+          if (since != null) ...[
+            const Divider(height: 1, color: ForgeColors.forgeBorder),
+            Padding(
             padding: const EdgeInsets.symmetric(vertical: 11),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -623,16 +628,16 @@ class _StatsRow extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
                 Text(
-                  memberSince,
+                  'Member since ${_months[since.month - 1]} ${since.year}',
                   style: ForgeType.display(
                     color: ForgeColors.forgeSlate,
                     fontSize: 12.5,
-
                   ),
                 ),
               ],
             ),
-          ),
+            ),
+          ],
         ],
       ),
     );

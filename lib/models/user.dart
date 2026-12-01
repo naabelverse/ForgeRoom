@@ -1,4 +1,4 @@
-﻿class AppUser {
+class AppUser {
   final String id;
   final String name;
   final String email;
@@ -13,6 +13,10 @@
   /// Drives whether "Change password" is offered in the profile.
   final bool hasPassword;
 
+  /// When the account was created (the server's `createdAt`). Null for a
+  /// session stored before this field existed, until the next sign-in.
+  final DateTime? createdAt;
+
   const AppUser({
     required this.id,
     required this.name,
@@ -20,6 +24,7 @@
     this.avatarUrl,
     this.googleId,
     this.hasPassword = true,
+    this.createdAt,
   });
 
   /// True when this account is linked to Google, meaning its photo comes from
@@ -37,6 +42,7 @@
       googleId: (google == null || google.isEmpty) ? null : google,
       hasPassword:
           json['hasPassword'] as bool? ?? (google == null || google.isEmpty),
+      createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? ''),
     );
   }
 
@@ -47,5 +53,6 @@
         if (avatarUrl != null) 'avatarUrl': avatarUrl,
         if (googleId != null) 'googleId': googleId,
         'hasPassword': hasPassword,
+        if (createdAt != null) 'createdAt': createdAt!.toIso8601String(),
       };
 }
