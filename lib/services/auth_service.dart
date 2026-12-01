@@ -154,7 +154,16 @@ class AuthService {
       }),
     );
     final body = _decodeBody(res);
-    if (res.statusCode >= 200 && res.statusCode < 300) return;
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      // The server signs out other devices and hands this one a fresh token.
+      final token = body['token'];
+      if (token is String && token.isNotEmpty) {
+        _token = token;
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(_tokenKey, token);
+      }
+      return;
+    }
     throw AuthException(
         body['error']?.toString() ?? 'Could not change password.');
   }

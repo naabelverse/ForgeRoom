@@ -109,7 +109,7 @@ void main() {
       await submit(tester, 'Old#Pass1', 'New#Pass1', 'New#Pass1');
     }, () => MockClient((req) async {
       sent.add('${req.method} ${req.url.path} ${req.headers['Authorization']} ${req.body}');
-      return http.Response('{"ok":true}', 200);
+      return http.Response('{"ok":true,"token":"tok2"}', 200);
     }));
 
     expect(sent, [
@@ -117,5 +117,8 @@ void main() {
     ]);
     expect(find.byType(BottomSheet), findsNothing);
     expect(find.text('Password updated'), findsOneWidget);
+    // Other devices are signed out, so this one must keep the fresh token.
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('forge_auth_token'), 'tok2');
   });
 }

@@ -16,7 +16,9 @@ async function authRequired(req, res, next) {
   }
   try {
     const user = await User.findById(payload.sub);
-    if (!user) return res.status(401).json({ error: 'Invalid or expired token' });
+    if (!user || (payload.v || 0) !== (user.tokenVersion || 0)) {
+      return res.status(401).json({ error: 'Invalid or expired token' });
+    }
     if (user.status === 'suspended') return res.status(403).json({ error: 'Account suspended' });
     req.userId = payload.sub;
     req.user = user;
@@ -36,8 +38,10 @@ function adminRequired(req, res, next) {
   });
 }
 
-function signToken(userId) {
-  return jwt.sign({ sub: userId.toString() }, process.env.JWT_SECRET, { expiresIn: '14d' });
+// [version] is the user's tokenVersion; tokens signed before a password change
+// stop working (see authRequired).
+function signToken(userId, version = 0) {
+  return jwt.sign({ sub: userId.toString(), v: version }, process.env.JWT_SECRET, { expiresIn: '14d' });
 }
 
 module.exports = { authRequired, adminRequired, signToken };

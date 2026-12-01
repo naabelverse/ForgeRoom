@@ -17,6 +17,9 @@ const userSchema = new mongoose.Schema(
     avatarUrl: { type: String, default: null },
     role: { type: String, enum: ['user', 'admin'], default: 'user' },
     status: { type: String, enum: ['active', 'suspended'], default: 'active' },
+    // Bumped when the password changes; tokens carrying an older version are
+    // rejected, which signs out every other device.
+    tokenVersion: { type: Number, default: 0 },
   },
   { timestamps: true }
 );
@@ -34,6 +37,7 @@ userSchema.methods.toJSON = function () {
   const obj = this.toObject();
   obj.hasPassword = !!this.passwordHash;
   delete obj.passwordHash;
+  delete obj.tokenVersion;
   delete obj.__v;
   return obj;
 };
