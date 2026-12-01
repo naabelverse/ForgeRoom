@@ -81,6 +81,11 @@ CONSTRAINTS
 - Honor rental restrictions: no drilling, no permanent paint, no structural changes.
 - Be budget-conscious for students and first-time Malaysian homeowners.
 - All recommendations must fit the stated dimensions.
+- Keep access clear: no piece may block a door, window, wardrobe or cabinet
+  door, drawer or socket. Leave about 60cm in front of anything that opens
+  (wardrobe, cabinet, drawers) and a walkway from the entrance to the bed or seating.
+- A bed goes with its headboard against a solid wall, not under or across a
+  window and not directly facing the door.
 - Output JSON ONLY.
 ''';
   }
