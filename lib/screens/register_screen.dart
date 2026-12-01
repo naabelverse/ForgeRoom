@@ -1,6 +1,5 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/auth_notifier.dart';
@@ -13,10 +12,6 @@ import '../widgets/forge_button.dart';
 import '../widgets/legal_content.dart';
 import 'home_screen.dart';
 import 'login_screen.dart';
-
-final GoogleSignIn _googleSignIn = GoogleSignIn(
-  scopes: const ['email', 'profile', 'openid'],
-);
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -84,7 +79,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _error = null;
     });
     try {
-      final account = await _googleSignIn.signIn();
+      final account = await googleSignIn.signIn();
       if (account == null) {
         if (mounted) setState(() => _busy = false);
         return;
