@@ -94,7 +94,7 @@ void showHelpSupportSheet(BuildContext context) {
               ],
             ),
           const SizedBox(height: 20),
-          Text('Still need help? Email us and include what you were doing when it went wrong.',
+          Text('Didn\'t find your answer? Send us an email and we\'ll get back to you.',
               style: ForgeType.ui(color: ForgeColors.forgeSlate, fontSize: 12.5)),
           const SizedBox(height: 10),
           ForgeButton(
