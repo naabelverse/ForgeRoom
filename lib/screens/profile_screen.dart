@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../providers/auth_notifier.dart';
 import '../providers/design_flow_provider.dart';
 import '../providers/notifications_provider.dart';
@@ -494,6 +495,38 @@ class _AppBranding extends StatelessWidget {
             color: ForgeColors.inkSoft,
             fontSize: 12.5,
             fontWeight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(height: 6),
+        // Credit — "Naabel" opens the author's LinkedIn.
+        TextButton(
+          onPressed: () => launchUrl(
+            Uri.parse('https://www.linkedin.com/in/naabel1910'),
+            mode: LaunchMode.externalApplication,
+          ),
+          style: TextButton.styleFrom(
+            minimumSize: const Size(48, 40),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+          ),
+          child: Text.rich(
+            TextSpan(
+              text: 'Built by ',
+              style: ForgeType.ui(
+                color: ForgeColors.inkSoft,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
+              children: [
+                TextSpan(
+                  text: 'Naabel',
+                  style: ForgeType.ui(
+                    color: ForgeColors.forgeSlate,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ).copyWith(decoration: TextDecoration.underline),
+                ),
+              ],
+            ),
           ),
         ),
       ],
