@@ -213,9 +213,13 @@ test('DELETE /api/auth/me needs the password, refuses admins, then wipes the acc
   const wiped = [];
   models.forEach((m) => (m.deleteMany = async () => (wiped.push(m.modelName), { deletedCount: 0 })));
   User.deleteOne = async () => wiped.push('User');
+  const origUnlink = ApiUsage.updateMany;
+  const unlinked = [];
+  ApiUsage.updateMany = async (filter, update) => unlinked.push([filter, update]);
   let role = 'user';
+  let passwordHash = 'h';
   User.findById = async (id) => ({
-    _id: id, email: 'a@b.co', role, status: 'active', passwordHash: 'h',
+    _id: id, email: 'a@b.co', role, status: 'active', passwordHash,
     verifyPassword: async (p) => p === 'right',
   });
   const del = (body) => fetch(base + '/api/auth/me', {
@@ -232,9 +236,15 @@ test('DELETE /api/auth/me needs the password, refuses admins, then wipes the acc
     role = 'user';
     assert.equal((await del({ password: 'right' })).status, 200);
     assert.deepEqual(wiped.sort(), ['Design', 'Feedback', 'Image', 'Otp', 'SupportMessage', 'User']);
+    // Usage rows stay for cost totals but lose the link to the deleted user.
+    assert.equal(unlinked.length, 1);
+    assert.deepEqual(unlinked[0][1], { $unset: { userId: 1 } });
+    passwordHash = undefined; // Google-only account: no password to re-enter
+    assert.equal((await del({})).status, 200);
   } finally {
     models.forEach((m, i) => (m.deleteMany = orig[i]));
     User.deleteOne = origDeleteOne;
+    ApiUsage.updateMany = origUnlink;
     User.findById = activeUser;
   }
 });

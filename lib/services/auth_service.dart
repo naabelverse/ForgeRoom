@@ -1,9 +1,13 @@
 ﻿import 'dart:convert';
 import 'dart:typed_data';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user.dart';
 import '../utils/constants.dart';
+
+/// The one Google sign-in client, shared by login, register and [AuthService.logout].
+final googleSignIn = GoogleSignIn(scopes: const ['email', 'profile', 'openid']);
 
 class AuthService {
   static const _tokenKey = 'forge_auth_token';
@@ -233,6 +237,13 @@ class AuthService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_tokenKey);
     await prefs.remove(_userKey);
+    // Forget the Google account too, so the next "Continue with Google" asks
+    // which account instead of silently signing the same one back in.
+    try {
+      await googleSignIn.signOut();
+    } catch (_) {
+      // No Google session or plugin (email accounts, tests): nothing to do.
+    }
   }
 
   Map<String, String> authHeaders({bool json = true}) {
