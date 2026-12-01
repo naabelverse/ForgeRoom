@@ -4,6 +4,7 @@ const User = require('../models/User');
 const Design = require('../models/Design');
 const Image = require('../models/Image');
 const Feedback = require('../models/Feedback');
+const SupportMessage = require('../models/SupportMessage');
 const mongoose = require('mongoose');
 const Announcement = require('../models/Announcement');
 const ApiUsage = require('../models/ApiUsage');
@@ -286,6 +287,30 @@ router.patch('/feedback/:id', wrap(async (req, res) => {
   res.json({ feedback });
 }));
 
+// ---- Support messages ----
+
+// GET /support?topic=design|bug|idea&resolved=true|false&page=&limit=
+router.get('/support', wrap(async (req, res) => {
+  const filter = {};
+  if (['design', 'bug', 'idea'].includes(req.query.topic)) filter.topic = req.query.topic;
+  if (req.query.resolved === 'true') filter.resolvedAt = { $ne: null };
+  if (req.query.resolved === 'false') filter.resolvedAt = null;
+  res.json(await list(SupportMessage, filter, req.query, { populate: OWNER }));
+}));
+
+// PATCH /support/:id { resolved: bool } — sets or clears resolvedAt
+router.patch('/support/:id', wrap(async (req, res) => {
+  if (!isObjectId(req.params.id)) return notFound(res, 'Message');
+  const { resolved } = req.body || {};
+  if (typeof resolved !== 'boolean') return res.status(400).json({ error: 'resolved must be true or false' });
+  const update = { resolvedAt: resolved ? new Date() : null };
+  const message = await SupportMessage.findByIdAndUpdate(req.params.id, update, { new: true }).lean();
+  if (!message) return notFound(res, 'Message');
+  audit(req, 'support.resolve', 'support', message._id,
+    `${message.topic} message marked ${resolved ? 'resolved' : 'open'}`);
+  res.json({ message });
+}));
+
 // ---- Stats (Overview) ----
 
 const count = (model, filter) => model.countDocuments(filter);
@@ -465,7 +490,7 @@ router.get('/system', wrap(async (_req, res) => {
   // Counts only when connected, so a database outage doesn't hang this page.
   const counts = connected
     ? Object.fromEntries(await Promise.all(Object.entries({
-      users: User, designs: Design, images: Image, feedback: Feedback,
+      users: User, designs: Design, images: Image, feedback: Feedback, support: SupportMessage,
       announcements: Announcement, ikeaCache: IkeaCache,
     }).map(async ([k, m]) => [k, await m.estimatedDocumentCount()])))
     : null;

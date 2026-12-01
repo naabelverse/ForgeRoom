@@ -6,7 +6,7 @@ import '../admin_session.dart';
 import 'admin_widgets.dart';
 import 'brand_mark.dart';
 
-enum AdminSection { overview, usage, system, users, designs, announcements, feedback, activity, admins }
+enum AdminSection { overview, usage, system, users, designs, announcements, feedback, support, activity, admins }
 
 extension AdminSectionInfo on AdminSection {
   String get label => switch (this) {
@@ -17,6 +17,7 @@ extension AdminSectionInfo on AdminSection {
         AdminSection.designs => 'Designs',
         AdminSection.announcements => 'Announcements',
         AdminSection.feedback => 'Feedback',
+        AdminSection.support => 'Support',
         AdminSection.activity => 'Activity log',
         AdminSection.admins => 'Admins',
       };
@@ -29,6 +30,7 @@ extension AdminSectionInfo on AdminSection {
         AdminSection.designs => Icons.chair_outlined,
         AdminSection.announcements => Icons.campaign_outlined,
         AdminSection.feedback => Icons.star_outline,
+        AdminSection.support => Icons.mail_outline,
         AdminSection.activity => Icons.history,
         AdminSection.admins => Icons.admin_panel_settings_outlined,
       };
@@ -36,7 +38,8 @@ extension AdminSectionInfo on AdminSection {
 
 const _groups = [
   ('MONITOR', [AdminSection.overview, AdminSection.usage, AdminSection.system]),
-  ('MANAGE', [AdminSection.users, AdminSection.designs, AdminSection.announcements, AdminSection.feedback]),
+  ('MANAGE', [AdminSection.users, AdminSection.designs, AdminSection.announcements, AdminSection.feedback,
+    AdminSection.support]),
   ('SECURITY', [AdminSection.activity, AdminSection.admins]),
 ];
 
