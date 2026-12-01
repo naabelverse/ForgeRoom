@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 
 import '../utils/theme.dart';
+import 'legal_content.dart';
 
 /// Shared frame for login, sign-up and password reset: chalk ground, the
 /// wordmark with its chip strip, a large title, then the form.
@@ -243,6 +245,31 @@ class GoogleButton extends StatelessWidget {
           const Text('Continue with Google'),
         ],
       ),
+    );
+  }
+}
+
+/// Shown under "Continue with Google": Google sign-in can create an account
+/// without the sign-up checkbox, so this is where those users accept the terms.
+class GoogleTermsNote extends StatelessWidget {
+  const GoogleTermsNote({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final style = ForgeType.ui(fontSize: 12.5, height: 1.45, color: ForgeColors.inkSoft);
+    final link = style.copyWith(fontWeight: FontWeight.w600, color: ForgeColors.green, decoration: TextDecoration.underline, decorationColor: ForgeColors.green);
+    return Text.rich(
+      TextSpan(
+        style: style,
+        children: [
+          const TextSpan(text: 'By continuing with Google, you agree to the '),
+          TextSpan(text: 'Terms of Service', style: link, recognizer: TapGestureRecognizer()..onTap = () => showLegalViewer(context)),
+          const TextSpan(text: ' and '),
+          TextSpan(text: 'Privacy Policy', style: link, recognizer: TapGestureRecognizer()..onTap = () => showLegalViewer(context, focus: LegalSection.privacy)),
+          const TextSpan(text: '.'),
+        ],
+      ),
+      textAlign: TextAlign.center,
     );
   }
 }

@@ -38,12 +38,12 @@ const List<LegalClause> termsClauses = [
   LegalClause(
     lead: 'Subscriptions & Termination',
     body:
-        'Subscriptions, credits, and refunds (if any) follow the terms shown at checkout. We may suspend or terminate accounts that violate these terms, attempt to reverse-engineer the service, or abuse generation quotas.',
+        'ForgeRoom is currently free. If we introduce paid plans or credits, their prices, billing and refunds will be shown before you pay and apply to that purchase. We may suspend or terminate accounts that violate these terms, attempt to reverse-engineer the service, or abuse its usage limits.',
   ),
   LegalClause(
     lead: 'Liability Limits',
     body:
-        'ForgeRoom is provided on an "as is" basis. To the maximum extent permitted by law, our liability for any claim arising from your use is limited to the amount you paid in the prior 12 months.',
+        'ForgeRoom is provided on an "as is" basis. To the maximum extent permitted by law, we are not liable for indirect or consequential losses, and our total liability for any claim arising from your use is limited to the amount you paid us in the 12 months before the claim (if any).',
   ),
 ];
 
@@ -51,7 +51,7 @@ const List<LegalClause> privacyClauses = [
   LegalClause(
     lead: 'What We Collect',
     body:
-        'Account info (name, email, and a hashed password if you set one), the design details you enter, the plans and room images we generate for you, and basic usage data needed to keep the service reliable. Your original room photo is used only to create your design and is not stored.',
+        'Account info (name, email, a hashed password if you set one, and your Google profile photo if you sign in with Google), the design details you enter, the plans and room images we generate for you, any ratings, feedback and support messages you send us, and basic usage data needed to keep the service reliable. Your original room photo is used only to create your design and is not stored.',
   ),
   LegalClause(
     lead: 'How We Use It',
@@ -59,19 +59,19 @@ const List<LegalClause> privacyClauses = [
         'To operate the service, secure your account, and improve quality. We do not sell your personal information. Aggregate, anonymized usage may be used to evaluate model performance.',
   ),
   LegalClause(
-    lead: 'Sharing with AI Providers',
+    lead: 'Sharing with Service Providers',
     body:
-        'Your photo and design details are sent to our AI providers, Anthropic (room analysis and plan) and OpenAI (room render), only to fulfil your request. They process it under their own API terms, which do not use it to train their models by default.',
+        'Your photo and design details are sent to our AI providers, Anthropic (room analysis and plan) and OpenAI (room render), only to fulfil your request. They process it under their own API terms, which do not use it to train their models by default. We also rely on Google (sign-in), Resend (account and support emails), and Railway and MongoDB Atlas (hosting and storage) to run the service.',
   ),
   LegalClause(
     lead: 'Your Controls',
     body:
-        'You can delete individual designs from your History at any time, or delete your account together with all its designs, images and feedback from Profile → Delete account. To get a copy of your data, email us.',
+        'You can delete individual designs from your History at any time, or delete your account together with all its designs, images, feedback and support messages from Profile → Delete account. Basic usage logs (no photos or design content) may be kept for cost and reliability tracking. To get a copy of your data, email us.',
   ),
   LegalClause(
     lead: 'Contact',
     body:
-        'For privacy questions or data requests, email support@naabel.com. By tapping "I Agree" below, you confirm you have read and understood both sections.',
+        'For privacy questions or data requests, email support@naabel.com. By creating an account or continuing with Google, you confirm you have read and agree to both sections.',
   ),
 ];
 

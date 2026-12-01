@@ -138,6 +138,8 @@ class _LoginScreenState extends State<LoginScreen> {
               const OrDivider(),
               const SizedBox(height: 20),
               GoogleButton(onPressed: _busy ? null : _signInWithGoogle),
+              const SizedBox(height: 10),
+              const GoogleTermsNote(),
               const SizedBox(height: 20),
               AuthSwitchLink(
                 prompt: 'New to ForgeRoom?',
