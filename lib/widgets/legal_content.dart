@@ -11,7 +11,7 @@ import '../utils/theme.dart';
 enum LegalSection { terms, privacy }
 
 /// When the legal copy was last revised. Shown as a quiet footer line.
-const String legalLastUpdated = 'May 2026';
+const String legalLastUpdated = 'December 2026';
 
 class LegalClause {
   const LegalClause({required this.lead, required this.body});
@@ -51,7 +51,7 @@ const List<LegalClause> privacyClauses = [
   LegalClause(
     lead: 'What We Collect',
     body:
-        'Account info (name, email, hashed password), uploaded room photos, design prompts, generated outputs, and basic device or usage data needed to keep the service reliable.',
+        'Account info (name, email, and a hashed password if you set one), the design details you enter, the plans and room images we generate for you, and basic usage data needed to keep the service reliable. Your original room photo is used only to create your design and is not stored.',
   ),
   LegalClause(
     lead: 'How We Use It',
@@ -61,17 +61,17 @@ const List<LegalClause> privacyClauses = [
   LegalClause(
     lead: 'Sharing with AI Providers',
     body:
-        'Your images and prompts are forwarded to AI providers (OpenAI, Anthropic, and similar) solely to fulfill your generation request. They process content under their own terms and do not retain it for training unless you opt in.',
+        'Your photo and design details are sent to our AI providers, Anthropic (room analysis and plan) and OpenAI (room render), only to fulfil your request. They process it under their own API terms, which do not use it to train their models by default.',
   ),
   LegalClause(
     lead: 'Your Controls',
     body:
-        'You may export or delete your account and design history at any time from account settings. We retain backups for up to 30 days after deletion for disaster recovery, then permanently erase them.',
+        'You can delete individual designs from your History at any time. To delete your account, or to get a copy of your data, email us and we will remove your account together with its designs, images and feedback.',
   ),
   LegalClause(
     lead: 'Contact',
     body:
-        'For privacy questions or data requests, email privacy@forgeroom.app. By tapping "I Agree" below, you confirm you have read and understood both sections.',
+        'For privacy questions or data requests, email support@forgeroom.naabel.com. By tapping "I Agree" below, you confirm you have read and understood both sections.',
   ),
 ];
 

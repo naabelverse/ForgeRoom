@@ -27,8 +27,9 @@ const _faqs = [
   ),
   (
     'Why does my report say "Demo mode"?',
-    'The AI service was unavailable, so ForgeRoom showed sample data instead of '
-        'analysing your photo. Try again later; if it keeps happening, contact us.',
+    'The AI service isn\'t set up right now, so ForgeRoom showed a sample plan '
+        'instead of analysing your photo. Please try again later; if it keeps '
+        'happening, contact us.',
   ),
   (
     'Are the ideas OK for a rented home?',
@@ -37,13 +38,17 @@ const _faqs = [
   ),
   (
     'Are furniture prices up to date?',
-    'Products come from the retailer catalogue at the time you generate the '
-        'design. Prices and stock can change, so check the retailer page before buying.',
+    'Products and prices come from IKEA Malaysia and may be up to a day old. '
+        'Saved designs keep the price from when they were made, so check the IKEA '
+        'page before buying. If a product couldn\'t be found, you\'ll see a link to '
+        'search IKEA instead.',
   ),
   (
     'What happens to my photo?',
-    'It is used to analyse your room and generate your design. See the Privacy '
-        'policy in Profile for full details.',
+    'Your photo is sent to our AI providers (Anthropic and OpenAI) to analyse '
+        'the room and create the render. We don\'t keep the original photo; only '
+        'the generated design image is saved with your design. See the Privacy '
+        'policy in Profile for details.',
   ),
 ];
 
