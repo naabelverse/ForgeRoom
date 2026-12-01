@@ -181,7 +181,8 @@ class _SupportMessageSheetState extends State<_SupportMessageSheet> {
         throw msg ?? 'Could not send your message. Please try again.';
       }
       final messenger = ScaffoldMessenger.of(context);
-      Navigator.of(context).pop();
+      // Close Help & support too: a snackbar draws under any open sheet.
+      Navigator.of(context).popUntil((r) => r is! ModalBottomSheetRoute);
       messenger.showSnackBar(
         const SnackBar(content: Text('Message sent. We\'ll reply by email.')),
       );
