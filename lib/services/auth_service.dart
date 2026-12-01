@@ -211,6 +211,22 @@ class AuthService {
     throw AuthException(body['error']?.toString() ?? 'Could not update profile.');
   }
 
+  /// Permanently deletes the signed-in account and all its designs, then
+  /// clears the local session. Password accounts must pass [password].
+  Future<void> deleteAccount({String? password}) async {
+    if (_token == null) {
+      throw AuthException('You must be signed in to delete your account.');
+    }
+    final res = await http.delete(
+      Uri.parse('${AppConstants.apiBaseUrl}/api/auth/me'),
+      headers: authHeaders(),
+      body: jsonEncode({if (password != null) 'password': password}),
+    );
+    final body = _decodeBody(res);
+    if (res.statusCode >= 200 && res.statusCode < 300) return logout();
+    throw AuthException(body['error']?.toString() ?? 'Could not delete account.');
+  }
+
   Future<void> logout() async {
     _token = null;
     _user = null;

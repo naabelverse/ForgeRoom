@@ -73,6 +73,11 @@ class AuthNotifier extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> deleteAccount({String? password}) async {
+    await service.deleteAccount(password: password);
+    notifyListeners();
+  }
+
   Future<void> logout() async {
     await service.logout();
     notifyListeners();

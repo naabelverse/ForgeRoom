@@ -86,6 +86,19 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _deleteAccount(BuildContext context, bool hasPassword) async {
+    final deleted = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => _DeleteAccountDialog(hasPassword: hasPassword),
+    );
+    if (deleted != true || !context.mounted) return;
+    Navigator.pushAndRemoveUntil(
+      context,
+      ForgeAnimations.fadeThrough(const LoginScreen()),
+      (_) => false,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthNotifier>();
@@ -148,6 +161,15 @@ class ProfileScreen extends StatelessWidget {
                     icon: Icons.lock_outline_rounded,
                     label: 'Change password',
                     onTap: () => _changePassword(
+                      context,
+                      user?.hasPassword ?? true,
+                    ),
+                  ),
+                  _MenuItem(
+                    icon: Icons.delete_outline_rounded,
+                    label: 'Delete account',
+                    color: ForgeColors.forgeError,
+                    onTap: () => _deleteAccount(
                       context,
                       user?.hasPassword ?? true,
                     ),
@@ -2060,8 +2082,134 @@ class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
   }
 }
 
+/// Confirms a permanent account deletion. Email/password accounts re-enter
+/// their password (checked server-side); Google accounts just confirm.
+/// Pops `true` once the account is gone and the session is cleared.
+class _DeleteAccountDialog extends StatefulWidget {
+  const _DeleteAccountDialog({required this.hasPassword});
+  final bool hasPassword;
+
+  @override
+  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  final _password = TextEditingController();
+  bool _show = false;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _delete() async {
+    if (widget.hasPassword && _password.text.isEmpty) {
+      setState(() => _error = 'Enter your password to confirm');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await context.read<AuthNotifier>().deleteAccount(
+            password: widget.hasPassword ? _password.text : null,
+          );
+      if (mounted) Navigator.pop(context, true);
+    } on AuthException catch (e) {
+      if (mounted) setState(() => (_busy = false, _error = e.message));
+    } catch (_) {
+      if (mounted) {
+        setState(() => (_busy = false, _error = 'Something went wrong. Please try again.'));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(ForgeRadius.card),
+      ),
+      title: Text(
+        'Delete account?',
+        style: ForgeType.display(
+          color: ForgeColors.forgeBlack,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'This permanently deletes your account and all your saved designs, '
+              'images and feedback. It can\'t be undone.',
+              style: ForgeType.ui(color: ForgeColors.forgeSlate, height: 1.45),
+            ),
+            if (widget.hasPassword) ...[
+              const SizedBox(height: 18),
+              _PasswordField(
+                label: 'PASSWORD',
+                controller: _password,
+                obscure: !_show,
+                onToggle: () => setState(() => _show = !_show),
+                enabled: !_busy,
+                error: _error,
+                autofocus: true,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _delete(),
+              ),
+            ] else if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _error!,
+                style: ForgeType.ui(color: ForgeColors.forgeError, fontSize: 12),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.pop(context, false),
+          child: Text(
+            'Cancel',
+            style: ForgeType.ui(color: ForgeColors.forgeBlack),
+          ),
+        ),
+        TextButton(
+          onPressed: _busy ? null : _delete,
+          child: _busy
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: ForgeColors.forgeError,
+                  ),
+                )
+              : Text(
+                  'Delete',
+                  style: ForgeType.ui(
+                    color: ForgeColors.forgeError,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+        ),
+      ],
+    );
+  }
+}
+
 /// A labelled, obscured password input with a show/hide eye toggle and an
-/// optional inline error — used three times in [_ChangePasswordSheet].
+/// optional inline error — used in [_ChangePasswordSheet] and
+/// [_DeleteAccountDialog].
 class _PasswordField extends StatelessWidget {
   const _PasswordField({
     required this.label,

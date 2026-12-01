@@ -4,6 +4,7 @@ const User = require('../models/User');
 const Otp = require('../models/Otp');
 const { authRequired, signToken } = require('../middleware/auth');
 const { sendOtpEmail } = require('../utils/mailer');
+const { deleteAccount } = require('../utils/deleteAccount');
 
 const router = express.Router();
 
@@ -276,6 +277,33 @@ router.patch('/me', authRequired, async (req, res, next) => {
 
     await user.save();
     res.json({ user });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// DELETE /me { password? } — the signed-in user deletes their own account and
+// all its data. Password accounts must re-enter the password, so a stolen
+// session token alone can't wipe the account. Admins are refused here so the
+// admin console can't be locked out by accident.
+router.delete('/me', authRequired, async (req, res, next) => {
+  try {
+    const user = await User.findById(req.userId);
+    if (!user) return res.status(404).json({ error: 'User not found' });
+    if (user.role === 'admin') {
+      return res.status(403).json({ error: 'Admin accounts cannot be deleted from the app.' });
+    }
+    if (user.passwordHash) {
+      const { password } = req.body || {};
+      if (typeof password !== 'string' || !password) {
+        return res.status(400).json({ error: 'Enter your password to confirm.' });
+      }
+      if (!(await user.verifyPassword(password))) {
+        return res.status(401).json({ error: 'Password is incorrect.' });
+      }
+    }
+    await deleteAccount(user);
+    res.json({ ok: true });
   } catch (err) {
     next(err);
   }
