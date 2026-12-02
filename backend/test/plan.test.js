@@ -94,6 +94,17 @@ test('createPass with an active pass and 3 left: carryOver 3, old pass periodEnd
   assert.equal(old.periodEnd.getTime(), NOW.getTime());
 });
 
+test('createPass: a failed create leaves the old pass and the user untouched', async () => {
+  const { passes, user } = store(() => 22);
+  const end = new Date(NOW.getTime() + 86400000);
+  const old = { _id: 'old', status: 'paid', periodStart: new Date(NOW.getTime() - 86400000), periodEnd: end, carryOver: 0 };
+  passes.push(old);
+  Payment.create = async () => { throw new Error('db down'); };
+  await assert.rejects(createPass(UID, { source: 'admin', amount: '0.00' }, NOW), /db down/);
+  assert.equal(old.periodEnd, end);
+  assert.equal(user.proUntil, undefined);
+});
+
 test('two createPass calls at once carry over once', async () => {
   store();
   const [a, b] = await Promise.all([

@@ -49,16 +49,21 @@ class DesignFlowProvider extends ChangeNotifier {
 
   Billing? billingState;
 
+  int _billingGen = 0; // bumped on sign-out so an in-flight refresh is dropped
+
   Future<void> refreshBilling() async {
+    final gen = _billingGen;
+    Billing? result;
     try {
-      billingState = await billing.me();
-    } catch (_) {
-      billingState = null;
-    }
+      result = await billing.me();
+    } catch (_) {}
+    if (gen != _billingGen) return;
+    billingState = result;
     notifyListeners();
   }
 
   void clearBilling() {
+    _billingGen++;
     billingState = null;
     notifyListeners();
   }

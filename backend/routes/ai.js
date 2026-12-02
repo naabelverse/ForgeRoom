@@ -5,7 +5,7 @@ const ApiUsage = require('../models/ApiUsage');
 const Generation = require('../models/Generation');
 const { getBilling } = require('../utils/plan');
 const { withUserLock } = require('../utils/userLock');
-const { STEP_LIMITS, TICKET_MS, llmPlanOk } = require('../utils/billing');
+const { STEP_LIMITS, TICKET_MS } = require('../utils/billing');
 
 const router = express.Router();
 
@@ -46,6 +46,7 @@ const STEP_ORDER = {
   ikea: { status: 'counted' },
   image: { status: 'counted' },
 };
+const VLM_ONLY = { 'steps.llm': 0 };
 const TICKET_ERROR = {
   error: 'This design session expired. Please close and reopen the app.',
   code: 'generation_invalid',
@@ -77,10 +78,11 @@ function ticket(kind) {
 
 // Writes the ticket outcome. A failed write is logged and never fails the
 // request: the upstream call already happened (and was paid for). Only a
-// still-reserved ticket changes, so a late vlm outcome can't undo a counted one.
-async function setTicket(req, fields) {
+// still-reserved ticket changes, so a late vlm outcome can't undo a counted one;
+// `extra` narrows it further (vlm outcomes must not land once llm has started).
+async function setTicket(req, fields, extra) {
   try {
-    await Generation.updateOne({ _id: req.generation._id, status: 'reserved' }, fields);
+    await Generation.updateOne({ _id: req.generation._id, status: 'reserved', ...extra }, fields);
   } catch (e) {
     console.error('[ticket] update failed:', e.message);
   }
@@ -147,21 +149,22 @@ async function askClaude(req, kind, messages) {
 }
 
 // askClaude, then the ticket outcome (awaited), then the reply.
-// llm: counted on a parseable plan, else released. vlm: vlmOk on success,
+// llm: counted on any 2xx non-refusal reply (even one the app can't parse, so a
+// direct caller can't get free Claude calls), else released. vlm: vlmOk on success,
 // untouched on 503 (no key), else released.
 async function runClaude(req, res, next, kind, messages) {
   let out;
   try {
     out = await askClaude(req, kind, messages);
   } catch (err) {
-    await setTicket(req, { status: 'released' });
+    await setTicket(req, { status: 'released' }, kind === 'vlm' ? VLM_ONLY : undefined);
     return next(err);
   }
   const { status, body } = out;
   const fields = kind === 'llm'
-    ? { status: status === 200 && llmPlanOk(body) ? 'counted' : 'released' }
+    ? { status: status === 200 ? 'counted' : 'released' }
     : status === 200 ? { vlmOk: true } : status === 503 ? null : { status: 'released' };
-  if (fields) await setTicket(req, fields);
+  if (fields) await setTicket(req, fields, kind === 'vlm' ? VLM_ONLY : undefined);
   res.status(status).json(body);
 }
 

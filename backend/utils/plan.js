@@ -45,14 +45,15 @@ const createPass = (userId, { source, amount, grantedBy }, now = new Date()) =>
         usageFilter(userId, 'pro', { start: old.periodStart, end: old.periodEnd }, now)
       );
       carryOver = Math.max(0, PRO_QUOTA + (old.carryOver || 0) - used);
-      await Payment.updateOne({ _id: old._id }, { periodEnd: now });
     }
     const _id = new mongoose.Types.ObjectId();
     const periodEnd = new Date(now.getTime() + PASS_MS);
+    // Create first: if it fails, the user keeps the old pass.
     const pay = await Payment.create({
       _id, userId, orderNumber: 'AD' + _id, amount, source, grantedBy,
       status: 'paid', periodStart: now, periodEnd, carryOver,
     });
+    if (old) await Payment.updateOne({ _id: old._id }, { periodEnd: now });
     await User.updateOne({ _id: userId }, { proUntil: periodEnd });
     return pay;
   });

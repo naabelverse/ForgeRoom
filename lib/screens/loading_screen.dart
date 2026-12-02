@@ -55,12 +55,13 @@ class _LoadingScreenState extends State<LoadingScreen> {
 
             if (flow.stage == DesignFlowStage.quotaExceeded && !_handledQuota && flow.billingState != null) {
               _handledQuota = true;
+              final billing = flow.billingState!;
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 if (!mounted) return;
                 // Back to the form, then the paywall over it.
                 final nav = Navigator.of(context);
                 nav.pop();
-                showPaywall(nav.context, flow.billingState!);
+                showPaywall(nav.context, billing);
               });
             }
 

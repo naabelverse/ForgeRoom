@@ -164,12 +164,48 @@ test('llm success with a parseable plan counts the ticket; a second llm is rejec
   });
 });
 
-test('llm end_turn with bad JSON releases the ticket', async () => {
+test('llm counts any 2xx non-refusal reply, even unparseable or max_tokens', async () => {
+  for (const reply of [okReply('not json'), { ...okReply('{"title"'), stop_reason: 'max_tokens' }]) {
+    const id = stub.add();
+    await withClient(reply, async () => {
+      assert.equal((await call('llm', id)).status, 200);
+      assert.equal(stub.rows.get(id).status, 'counted');
+    });
+  }
+});
+
+test('llm refusal (422) releases the ticket', async () => {
   const id = stub.add();
-  await withClient(okReply('not json'), async () => {
-    assert.equal((await call('llm', id)).status, 200);
+  await withClient({ stop_reason: 'refusal', usage: {} }, async () => {
+    assert.equal((await call('llm', id)).status, 422);
     assert.equal(stub.rows.get(id).status, 'released');
   });
+});
+
+test('a vlm failure finishing while llm is in flight does not release the ticket', async () => {
+  const id = stub.add();
+  let releaseVlm, releaseLlm;
+  const vlmGate = new Promise((r) => (releaseVlm = r));
+  const llmGate = new Promise((r) => (releaseLlm = r));
+  aiRouter.__setClient({ beta: { messages: { create: async ({ messages }) => {
+    if (Array.isArray(messages[0].content)) { await vlmGate; return { stop_reason: 'refusal', usage: {} }; }
+    await llmGate;
+    return okReply('{"title":"t"}');
+  } } } });
+  try {
+    const vlm = call('vlm', id);
+    await new Promise((r) => setTimeout(r, 50));
+    const llm = call('llm', id);
+    await new Promise((r) => setTimeout(r, 50));
+    releaseVlm();
+    assert.equal((await vlm).status, 422);
+    assert.equal(stub.rows.get(id).status, 'reserved');
+    releaseLlm();
+    assert.equal((await llm).status, 200);
+    assert.equal(stub.rows.get(id).status, 'counted');
+  } finally {
+    aiRouter.__setClient(null);
+  }
 });
 
 test('vlm success marks vlmOk; a second vlm and a vlm after llm are rejected', async () => {

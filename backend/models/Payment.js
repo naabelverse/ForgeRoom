@@ -3,7 +3,7 @@ const mongoose = require('mongoose');
 // One Pro pass purchase (or admin grant).
 const paymentSchema = new mongoose.Schema(
   {
-    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, // unset when the account is deleted
     orderNumber: { type: String, required: true, unique: true },
     amount: { type: String, required: true }, // "9.90"
     status: { type: String, enum: ['pending', 'paid', 'failed', 'cancelled'], default: 'pending' },

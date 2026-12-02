@@ -1,7 +1,7 @@
 // Pure billing helpers (no server, no Mongo). Run: npm test
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { freeWindow, usageFilter, llmPlanOk, toCents, TICKET_MS } = require('../utils/billing');
+const { freeWindow, usageFilter, toCents, TICKET_MS } = require('../utils/billing');
 
 test('freeWindow rolls over at KL midnight on the 1st', () => {
   const dec = freeWindow(new Date('2026-12-31T15:59:59Z'));
@@ -24,16 +24,6 @@ test('usageFilter counts counted, fresh reserved and vlmOk reserved only', () =>
     { status: 'reserved', vlmOk: true },
   ]);
   assert.equal(TICKET_MS, 15 * 60000);
-});
-
-test('llmPlanOk accepts only a finished reply with parseable JSON', () => {
-  const msg = (stop_reason, text) => ({ stop_reason, content: text === null ? [] : [{ type: 'text', text }] });
-  assert.equal(llmPlanOk(msg('end_turn', 'x {"title":"a"} y')), true);
-  assert.equal(llmPlanOk(msg('max_tokens', '{"title":"a"}')), false);
-  assert.equal(llmPlanOk(msg('refusal', '{"title":"a"}')), false);
-  assert.equal(llmPlanOk(msg('end_turn', '{bad json')), false);
-  assert.equal(llmPlanOk(msg('end_turn', null)), false);
-  assert.equal(llmPlanOk(null), false);
 });
 
 test('toCents parses money strings and numbers', () => {

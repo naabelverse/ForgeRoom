@@ -26,26 +26,10 @@ function usageFilter(userId, plan, { start, end }, now) {
   };
 }
 
-// True when the Claude reply finished normally and holds a parseable JSON
-// object, mirroring LlmService._parseJsonDraft on the client.
-function llmPlanOk(msg) {
-  if (msg?.stop_reason !== 'end_turn') return false;
-  const text = (msg.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('');
-  const start = text.indexOf('{');
-  const end = text.lastIndexOf('}');
-  if (start < 0 || end <= start) return false;
-  try {
-    JSON.parse(text.slice(start, end + 1));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 // "9.90" / "9.9" / 9.9 -> 990; anything else -> null.
 function toCents(amount) {
   const s = String(amount).trim();
   return /^\d+(\.\d{1,2})?$/.test(s) ? Math.round(Number(s) * 100) : null;
 }
 
-module.exports = { FREE_QUOTA, PRO_QUOTA, PRICE, PASS_MS, TICKET_MS, STEP_LIMITS, freeWindow, usageFilter, llmPlanOk, toCents };
+module.exports = { FREE_QUOTA, PRO_QUOTA, PRICE, PASS_MS, TICKET_MS, STEP_LIMITS, freeWindow, usageFilter, toCents };

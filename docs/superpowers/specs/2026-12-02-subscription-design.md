@@ -141,11 +141,9 @@ New flow:
    a design plan being counted first. (The client already calls them in this
    order, `design_flow_provider.dart:153-221`.)
 3. When `/llm` finishes:
-   - On a 2xx answer that is not a refusal, the status becomes `counted`,
-     but only if `stop_reason` is `end_turn` and the reply text contains a
-     JSON object that parses (the same extraction `LlmService._parseJsonDraft`
-     does on the client). Otherwise the user gets an error and no design, so
-     the run is `released` *(my call)*.
+   - On a 2xx answer that is not a refusal, the status becomes `counted`.
+     This holds even when the app can't parse the plan (cut-off or bad JSON),
+     so a direct caller can't get free Claude calls.
    - On an error, a refusal, or 503 (not configured), the status becomes
      `released`.
    When `/vlm` finishes:
@@ -615,7 +613,8 @@ sees. "Billing" means the `billing` object from section 2.
 |---|---|
 | `/vlm` error or refusal | `released`. Error screen. Not counted |
 | `/vlm` 503 (no key) | stays `reserved`, mock analysis, run continues |
-| `/llm` error, refusal, 503, cut-off or bad JSON | `released`. Error screen (or mock in demo mode). Not counted |
+| `/llm` error, refusal or 503 | `released`. Error screen (or mock in demo mode). Not counted |
+| `/llm` 2xx the app can't parse (cut-off or bad JSON) | `counted`. Error screen. A paid reply counts so a direct caller can't get free Claude calls |
 | `/ikea` fails | product falls back to a search link. Still counted |
 | `/image` fails | placeholder image. Still counted |
 | App closed before `/llm` was sent | without `vlmOk` the slot comes back after 15 min; with `vlmOk` it counts |
