@@ -35,9 +35,11 @@ class QuotaPill extends StatelessWidget {
     if (b.isAdmin || b.remaining == null || b.quota == null) return const SizedBox.shrink();
     final dots = !b.isPro && b.quota! <= 5;
     return Semantics(
+      container: true, // its own node, not merged into the page header
       button: true,
       label: '${b.remaining} ${b.isPro ? 'Pro' : 'free'} designs left. See plans',
-      excludeSemantics: true,
+      excludeSemantics: true, // drops the InkWell's tap action, so give it here
+      onTap: () => showPaywall(context, b),
       child: InkWell(
         borderRadius: BorderRadius.circular(999),
         onTap: () => showPaywall(context, b),
