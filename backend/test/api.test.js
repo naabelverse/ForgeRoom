@@ -212,7 +212,9 @@ test('DELETE /api/auth/me needs the password, refuses admins, then wipes the acc
   const Image = require('../models/Image');
   const Otp = require('../models/Otp');
   const SupportMessage = require('../models/SupportMessage');
-  const models = [Design, Image, Feedback, Otp, SupportMessage];
+  const Generation = require('../models/Generation');
+  const Payment = require('../models/Payment');
+  const models = [Design, Image, Feedback, Otp, SupportMessage, Generation];
   const orig = models.map((m) => m.deleteMany);
   const origDeleteOne = User.deleteOne;
   const wiped = [];
@@ -221,6 +223,9 @@ test('DELETE /api/auth/me needs the password, refuses admins, then wipes the acc
   const origUnlink = ApiUsage.updateMany;
   const unlinked = [];
   ApiUsage.updateMany = async (filter, update) => unlinked.push([filter, update]);
+  const origPay = Payment.updateMany;
+  const payUnlinked = [];
+  Payment.updateMany = async (filter, update) => payUnlinked.push([filter, update]);
   let role = 'user';
   let passwordHash = 'h';
   User.findById = async (id) => ({
@@ -240,7 +245,10 @@ test('DELETE /api/auth/me needs the password, refuses admins, then wipes the acc
     assert.deepEqual(wiped, []);
     role = 'user';
     assert.equal((await del({ password: 'right' })).status, 200);
-    assert.deepEqual(wiped.sort(), ['Design', 'Feedback', 'Image', 'Otp', 'SupportMessage', 'User']);
+    assert.deepEqual(wiped.sort(), ['Design', 'Feedback', 'Generation', 'Image', 'Otp', 'SupportMessage', 'User']);
+    // Payments stay for revenue but lose the link too.
+    assert.equal(payUnlinked.length, 1);
+    assert.deepEqual(payUnlinked[0][1], { $unset: { userId: 1 } });
     // Usage rows stay for cost totals but lose the link to the deleted user.
     assert.equal(unlinked.length, 1);
     assert.deepEqual(unlinked[0][1], { $unset: { userId: 1 } });
@@ -250,6 +258,7 @@ test('DELETE /api/auth/me needs the password, refuses admins, then wipes the acc
     models.forEach((m, i) => (m.deleteMany = orig[i]));
     User.deleteOne = origDeleteOne;
     ApiUsage.updateMany = origUnlink;
+    Payment.updateMany = origPay;
     User.findById = activeUser;
   }
 });

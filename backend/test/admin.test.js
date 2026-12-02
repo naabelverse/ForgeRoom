@@ -238,3 +238,148 @@ test('CSV export starts with a UTF-8 byte order mark for Excel', async () => {
     Feedback.find = find;
   }
 });
+
+// ---- Pro grants, payments, bayarcash ----
+
+const Payment = require('../models/Payment');
+const Generation = require('../models/Generation');
+const TARGET_ID = '64b0000000000000000000b3';
+
+test('grant pro creates an admin pass and audits it', async () => {
+  users[TARGET_ID] = { _id: TARGET_ID, role: 'user', status: 'active', email: 'u@x.co' };
+  const orig = [Payment.findOne, Payment.create, User.updateOne, Generation.countDocuments];
+  let created = null;
+  let proUntil = null;
+  Payment.findOne = async () => null;
+  Payment.create = async (doc) => ((created = doc), doc);
+  User.updateOne = async (_f, u) => ((proUntil = u.proUntil), {});
+  Generation.countDocuments = async () => 0;
+  audits.length = 0;
+  try {
+    const res = await call('POST', `/api/admin/users/${TARGET_ID}/pro`);
+    assert.equal(res.status, 201);
+    const body = await res.json();
+    assert.equal(created.source, 'admin');
+    assert.equal(created.amount, '0.00');
+    assert.equal(String(created.grantedBy), ADMIN_ID);
+    assert.ok(proUntil instanceof Date);
+    assert.equal(body.payment.source, 'admin');
+    assert.ok(body.billing);
+    assert.equal(audits.length, 1);
+    assert.equal(audits[0].action, 'user.grant_pro');
+    assert.equal(audits[0].targetType, 'user');
+    assert.equal(audits[0].summary, 'Granted 30 days Pro to u@x.co');
+  } finally {
+    [Payment.findOne, Payment.create, User.updateOne, Generation.countDocuments] = orig;
+    delete users[TARGET_ID];
+  }
+});
+
+test('grant pro refuses an admin target', async () => {
+  users[TARGET_ID] = { _id: TARGET_ID, role: 'admin', status: 'active', email: 'a@x.co' };
+  const create = Payment.create;
+  let made = false;
+  Payment.create = async () => ((made = true), {});
+  try {
+    const res = await call('POST', `/api/admin/users/${TARGET_ID}/pro`);
+    assert.equal(res.status, 400);
+    assert.equal(made, false);
+  } finally {
+    Payment.create = create;
+    delete users[TARGET_ID];
+  }
+});
+
+test('end pro cuts passes to now and audits it', async () => {
+  users[TARGET_ID] = { _id: TARGET_ID, role: 'user', status: 'active', email: 'u@x.co' };
+  const orig = [Payment.updateMany, Payment.findOne, User.updateOne, Generation.countDocuments];
+  let cut = null;
+  let ended = null;
+  Payment.updateMany = async (f, u) => ((cut = [f, u]), {});
+  Payment.findOne = async () => null;
+  User.updateOne = async (_f, u) => ((ended = u), {});
+  Generation.countDocuments = async () => 0;
+  audits.length = 0;
+  try {
+    const res = await call('DELETE', `/api/admin/users/${TARGET_ID}/pro`);
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).billing.plan, 'free');
+    assert.equal(String(cut[0].userId), TARGET_ID);
+    assert.ok(cut[1].periodEnd instanceof Date);
+    assert.ok(ended.proUntil instanceof Date);
+    assert.equal(audits[0].action, 'user.end_pro');
+    assert.equal(audits[0].targetType, 'user');
+  } finally {
+    [Payment.updateMany, Payment.findOne, User.updateOne, Generation.countDocuments] = orig;
+    delete users[TARGET_ID];
+  }
+});
+
+test("payments lists with abandoned flag and this month's revenue", async () => {
+  const now = Date.now();
+  const rows = [
+    { _id: 'p1', status: 'pending', createdAt: new Date(now - 2 * 3600000) },
+    { _id: 'p2', status: 'pending', createdAt: new Date(now - 60000) },
+    { _id: 'p3', status: 'paid', createdAt: new Date(now - 2 * 3600000) },
+  ];
+  const chain = { sort: () => chain, skip: () => chain, limit: () => chain, populate: () => chain, select: () => chain, lean: async () => rows };
+  const origFind = Payment.find;
+  const origCount = Payment.countDocuments;
+  let revenueFilter = null;
+  Payment.find = (f, proj) => {
+    if (proj === 'amount') {
+      revenueFilter = f;
+      return Promise.resolve([{ amount: '9.90' }, { amount: '9.90' }, { amount: 'junk' }]);
+    }
+    return chain;
+  };
+  Payment.countDocuments = async () => 3;
+  try {
+    const res = await call('GET', '/api/admin/payments?status=pending');
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.deepEqual(body.items.map((p) => p.abandoned), [true, false, false]);
+    assert.equal(body.total, 3);
+    assert.equal(body.revenueThisMonth, '19.80');
+    assert.equal(revenueFilter.status, 'paid');
+    assert.equal(revenueFilter.source, 'fpx');
+    assert.ok(revenueFilter.createdAt.$gte instanceof Date);
+  } finally {
+    Payment.find = origFind;
+    Payment.countDocuments = origCount;
+  }
+});
+
+test('users list items carry proUntil', async () => {
+  const until = new Date('2027-01-01');
+  const chain = { select: () => chain, sort: () => chain, skip: () => chain, limit: () => chain, lean: async () => [{ _id: TARGET_ID, proUntil: until }] };
+  const [find, count, agg] = [User.find, User.countDocuments, Design.aggregate];
+  User.find = () => chain;
+  User.countDocuments = async () => 1;
+  Design.aggregate = async () => [];
+  try {
+    const body = await (await call('GET', '/api/admin/users')).json();
+    assert.equal(body.items[0].proUntil, until.toISOString());
+  } finally {
+    [User.find, User.countDocuments, Design.aggregate] = [find, count, agg];
+  }
+});
+
+test('system reports bayarcash not configured with no env', async () => {
+  const names = ['BAYARCASH_API_TOKEN', 'BAYARCASH_SECRET_KEY', 'BAYARCASH_PORTAL_KEY', 'BAYARCASH_ENV'];
+  const saved = names.map((n) => process.env[n]);
+  names.forEach((n) => delete process.env[n]);
+  try {
+    assert.equal((await (await call('GET', '/api/admin/system')).json()).bayarcash, 'not configured');
+    process.env.BAYARCASH_API_TOKEN = 'tok-secret';
+    process.env.BAYARCASH_SECRET_KEY = 's';
+    process.env.BAYARCASH_PORTAL_KEY = 'p';
+    const text = await (await call('GET', '/api/admin/system')).text();
+    assert.equal(JSON.parse(text).bayarcash, 'sandbox');
+    assert.ok(!text.includes('tok-secret'));
+    process.env.BAYARCASH_ENV = 'production';
+    assert.equal((await (await call('GET', '/api/admin/system')).json()).bayarcash, 'production');
+  } finally {
+    names.forEach((n, i) => (saved[i] === undefined ? delete process.env[n] : (process.env[n] = saved[i])));
+  }
+});
