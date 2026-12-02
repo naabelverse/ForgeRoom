@@ -59,6 +59,7 @@ void main() {
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
     }, () => MockClient((req) async {
+      if (req.url.path == '/api/billing/me') return http.Response('{}', 404);
       sent.add(req.method);
       return http.Response('{}', 200);
     }));
@@ -85,6 +86,7 @@ void main() {
       await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
     }, () => MockClient((req) async {
+      if (req.url.path == '/api/billing/me') return http.Response('{}', 404);
       sent.add('${req.method} ${req.url.path} ${req.headers['Authorization']} ${req.body}');
       return http.Response('{"ok":true}', 200);
     }));
@@ -110,6 +112,7 @@ void main() {
       await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
     }, () => MockClient((req) async {
+      if (req.url.path == '/api/billing/me') return http.Response('{}', 404);
       sent.add(req.body);
       return http.Response('{"error":"Password is incorrect."}', 401);
     }));

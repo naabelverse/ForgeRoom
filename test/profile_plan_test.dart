@@ -1,0 +1,112 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:forgeroom/providers/auth_notifier.dart';
+import 'package:forgeroom/providers/design_flow_provider.dart';
+import 'package:forgeroom/providers/notifications_provider.dart';
+import 'package:forgeroom/screens/profile_screen.dart';
+import 'package:forgeroom/services/auth_service.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+const _free = {
+  'plan': 'free', 'quota': 2, 'used': 1, 'remaining': 1,
+  'resetsAt': '2027-01-01T00:00:00.000Z', 'price': '9.90',
+  'paymentsEnabled': true, 'canBuy': true, 'payments': [],
+};
+final _pro = {
+  'plan': 'pro', 'quota': 25, 'used': 3, 'remaining': 22,
+  'proUntil': '2027-01-02T12:00:00.000Z', 'price': '9.90',
+  'paymentsEnabled': true, 'canBuy': true,
+  'payments': [
+    {'amount': '9.90', 'status': 'paid', 'source': 'toyyibpay', 'createdAt': '2026-12-03T12:00:00.000Z'},
+    {'amount': '0.00', 'status': 'paid', 'source': 'admin', 'createdAt': '2026-11-03T12:00:00.000Z'},
+    {'amount': '9.90', 'status': 'pending', 'source': 'toyyibpay', 'createdAt': '2026-10-03T12:00:00.000Z'},
+  ],
+};
+
+Future<DesignFlowProvider> open(WidgetTester tester, Map<String, dynamic> billing) async {
+  SharedPreferences.setMockInitialValues({
+    'forge_auth_token': 'tok',
+    'forge_auth_user': jsonEncode({'_id': 'u1', 'name': 'Aina', 'email': 'a@b.co'}),
+  });
+  final auth = AuthService();
+  await auth.loadSession();
+  final flow = DesignFlowProvider(auth: auth);
+  tester.view.physicalSize = const Size(800, 3000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(MultiProvider(
+    providers: [
+      ChangeNotifierProvider(create: (_) => AuthNotifier(auth)),
+      ChangeNotifierProvider<DesignFlowProvider>.value(value: flow),
+      ChangeNotifierProvider(create: (_) => NotificationsProvider()),
+    ],
+    child: const MaterialApp(home: ProfileScreen()),
+  ));
+  await tester.pumpAndSettle();
+  return flow;
+}
+
+http.Client mock(Map<String, dynamic> billing) => MockClient((req) async {
+      if (req.url.path == '/api/billing/me') {
+        return http.Response(jsonEncode(billing), 200);
+      }
+      return http.Response('{}', 200);
+    });
+
+void main() {
+  dotenv.testLoad();
+
+  testWidgets('free plan shows usage and Upgrade to Pro', (tester) async {
+    await http.runWithClient(() async {
+      await open(tester, _free);
+      expect(find.text('Plan'), findsOneWidget);
+      expect(find.text('Free'), findsOneWidget);
+      expect(find.text('1 of 2 used this month'), findsOneWidget);
+      expect(find.text('Upgrade to Pro'), findsOneWidget);
+    }, () => mock(_free));
+  });
+
+  testWidgets('pro plan shows Add 30 days and the payment rows', (tester) async {
+    await http.runWithClient(() async {
+      await open(tester, _pro);
+      expect(find.text('Pro'), findsOneWidget);
+      expect(find.text('3 of 25 used · until 2 Jan'), findsOneWidget);
+      expect(find.text('Add 30 days'), findsOneWidget);
+      expect(find.text('3 Dec 2026 · RM9.90 · Paid'), findsOneWidget);
+      expect(find.text('3 Nov 2026 · RM0.00 · Granted'), findsOneWidget);
+      expect(find.text('3 Oct 2026 · RM9.90 · Pending'), findsOneWidget);
+    }, () => mock(_pro));
+  });
+
+  testWidgets('admin sees only the plan name', (tester) async {
+    final admin = {..._free, 'plan': 'admin', 'quota': null, 'used': null, 'remaining': null};
+    await http.runWithClient(() async {
+      await open(tester, admin);
+      expect(find.text('Admin'), findsOneWidget);
+      expect(find.text('Upgrade to Pro'), findsNothing);
+    }, () => mock(admin));
+  });
+
+  testWidgets('sign out clears billing', (tester) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/google_sign_in'), (_) async => null);
+    await http.runWithClient(() async {
+      final flow = await open(tester, _free);
+      expect(flow.billingState, isNotNull);
+      await tester.scrollUntilVisible(find.text('Sign out'), 200,
+          scrollable: find.byType(Scrollable).first);
+      await tester.tap(find.text('Sign out'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sign out').last);
+      await tester.pumpAndSettle();
+      expect(flow.billingState, isNull);
+    }, () => mock(_free));
+  });
+}

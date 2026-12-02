@@ -84,6 +84,7 @@ void main() {
       await submit(tester, 'Old#Pass1', 'Old#Pass1', 'Old#Pass1');
       expect(find.text('Choose a password different from your current one'), findsOneWidget);
     }, () => MockClient((req) async {
+      if (req.url.path == '/api/billing/me') return http.Response('{}', 404);
       sent.add(req.url.path);
       return http.Response('{}', 200);
     }));
@@ -108,6 +109,7 @@ void main() {
       await tapChangePassword(tester);
       await submit(tester, 'Old#Pass1', 'New#Pass1', 'New#Pass1');
     }, () => MockClient((req) async {
+      if (req.url.path == '/api/billing/me') return http.Response('{}', 404);
       sent.add('${req.method} ${req.url.path} ${req.headers['Authorization']} ${req.body}');
       return http.Response('{"ok":true,"token":"tok2"}', 200);
     }));
