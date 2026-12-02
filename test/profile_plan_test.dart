@@ -95,6 +95,12 @@ void main() {
       await open(tester, free);
       expect(find.text('1 of 2 used this month'), findsOneWidget);
       expect(find.text('Upgrade to Pro'), findsNothing);
+      // The plan name sits at the card's left padding, not centred.
+      final card = find.ancestor(
+          of: find.text('Free'),
+          matching: find.byWidgetPredicate((w) =>
+              w is Container && w.decoration is BoxDecoration && (w.decoration as BoxDecoration).color == Colors.white)).first;
+      expect(tester.getTopLeft(find.text('Free')).dx - tester.getTopLeft(card).dx, lessThan(20));
     }, () => mock(free));
   });
 
