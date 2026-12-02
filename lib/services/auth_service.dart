@@ -16,6 +16,9 @@ class AuthService {
   String? _token;
   AppUser? _user;
 
+  /// Ticket for the design run in progress; sent on every AI call.
+  String? generationId;
+
   String? get token => _token;
   AppUser? get currentUser => _user;
   bool get isAuthenticated => _token != null && _user != null;
@@ -259,6 +262,7 @@ class AuthService {
     return {
       if (json) 'Content-Type': 'application/json',
       if (_token != null) 'Authorization': 'Bearer $_token',
+      if (generationId != null) 'X-Generation-Id': generationId!,
     };
   }
 
