@@ -67,9 +67,9 @@ void main() {
     expect(privacy, contains('support messages'));
   });
 
-  test('legal copy matches the app: free today, no "I Agree" button wording', () {
+  test('legal copy matches the app: Pro is paid, no "I Agree" button wording', () {
     final all = [...termsClauses, ...privacyClauses].map((c) => c.body).join(' ');
-    expect(all, contains('currently free'));
+    expect(all, contains('ForgeRoom Pro is a paid pass'));
     expect(all, isNot(contains('I Agree')));
     expect(all, isNot(contains('generation quotas')));
   });

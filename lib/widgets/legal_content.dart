@@ -43,7 +43,7 @@ const List<LegalClause> termsClauses = [
   LegalClause(
     lead: 'Subscriptions & Termination',
     body:
-        'ForgeRoom is currently free. If we introduce paid plans or credits, their prices, billing and refunds will be shown before you pay and apply to that purchase. We may suspend or terminate accounts that violate these terms, attempt to reverse-engineer the service, or abuse its usage limits.',
+        'Free accounts get a monthly allowance of designs, and ForgeRoom Pro is a paid pass (see above). We may suspend or terminate accounts that violate these terms, attempt to reverse-engineer the service, or abuse its usage limits.',
   ),
   LegalClause(
     lead: 'Liability Limits',
