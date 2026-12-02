@@ -2740,7 +2740,8 @@ class _PlanSectionState extends State<_PlanSection> {
         header: ticket,
         items: [
           if (ticket == null)
-          Padding(
+          Container(
+            width: double.infinity, // else the card's Column centres it
             padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
