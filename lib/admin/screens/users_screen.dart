@@ -12,6 +12,17 @@ import '../widgets/admin_widgets.dart';
 
 String signInMethod(Json u) => '${u['googleId'] ?? ''}'.isEmpty ? 'Email' : 'Google';
 
+bool isPro(Json u) {
+  final until = DateTime.tryParse('${u['proUntil']}');
+  return until != null && until.isAfter(DateTime.now());
+}
+
+String planText(Json u) => u['role'] == 'admin'
+    ? 'Admin'
+    : isPro(u)
+        ? 'Pro until ${fmtDate(u['proUntil'], pattern: 'd MMM')}'
+        : 'Free';
+
 Widget statusChip(Json u) => u['status'] == 'suspended'
     ? const StateChip('Suspended', ChipTone.critical)
     : const StateChip('Active', ChipTone.ok);
@@ -134,6 +145,38 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
     }
   }
 
+  Future<void> _pro(bool grant) async {
+    final ok = await confirmDestructive(
+      context,
+      title: grant ? 'Grant 30 days Pro?' : 'End Pro?',
+      body: grant ? 'They get Pro for 30 days with no payment.' : 'They go back to the free plan right away.',
+      confirmLabel: grant ? 'Grant' : 'End Pro',
+    );
+    if (!ok || !mounted) return;
+    final row = _selected!;
+    setState(() => _busy = true);
+    try {
+      final path = '/api/admin/users/${row['_id']}/pro';
+      if (grant) {
+        await api.post(path, {});
+      } else {
+        await api.delete(path);
+      }
+      final detail = await api.get('/api/admin/users/${row['_id']}');
+      if (!mounted) return;
+      final user = (detail['user'] as Map).cast<String, dynamic>();
+      replaceItem(user);
+      setState(() {
+        _detail = detail;
+        _selected = {...row, ...user};
+      });
+    } on AdminApiException catch (e) {
+      if (mounted) showAdminSnack(context, e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return AdminPage(children: [
@@ -217,6 +260,7 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
                 'Role',
                 width: 70,
                 (u) => u['role'] == 'admin' ? const StateChip('Admin', ChipTone.neutral) : const Text('User')),
+            AdminColumn('Plan', width: 120, (u) => Text(planText(u))),
             const AdminColumn('Status', width: 96, statusChip),
           ],
         )),
@@ -233,6 +277,8 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
     final admin = u['role'] == 'admin';
     final designs = (_detail?['designs'] as List? ?? const []).cast<Json>();
     final feedback = (_detail?['feedback'] as List? ?? const []).cast<Json>();
+    final payments = (_detail?['payments'] as List? ?? const []).cast<Json>();
+    final billing = (_detail?['billing'] as Map?)?.cast<String, dynamic>();
     final muted = ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft);
     return AdminCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -252,6 +298,9 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
         DetailLine('Sign-in method', signInMethod(u)),
         DetailLine('Joined', fmtDate(u['createdAt'])),
         DetailLine('Designs', '${u['designCount'] ?? designs.length}'),
+        DetailLine('Plan', planText(u)),
+        if (billing != null && billing['quota'] != null)
+          DetailLine('Usage this window', '${billing['used']} of ${billing['quota']}'),
         const Divider(height: 24, color: ForgeColors.line),
         if (self)
           Text('This is your account. Another admin has to change it.', style: muted)
@@ -272,6 +321,11 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
                     label: 'Make admin',
                     style: PillStyle.outline,
                     onPressed: _busy ? null : () => _update({'role': 'admin'})),
+            if (!admin)
+              PillButton(
+                  label: 'Grant 30 days Pro', style: PillStyle.outline, onPressed: _busy ? null : () => _pro(true)),
+            if (!admin && isPro(u))
+              PillButton(label: 'End Pro', style: PillStyle.outline, onPressed: _busy ? null : () => _pro(false)),
             PillButton(label: 'Delete account', style: PillStyle.danger, onPressed: _busy ? null : () => _delete(name)),
           ]),
         const Divider(height: 32, color: ForgeColors.line),
@@ -299,6 +353,19 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
               ]),
             ),
         if (_detail != null) ...[
+          const SizedBox(height: 16),
+          eyebrowText('Their payments'),
+          const SizedBox(height: 8),
+          if (payments.isEmpty)
+            Text('No payments.', style: muted)
+          else
+            for (final p in payments)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Text(
+                    '${p['orderNumber']}  RM${p['amount']}  ${p['status']}  ${fmtDate(p['createdAt'], pattern: 'd MMM')}',
+                    style: ForgeType.ui(fontSize: 13, color: ForgeColors.ink)),
+              ),
           const SizedBox(height: 16),
           eyebrowText('Their feedback'),
           const SizedBox(height: 8),

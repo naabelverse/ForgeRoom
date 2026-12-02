@@ -509,10 +509,11 @@ class _KpiStrip extends StatelessWidget {
       _Kpi('Designs', '${kpis['designs'] ?? 0}', '+${kpis['newDesigns'] ?? 0} this week', designs,
           delta: kpis['newDesigns'] as num?),
       _Kpi('Avg rating', '${kpis['avgRating'] ?? 0}', '${kpis['ratingCount'] ?? 0} ratings', const []),
+      _Kpi('Pro users', '${kpis['proUsers'] ?? 0}', 'subscribed', const []),
       _Kpi('Announcements', '${kpis['activeAnnouncements'] ?? 0}', 'active', const []),
     ];
     return LayoutBuilder(builder: (context, box) {
-      final perRow = box.maxWidth >= 1000 ? 5 : (box.maxWidth >= 600 ? 3 : 2);
+      final perRow = box.maxWidth >= 1000 ? 6 : (box.maxWidth >= 600 ? 3 : 2);
       return Container(
         decoration: const BoxDecoration(border: Border(top: BorderSide(color: ForgeColors.ink, width: 2))),
         child: Wrap(children: [
