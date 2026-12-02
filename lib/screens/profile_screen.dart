@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,6 +10,7 @@ import '../providers/auth_notifier.dart';
 import '../providers/design_flow_provider.dart';
 import '../providers/notifications_provider.dart';
 import '../services/auth_service.dart';
+import '../models/billing.dart';
 import '../utils/default_style.dart';
 import '../utils/forge_animations.dart';
 import '../utils/measurement_unit.dart';
@@ -19,6 +21,7 @@ import '../widgets/editorial_header.dart';
 import '../widgets/default_style_sheet.dart';
 import '../widgets/legal_content.dart';
 import '../widgets/measurement_unit_sheet.dart';
+import '../widgets/paywall_sheet.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/support_sheets.dart';
 import 'license_screen.dart';
@@ -80,7 +83,9 @@ class ProfileScreen extends StatelessWidget {
     await context.read<AuthNotifier>().logout();
     if (!context.mounted) return;
     // Don't show this account's designs to whoever signs in next.
-    context.read<DesignFlowProvider>().history = const [];
+    context.read<DesignFlowProvider>()
+      ..history = const []
+      ..clearBilling();
     Navigator.pushAndRemoveUntil(
       context,
       ForgeAnimations.fadeThrough(const LoginScreen()),
@@ -94,7 +99,9 @@ class ProfileScreen extends StatelessWidget {
       builder: (ctx) => _DeleteAccountDialog(hasPassword: hasPassword),
     );
     if (deleted != true || !context.mounted) return;
-    context.read<DesignFlowProvider>().history = const [];
+    context.read<DesignFlowProvider>()
+      ..history = const []
+      ..clearBilling();
     Navigator.pushAndRemoveUntil(
       context,
       ForgeAnimations.fadeThrough(const LoginScreen()),
@@ -139,6 +146,7 @@ class ProfileScreen extends StatelessWidget {
               _StatsRow(history: history, memberSince: user?.createdAt),
             ),
             const SizedBox(height: 18),
+            const _PlanSection(),
             ForgeAnimations.fadeInUp(
               delay: const Duration(milliseconds: 200),
               _MenuSection(
@@ -2633,6 +2641,94 @@ class _NotificationPrefTile extends StatelessWidget {
                   : ForgeColors.forgeSlate.withValues(alpha: 0.4),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+
+/// Profile → Plan: plan name, usage, upgrade button and recent payments.
+class _PlanSection extends StatefulWidget {
+  const _PlanSection();
+
+  @override
+  State<_PlanSection> createState() => _PlanSectionState();
+}
+
+class _PlanSectionState extends State<_PlanSection> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<DesignFlowProvider>().refreshBilling();
+    });
+  }
+
+  static String _status(PaymentEntry p) {
+    if (p.source == 'admin') return 'Granted';
+    switch (p.status) {
+      case 'paid':
+        return 'Paid';
+      case 'pending':
+        return 'Pending';
+      case 'failed':
+        return 'Failed';
+      case 'cancelled':
+        return 'Cancelled';
+      default:
+        return p.status;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final b = context.watch<DesignFlowProvider>().billingState;
+    if (b == null) return const SizedBox.shrink();
+    final name = b.isAdmin ? 'Admin' : (b.isPro ? 'Pro' : 'Free');
+    final usage = b.isAdmin || b.used == null
+        ? null
+        : b.isPro
+            ? '${b.used} of ${b.quota} used · until ${DateFormat('d MMM').format(b.proUntil!)}'
+            : '${b.used} of ${b.quota} used this month';
+    final style = ForgeType.ui(color: ForgeColors.forgeBlack, fontSize: 14);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: _MenuSection(
+        title: 'Plan',
+        items: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name,
+                    style: style.copyWith(fontWeight: FontWeight.w600)),
+                if (usage != null) ...[
+                  const SizedBox(height: 4),
+                  Text(usage,
+                      style: style.copyWith(color: ForgeColors.forgeSlate)),
+                ],
+              ],
+            ),
+          ),
+          if (!b.isAdmin)
+            _MenuItem(
+              icon: Icons.workspace_premium_outlined,
+              label: b.isPro ? 'Add 30 days' : 'Upgrade to Pro',
+              onTap: () => showPaywall(context, b),
+            ),
+          if (!b.isAdmin)
+            for (final p in b.payments.take(5))
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                child: Text(
+                  '${DateFormat('d MMM yyyy').format(p.createdAt)} · RM${p.amount} · ${_status(p)}',
+                  style: style.copyWith(
+                      color: ForgeColors.forgeSlate, fontSize: 13),
+                ),
+              ),
         ],
       ),
     );

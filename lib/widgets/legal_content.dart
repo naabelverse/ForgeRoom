@@ -36,9 +36,14 @@ const List<LegalClause> termsClauses = [
         'You confirm that you own the rights to any photo or text you upload, and grant ForgeRoom a non-exclusive license to process that content through third-party AI providers (such as OpenAI and Anthropic) for the service you requested.',
   ),
   LegalClause(
+    lead: 'ForgeRoom Pro',
+    body:
+        'ForgeRoom Pro costs RM9.90 for 30 days and gives you 25 designs. You pay once by FPX and it does not renew by itself. If you buy again, a new 30-day pass starts today and your unused designs carry over. Free accounts get 2 designs each calendar month (Malaysia time). No refunds for used passes. Contact support@naabel.com within 7 days if a payment did not activate Pro.',
+  ),
+  LegalClause(
     lead: 'Subscriptions & Termination',
     body:
-        'ForgeRoom is currently free. If we introduce paid plans or credits, their prices, billing and refunds will be shown before you pay and apply to that purchase. We may suspend or terminate accounts that violate these terms, attempt to reverse-engineer the service, or abuse its usage limits.',
+        'Free accounts get a monthly allowance of designs, and ForgeRoom Pro is a paid pass (see above). We may suspend or terminate accounts that violate these terms, attempt to reverse-engineer the service, or abuse its usage limits.',
   ),
   LegalClause(
     lead: 'Liability Limits',
@@ -64,9 +69,14 @@ const List<LegalClause> privacyClauses = [
         'Your photo and design details are sent to our AI providers, Anthropic (room analysis and plan) and OpenAI (room render), only to fulfil your request. They process it under their own API terms, which do not use it to train their models by default. We also rely on Google (sign-in), Resend (account and support emails), and Railway and MongoDB Atlas (hosting and storage) to run the service.',
   ),
   LegalClause(
+    lead: 'Payments',
+    body:
+        'Payments are handled by Bayarcash. We send it your name and email for FPX payments. Bayarcash handles your bank details, and ForgeRoom never sees them.',
+  ),
+  LegalClause(
     lead: 'Your Controls',
     body:
-        'You can delete individual designs from your History at any time, or delete your account together with all its designs, images, feedback and support messages from Profile → Delete account. Basic usage logs (no photos or design content) may be kept for cost and reliability tracking. To get a copy of your data, email us.',
+        'You can delete individual designs from your History at any time, or delete your account together with all its designs, images, feedback and support messages from Profile → Delete account. Payment records are kept after deletion, unlinked from your account. Basic usage logs (no photos or design content) may be kept for cost and reliability tracking. To get a copy of your data, email us.',
   ),
   LegalClause(
     lead: 'Contact',

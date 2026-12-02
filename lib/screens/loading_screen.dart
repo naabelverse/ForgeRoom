@@ -9,6 +9,7 @@ import '../utils/forge_animations.dart';
 import '../utils/theme.dart';
 import '../widgets/auth_widgets.dart';
 import '../widgets/forge_button.dart';
+import '../widgets/paywall_sheet.dart';
 import 'report_screen.dart';
 
 /// Shows the pipeline's real stages one at a time, so the wait explains
@@ -26,6 +27,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
   // this screen (e.g. another notifyListeners before navigation completes)
   // must not fire the notification or push the report a second time.
   bool _handledDone = false;
+  bool _handledQuota = false;
 
   static const _stages = [
     (DesignFlowStage.analyzingImage, 'Reading your room photo', 'Looking at the walls, floor and light.'),
@@ -48,6 +50,18 @@ class _LoadingScreenState extends State<LoadingScreen> {
                 // routing on to the report.
                 context.read<NotificationsProvider>().onDesignComplete(flow.report);
                 Navigator.pushReplacement(context, ForgeAnimations.fadeThrough(const ReportScreen()));
+              });
+            }
+
+            if (flow.stage == DesignFlowStage.quotaExceeded && !_handledQuota && flow.billingState != null) {
+              _handledQuota = true;
+              final billing = flow.billingState!;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!mounted) return;
+                // Back to the form, then the paywall over it.
+                final nav = Navigator.of(context);
+                nav.pop();
+                showPaywall(nav.context, billing);
               });
             }
 

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:http/http.dart' as http;
+import '../utils/api_error.dart';
 import '../utils/constants.dart';
 import '../utils/prompt_builder.dart';
 import 'auth_service.dart';
@@ -23,7 +24,8 @@ class VlmService {
     // 503: the backend has no Anthropic key configured.
     if (res.statusCode == 503) return _mockAnalysis();
     if (res.statusCode != 200) {
-      throw Exception('Photo analysis failed (${res.statusCode}): ${res.body}');
+      throw AuthException(apiErrorMessage(res,
+          'Photo analysis failed (${res.statusCode}): ${res.body}'));
     }
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     final text = ((body['content'] as List?) ?? const [])

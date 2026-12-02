@@ -9,6 +9,9 @@ const mongoose = require('mongoose');
 const Announcement = require('../models/Announcement');
 const ApiUsage = require('../models/ApiUsage');
 const IkeaCache = require('../models/IkeaCache');
+const Payment = require('../models/Payment');
+const { getBilling, createPass, endPro } = require('../utils/plan');
+const { toCents } = require('../utils/billing');
 const { version } = require('../package.json');
 const { deleteAccount } = require('../utils/deleteAccount');
 const {
@@ -92,12 +95,33 @@ router.get('/users/:id', wrap(async (req, res) => {
   const found = await targetUser(req, res);
   if (!found || res.headersSent) return;
   const id = found._id;
-  const [user, designs, feedback] = await Promise.all([
+  const [user, designs, feedback, payments, billing] = await Promise.all([
     User.findById(id).select(PUBLIC_USER).lean(),
     Design.find({ userId: id }).sort({ createdAt: -1 }).limit(100).lean(),
     Feedback.find({ userId: id }).sort({ createdAt: -1 }).limit(100).lean(),
+    Payment.find({ userId: id }).sort({ createdAt: -1 }).limit(50).lean(),
+    getBilling(found),
   ]);
-  res.json({ user, designs, feedback });
+  res.json({ user, designs, feedback, billing, payments });
+}));
+
+// POST /users/:id/pro — grants a free 30-day pass (replaces any active one)
+router.post('/users/:id/pro', wrap(async (req, res) => {
+  const target = await targetUser(req, res);
+  if (!target || res.headersSent) return;
+  if (target.role === 'admin') return res.status(400).json({ error: 'Admins already have unlimited designs' });
+  const payment = await createPass(target._id, { source: 'admin', amount: '0.00', grantedBy: req.userId });
+  audit(req, 'user.grant_pro', 'user', target._id, `Granted 30 days Pro to ${target.email || ''}`);
+  res.status(201).json({ payment, billing: await getBilling(target) });
+}));
+
+// DELETE /users/:id/pro — ends any active pass now (fine when there is none)
+router.delete('/users/:id/pro', wrap(async (req, res) => {
+  const target = await targetUser(req, res);
+  if (!target || res.headersSent) return;
+  await endPro(target._id);
+  audit(req, 'user.end_pro', 'user', target._id, `Ended Pro for ${target.email || ''}`);
+  res.json({ billing: await getBilling(target) });
 }));
 
 // PATCH /users/:id { status?, role? }
@@ -311,6 +335,27 @@ router.patch('/support/:id', wrap(async (req, res) => {
   res.json({ message });
 }));
 
+// ---- Payments ----
+
+// GET /payments?status=&page=&limit= — with this KL month's paid FPX revenue.
+// A pending payment older than an hour is flagged abandoned.
+router.get('/payments', wrap(async (req, res) => {
+  const filter = {};
+  if (['pending', 'paid', 'failed', 'cancelled'].includes(req.query.status)) filter.status = req.query.status;
+  const { start, end } = monthRange(klMonth());
+  const [page, paid] = await Promise.all([
+    list(Payment, filter, req.query, { populate: OWNER }),
+    Payment.find({ status: 'paid', source: 'fpx', createdAt: { $gte: start, $lt: end } }, 'amount'),
+  ]);
+  const cents = paid.reduce((sum, p) => sum + (toCents(p.amount) || 0), 0);
+  const cutoff = Date.now() - 3600000;
+  res.json({
+    ...page,
+    items: page.items.map((p) => ({ ...p, abandoned: p.status === 'pending' && new Date(p.createdAt).getTime() < cutoff })),
+    revenueThisMonth: (cents / 100).toFixed(2),
+  });
+}));
+
 // ---- Stats (Overview) ----
 
 const count = (model, filter) => model.countDocuments(filter);
@@ -348,7 +393,7 @@ router.get('/stats', wrap(async (req, res) => {
   const [
     users, newUsers, designs, newDesigns, activeAnnouncements, ratingGroups,
     designDays, userDays, topStyles, topRoomTypes, latestDesigns, comments,
-    lowFeedback, openSupport, failedRenders24h, calls,
+    lowFeedback, openSupport, failedRenders24h, calls, proUsers,
   ] = await Promise.all([
     count(User, {}),
     count(User, { createdAt: { $gte: weekAgo } }),
@@ -377,6 +422,7 @@ router.get('/stats', wrap(async (req, res) => {
     SupportMessage.find({ resolvedAt: null }).populate(...OWNER).sort({ createdAt: -1 }).limit(20).lean(),
     count(ApiUsage, { kind: 'image', ok: false, backfilled: { $ne: true }, createdAt: { $gte: dayAgo } }),
     monthCalls(now),
+    count(User, { proUntil: { $gt: now } }),
   ]);
 
   const ratings = [1, 2, 3, 4, 5].map((r) => ratingGroups.find((g) => g._id === r)?.n || 0);
@@ -389,6 +435,7 @@ router.get('/stats', wrap(async (req, res) => {
     kpis: {
       users,
       newUsers,
+      proUsers,
       designs,
       newDesigns,
       avgRating: ratingCount ? Math.round((ratingSum / ratingCount) * 10) / 10 : 0,
@@ -508,6 +555,9 @@ router.get('/system', wrap(async (_req, res) => {
       resend: has('RESEND_API_KEY'),
       google: has('GOOGLE_CLIENT_ID'),
     },
+    bayarcash: ['BAYARCASH_API_TOKEN', 'BAYARCASH_SECRET_KEY', 'BAYARCASH_PORTAL_KEY'].every(has)
+      ? (process.env.BAYARCASH_ENV === 'production' ? 'production' : 'sandbox')
+      : 'not configured',
     keyExpires: ANTHROPIC_KEY_EXPIRES,
     counts,
   });

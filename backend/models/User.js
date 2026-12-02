@@ -20,6 +20,7 @@ const userSchema = new mongoose.Schema(
     // Bumped when the password changes; tokens carrying an older version are
     // rejected, which signs out every other device.
     tokenVersion: { type: Number, default: 0 },
+    proUntil: { type: Date, default: null }, // end of the current Pro pass
   },
   { timestamps: true }
 );

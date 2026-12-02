@@ -8,6 +8,18 @@ import 'package:http/testing.dart';
 import 'package:forgeroom/providers/design_flow_provider.dart';
 import 'package:forgeroom/services/auth_service.dart';
 
+const _free =
+    '{"plan":"free","quota":3,"used":1,"remaining":2,"resetsAt":null,"proUntil":null,"price":"RM9.90","paymentsEnabled":true,"canBuy":true}';
+
+// Answers the ticket and billing calls every pipeline run makes.
+http.Response? billingRoutes(http.Request req) {
+  if (req.url.path == '/api/ai/generations') {
+    return http.Response('{"generationId":"g1","billing":$_free}', 201);
+  }
+  if (req.url.path == '/api/billing/me') return http.Response(_free, 200);
+  return null;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   dotenv.testLoad(); // AppConstants reads API_BASE_URL via dotenv
@@ -15,7 +27,13 @@ void main() {
   test('photo is sent to /vlm and a 503 (no AI key) yields a demo report',
       () async {
     Map<String, dynamic>? vlmBody;
+    final seen = <String>[];
     final backend = MockClient((req) async {
+      final b = billingRoutes(req);
+      if (b != null) return b;
+      if (req.url.path == '/api/ai/vlm' || req.url.path == '/api/ai/llm') {
+        seen.add(req.headers['X-Generation-Id'] ?? '');
+      }
       if (req.url.path == '/api/ai/vlm') vlmBody = jsonDecode(req.body);
       return http.Response('{"error":"AI provider not configured"}', 503);
     });
@@ -26,6 +44,7 @@ void main() {
 
     expect(p.error, isNull);
     expect(p.stage, DesignFlowStage.done);
+    expect(seen, ['g1', 'g1']);
     expect(vlmBody?['image'], base64Encode([0xFF, 0xD8, 0xFF]));
     expect(vlmBody?['prompt'], contains('Furniture and objects'));
     expect(p.report!.isDemo, isTrue);
@@ -42,6 +61,8 @@ void main() {
           ]
         };
     final backend = MockClient((req) async {
+      final b = billingRoutes(req);
+      if (b != null) return b;
       switch (req.url.path) {
         case '/api/ai/vlm':
           return http.Response(jsonEncode(claude('Grey sofa on the back wall.')), 200);
@@ -76,5 +97,41 @@ void main() {
   test('a keep request in the description keeps that piece', () async {
     final prompt = await renderPrompt('Please keep my grey sofa.');
     expect(prompt, contains('Keep these existing pieces from it, with the same shape and size: grey fabric sofa'));
+  });
+
+  test('a 402 from generations ends in quotaExceeded with no AI call', () async {
+    final paths = <String>[];
+    final backend = MockClient((req) async {
+      paths.add(req.url.path);
+      if (req.url.path == '/api/ai/generations') {
+        return http.Response(
+            '{"error":"x","code":"quota_exceeded","billing":${_free.replaceFirst('"remaining":2', '"remaining":0')}}',
+            402);
+      }
+      return http.Response(_free, 200);
+    });
+    final auth = AuthService();
+    final p = DesignFlowProvider(auth: auth);
+    await http.runWithClient(p.runDesignPipeline, () => backend);
+    expect(p.stage, DesignFlowStage.quotaExceeded);
+    expect(p.billingState!.isOut, isTrue);
+    expect(paths.where((x) => x.startsWith('/api/ai/') && x != '/api/ai/generations'), isEmpty);
+    expect(auth.generationId, isNull);
+  });
+
+  test('a 403 generation_invalid shows the server message, not JSON', () async {
+    final backend = MockClient((req) async {
+      final b = billingRoutes(req);
+      if (b != null) return b;
+      return http.Response(
+          '{"error":"This design session expired. Please close and reopen the app.","code":"generation_invalid"}',
+          403);
+    });
+    final p = DesignFlowProvider(auth: AuthService())
+      ..setPhoto(Uint8List.fromList([0xFF, 0xD8, 0xFF]));
+    await http.runWithClient(p.runDesignPipeline, () => backend);
+    expect(p.stage, DesignFlowStage.error);
+    expect(p.error, contains('close and reopen'));
+    expect(p.error, isNot(contains('{')));
   });
 }

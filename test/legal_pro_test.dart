@@ -1,0 +1,18 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:forgeroom/widgets/legal_content.dart';
+
+void main() {
+  testWidgets('legal content states the Pro refund policy and names Bayarcash', (tester) async {
+    tester.view.physicalSize = const Size(1080, 20000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(body: SingleChildScrollView(child: LegalContent())),
+    ));
+
+    expect(find.text('ForgeRoom Pro'), findsOneWidget);
+    expect(find.textContaining('No refunds for used passes', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Bayarcash', findRichText: true), findsOneWidget);
+  });
+}

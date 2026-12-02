@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
+import '../models/billing.dart';
+import '../services/billing_service.dart';
 import '../models/design_report.dart';
 import '../models/furniture_product.dart';
 import '../utils/default_style.dart';
@@ -16,6 +19,7 @@ enum DesignFlowStage {
   fetchingProducts,
   renderingImage,
   done,
+  quotaExceeded,
   error,
 }
 
@@ -27,11 +31,13 @@ class DesignFlowProvider extends ChangeNotifier {
     FurnitureApiService? furniture,
     StorageService? storage,
     ImageGenService? imageGen,
+    BillingService? billing,
   })  : vlm = vlm ?? VlmService(auth),
         llm = llm ?? LlmService(auth),
         furniture = furniture ?? FurnitureApiService(auth),
         storage = storage ?? StorageService(auth),
-        imageGen = imageGen ?? ImageGenService(auth);
+        imageGen = imageGen ?? ImageGenService(auth),
+        billing = billing ?? BillingService(auth);
 
   final AuthService auth;
   final VlmService vlm;
@@ -39,6 +45,28 @@ class DesignFlowProvider extends ChangeNotifier {
   final FurnitureApiService furniture;
   final StorageService storage;
   final ImageGenService imageGen;
+  final BillingService billing;
+
+  Billing? billingState;
+
+  int _billingGen = 0; // bumped on sign-out so an in-flight refresh is dropped
+
+  Future<void> refreshBilling() async {
+    final gen = _billingGen;
+    Billing? result;
+    try {
+      result = await billing.me();
+    } catch (_) {}
+    if (gen != _billingGen) return;
+    billingState = result;
+    notifyListeners();
+  }
+
+  void clearBilling() {
+    _billingGen++;
+    billingState = null;
+    notifyListeners();
+  }
 
   Uint8List? roomPhoto;
   String description = '';
@@ -155,6 +183,7 @@ class DesignFlowProvider extends ChangeNotifier {
     report = null;
 
     try {
+      auth.generationId = await billing.startGeneration();
       stage = DesignFlowStage.analyzingImage;
       notifyListeners();
 
@@ -246,10 +275,17 @@ class DesignFlowProvider extends ChangeNotifier {
 
       stage = DesignFlowStage.done;
       notifyListeners();
+    } on QuotaExceeded catch (e) {
+      billingState = e.billing;
+      stage = DesignFlowStage.quotaExceeded;
+      notifyListeners();
     } catch (e) {
       error = e.toString();
       stage = DesignFlowStage.error;
       notifyListeners();
+    } finally {
+      auth.generationId = null;
+      unawaited(refreshBilling());
     }
   }
 

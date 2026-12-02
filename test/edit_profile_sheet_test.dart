@@ -64,6 +64,7 @@ Future<void> tapSave(WidgetTester tester) async {
 
 /// Records each request and answers PATCH /api/auth/me like the server does.
 MockClient backend(List<String> sent) => MockClient((req) async {
+      if (req.url.path == '/api/billing/me') return http.Response('{}', 404);
       sent.add('${req.method} ${req.url.path} ${req.body}');
       final name = (jsonDecode(req.body) as Map)['name'];
       return http.Response(

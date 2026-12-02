@@ -13,6 +13,7 @@ import '../utils/theme.dart';
 import '../widgets/editorial_header.dart';
 import '../widgets/forge_button.dart';
 import '../widgets/measurement_unit_sheet.dart';
+import '../widgets/paywall_sheet.dart';
 import '../widgets/style_picker_sheet.dart';
 import 'loading_screen.dart';
 
@@ -46,6 +47,7 @@ class _InputScreenState extends State<InputScreen> {
     // once the user (or an Explore deep-link) has already chosen a style for
     // this design, so a per-design choice always wins over the default.
     context.read<DesignFlowProvider>().loadDefaultStyle();
+    context.read<DesignFlowProvider>().refreshBilling();
     // Reflect a description seeded from Explore (moods pre-fill it). Fresh
     // designs have an empty description, so this is a no-op for them.
     _description.text = context.read<DesignFlowProvider>().description;
@@ -142,6 +144,11 @@ class _InputScreenState extends State<InputScreen> {
 
   void _submit() {
     final p = context.read<DesignFlowProvider>();
+    final b = p.billingState;
+    if (b != null && b.isOut) {
+      showPaywall(context, b);
+      return;
+    }
     p.setDescription(_description.text.trim());
     // Fields are entered in the user's chosen unit; convert back to the metres
     // the design flow and AI prompt work in.
@@ -163,6 +170,7 @@ class _InputScreenState extends State<InputScreen> {
       if ([_length, _width, _height].any((c) => _metresFrom(c.text) == null)) 'the room size',
     ];
     final canSubmit = missing.isEmpty;
+    final quota = flow.billingState == null ? '' : quotaLine(flow.billingState!);
 
     // "Style" is mood-aware: a mood (the single source of truth in the flow)
     // drives a "Suggested for this mood" featured set; otherwise the "Popular"
@@ -277,6 +285,11 @@ class _InputScreenState extends State<InputScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ForgeButton(label: 'Generate design', icon: Icons.auto_awesome, onPressed: canSubmit ? _submit : null),
+              if (quota.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: ForgeSpace.sm),
+                  child: Text(quota, textAlign: TextAlign.center, style: ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft)),
+                ),
               AnimatedSize(
                 duration: ForgeMotion.fast,
                 curve: ForgeMotion.easeOut,

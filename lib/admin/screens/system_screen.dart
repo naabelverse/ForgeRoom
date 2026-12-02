@@ -125,6 +125,11 @@ class _SystemScreenState extends State<SystemScreen> {
       ),
       const SizedBox(height: 20),
       AdminCard(
+        child: Text('Bayarcash: ${d['bayarcash'] ?? 'not configured'}',
+            style: ForgeType.ui(fontSize: 14, fontWeight: FontWeight.w600, color: ForgeColors.ink)),
+      ),
+      const SizedBox(height: 20),
+      AdminCard(
         title: 'Collections',
         child: counts == null
             ? Text('Counts are unavailable while the database is disconnected.',

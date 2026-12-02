@@ -1,0 +1,31 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:forgeroom/models/billing.dart';
+import 'package:forgeroom/providers/design_flow_provider.dart';
+import 'package:forgeroom/services/auth_service.dart';
+import 'package:forgeroom/services/billing_service.dart';
+
+class _SlowBilling extends BillingService {
+  _SlowBilling() : super(AuthService());
+  final reply = Completer<Billing>();
+  @override
+  Future<Billing> me() => reply.future;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('a refresh in flight at sign-out does not repopulate billingState', () async {
+    SharedPreferences.setMockInitialValues({});
+    final slow = _SlowBilling();
+    final flow = DesignFlowProvider(auth: AuthService(), billing: slow);
+    final pending = flow.refreshBilling();
+    flow.clearBilling();
+    slow.reply.complete(Billing(plan: 'free', quota: 2, used: 0, remaining: 2, price: '15', paymentsEnabled: false, canBuy: false));
+    await pending;
+    expect(flow.billingState, isNull);
+  });
+}
