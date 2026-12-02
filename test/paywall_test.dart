@@ -33,8 +33,10 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('quotaLine copy', () {
-    expect(quotaLine(_free(1)), '1 of 2 free designs left this month');
-    expect(quotaLine(_pro(18)), '18 of 25 designs left · Pro until 2 Jan');
+    expect(quotaLine(_free(2)), '');
+    expect(quotaLine(_free(1)), 'Uses your last free design this month');
+    expect(quotaLine(_pro(1)), 'Uses your last design in this pass');
+    expect(quotaLine(_pro(18)), '');
     expect(quotaLine(_free(0)), 'No free designs left. Resets 1 Jan');
     expect(quotaLine(_pro(0)), 'No designs left in this pass. Pro until 2 Jan');
     expect(quotaLine(Billing(plan: 'admin', price: '15', paymentsEnabled: false, canBuy: false)), '');
@@ -72,22 +74,34 @@ void main() {
     ));
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
-    expect(find.text("You've used your 2 free designs this month"), findsOneWidget);
-    expect(find.text('RM15 / 30 days'), findsOneWidget);
+    expect(find.text('Out of free designs until 1 Jan'), findsOneWidget);
+    expect(find.text('PRO PASS'), findsOneWidget);
+    expect(find.text('RM15'), findsOneWidget);
     expect(find.text('Pro is coming soon'), findsOneWidget);
-    expect(find.text('Free designs reset 1 Jan'), findsOneWidget);
     await tester.tap(find.text('Maybe later'));
     await tester.pumpAndSettle();
     expect(find.text('Pro is coming soon'), findsNothing);
   });
 
+  testWidgets('tapping the pill with designs left shows Pro and the reset date', (tester) async {
+    await pumpInput(tester, _free(1), served: _free(1));
+    expect(find.text('1 left'), findsOneWidget);
+    expect(find.text('Uses your last free design this month'), findsOneWidget);
+    await tester.tap(find.text('1 left'));
+    await tester.pumpAndSettle();
+    expect(find.text('ForgeRoom Pro'), findsOneWidget);
+    expect(find.text('Free designs reset 1 Jan'), findsOneWidget);
+    expect(find.text('PRO PASS'), findsOneWidget);
+  });
+
   testWidgets('Generate at 0 opens the paywall and does not navigate', (tester) async {
     final flow = await pumpInput(tester, _free(0), served: _free(0));
     expect(find.text('No free designs left. Resets 1 Jan'), findsOneWidget);
+    expect(find.text('0 left'), findsOneWidget);
     await fillForm(tester, flow);
     await tester.tap(find.text('Generate design'));
     await tester.pumpAndSettle();
-    expect(find.text("You've used your 2 free designs this month"), findsOneWidget);
+    expect(find.text('Out of free designs until 1 Jan'), findsOneWidget);
     expect(find.byType(InputScreen), findsOneWidget);
   });
 
