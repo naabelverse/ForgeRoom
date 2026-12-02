@@ -685,8 +685,9 @@ class _StatBlock extends StatelessWidget {
 }
 
 class _MenuSection extends StatelessWidget {
-  const _MenuSection({this.title, required this.items});
+  const _MenuSection({this.title, this.header, required this.items});
   final String? title;
+  final Widget? header; // shown between the title and the card
   final List<Widget> items;
 
   @override
@@ -708,6 +709,7 @@ class _MenuSection extends StatelessWidget {
             ),
           ),
         ],
+        if (header != null) header!,
         Container(
           decoration: BoxDecoration(
             color: Colors.white,
@@ -2665,6 +2667,11 @@ class _PlanSectionState extends State<_PlanSection> {
     });
   }
 
+  static String _daysLeft(DateTime until) {
+    final n = (until.difference(DateTime.now()).inMinutes / 1440).ceil().clamp(0, 999);
+    return n == 1 ? '1 day left' : '$n days left';
+  }
+
   static String _status(PaymentEntry p) {
     if (p.source == 'admin') return 'Granted';
     switch (p.status) {
@@ -2692,11 +2699,45 @@ class _PlanSectionState extends State<_PlanSection> {
             ? '${b.used} of ${b.quota} used · until ${DateFormat('d MMM').format(b.proUntil!)}'
             : '${b.used} of ${b.quota} used this month';
     final style = ForgeType.ui(color: ForgeColors.forgeBlack, fontSize: 14);
+    // Pro shows its pass as a ticket above the list (design B).
+    final ticket = !b.isPro || b.remaining == null || b.quota == null || b.proUntil == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: PassTicket(
+              notchColor: ForgeColors.chalk,
+              footer: _daysLeft(b.proUntil!),
+              top: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  PassTicket.eyebrow('PRO PASS'),
+                  const Spacer(),
+                  Text('Until ${DateFormat('d MMM').format(b.proUntil!)}', style: PassTicket.soft(13)),
+                ]),
+                const SizedBox(height: 8),
+                Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                  Text('${b.remaining}', style: ForgeType.display(fontSize: 40, color: ForgeColors.forgeCream)),
+                  Text(' of ${b.quota} designs left', style: PassTicket.soft(15)),
+                ]),
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    value: b.quota == 0 ? 0 : b.remaining! / b.quota!,
+                    minHeight: 6,
+                    color: PassTicket.accent,
+                    backgroundColor: ForgeColors.forgeCream.withValues(alpha: 0.18),
+                  ),
+                ),
+              ]),
+            ),
+          );
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: _MenuSection(
         title: 'Plan',
+        header: ticket,
         items: [
+          if (ticket == null)
           Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -2715,7 +2756,7 @@ class _PlanSectionState extends State<_PlanSection> {
           if (!b.isAdmin)
             _MenuItem(
               icon: Icons.workspace_premium_outlined,
-              label: b.isPro ? 'Add 30 days' : 'Upgrade to Pro',
+              label: b.isPro ? 'Buy another pass' : 'Upgrade to Pro',
               onTap: () => showPaywall(context, b),
             ),
           if (!b.isAdmin)

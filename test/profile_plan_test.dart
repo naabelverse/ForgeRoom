@@ -73,12 +73,15 @@ void main() {
     }, () => mock(_free));
   });
 
-  testWidgets('pro plan shows Add 30 days and the payment rows', (tester) async {
+  testWidgets('pro plan shows the pass ticket and the payment rows', (tester) async {
     await http.runWithClient(() async {
       await open(tester, _pro);
-      expect(find.text('Pro'), findsOneWidget);
-      expect(find.text('3 of 25 used · until 2 Jan'), findsOneWidget);
-      expect(find.text('Add 30 days'), findsOneWidget);
+      expect(find.text('PRO PASS'), findsOneWidget);
+      expect(find.text('Until 2 Jan'), findsOneWidget);
+      expect(find.text('22'), findsOneWidget);
+      expect(find.text(' of 25 designs left'), findsOneWidget);
+      expect(find.textContaining('days left'), findsOneWidget);
+      expect(find.text('Buy another pass'), findsOneWidget);
       expect(find.text('3 Dec 2026 · RM9.90 · Paid'), findsOneWidget);
       expect(find.text('3 Nov 2026 · RM0.00 · Granted'), findsOneWidget);
       expect(find.text('3 Oct 2026 · RM9.90 · Pending'), findsOneWidget);
