@@ -710,7 +710,9 @@ class _MenuSection extends StatelessWidget {
           ),
         ],
         if (header != null) header!,
+        if (items.isNotEmpty)
         Container(
+          width: double.infinity,
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(ForgeRadius.card),
@@ -2753,7 +2755,8 @@ class _PlanSectionState extends State<_PlanSection> {
               ],
             ),
           ),
-          if (!b.isAdmin)
+          // Hidden until checkout exists: the server sends canBuy true then (Phase 2).
+          if (!b.isAdmin && b.canBuy)
             _MenuItem(
               icon: Icons.workspace_premium_outlined,
               label: b.isPro ? 'Buy another pass' : 'Upgrade to Pro',
