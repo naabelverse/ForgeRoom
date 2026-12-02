@@ -9,6 +9,7 @@ import 'package:forgeroom/providers/design_flow_provider.dart';
 import 'package:forgeroom/providers/notifications_provider.dart';
 import 'package:forgeroom/screens/profile_screen.dart';
 import 'package:forgeroom/services/auth_service.dart';
+import 'package:forgeroom/widgets/paywall_sheet.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
@@ -104,6 +105,12 @@ void main() {
       expect(find.text('PRO PASS'), findsOneWidget);
       expect(find.text('Buy another pass'), findsNothing);
       expect(find.text('3 Nov 2026 · RM0.00 · Granted'), findsOneWidget);
+      // Without the buy item the card must still span the section, like the ticket.
+      final card = find.ancestor(
+          of: find.text('3 Nov 2026 · RM0.00 · Granted'),
+          matching: find.byWidgetPredicate((w) =>
+              w is Container && w.decoration is BoxDecoration && (w.decoration as BoxDecoration).color == Colors.white)).first;
+      expect(tester.getSize(card).width, tester.getSize(find.byType(PassTicket)).width);
     }, () => mock(pro));
   });
 

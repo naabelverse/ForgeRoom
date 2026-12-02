@@ -710,7 +710,9 @@ class _MenuSection extends StatelessWidget {
           ),
         ],
         if (header != null) header!,
+        if (items.isNotEmpty)
         Container(
+          width: double.infinity,
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(ForgeRadius.card),
