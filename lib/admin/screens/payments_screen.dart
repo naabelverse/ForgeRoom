@@ -30,7 +30,8 @@ class _PaymentsScreenState extends State<PaymentsScreen> with PagedList<Payments
 
   @override
   Widget build(BuildContext context) {
-    final revenue = listBody['revenueThisMonth'] ?? 0;
+    // Null until the list has loaded, so the headline never shows a false RM0.
+    final revenue = listBody['revenueThisMonth'];
     return AdminPage(children: [
       const AdminPageHeader(eyebrow: 'Manage', title: 'Payments'),
       FilterBar(children: [
@@ -48,7 +49,8 @@ class _PaymentsScreenState extends State<PaymentsScreen> with PagedList<Payments
             reload();
           },
         ),
-        Text('RM$revenue paid this month', style: ForgeType.display(fontSize: 18, color: ForgeColors.ink)),
+        if (revenue != null)
+          Text('RM$revenue paid this month', style: ForgeType.display(fontSize: 18, color: ForgeColors.ink)),
       ]),
       listOr(AdminTable<Map<String, dynamic>>(
         rows: items,

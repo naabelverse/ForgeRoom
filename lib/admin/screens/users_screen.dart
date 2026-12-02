@@ -149,7 +149,11 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
     final ok = await confirmDestructive(
       context,
       title: grant ? 'Grant 30 days Pro?' : 'End Pro?',
-      body: grant ? 'They get Pro for 30 days with no payment.' : 'They go back to the free plan right away.',
+      body: !grant
+          ? 'They go back to the free plan right away.'
+          : isPro(_selected!)
+              ? 'A new 30-day pass starts today, with no payment. Their unused designs carry over.'
+              : 'They get Pro for 30 days with no payment.',
       confirmLabel: grant ? 'Grant' : 'End Pro',
     );
     if (!ok || !mounted) return;
