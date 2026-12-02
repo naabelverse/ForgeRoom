@@ -213,3 +213,24 @@ test('a failed ticket write still returns the upstream response', async () => {
     Generation.updateOne = real;
   }
 });
+
+test('a late vlm failure does not overwrite a counted ticket', async () => {
+  const id = stub.add();
+  let release;
+  const gate = new Promise((r) => (release = r));
+  aiRouter.__setClient({ beta: { messages: { create: async ({ messages }) => {
+    if (Array.isArray(messages[0].content)) { await gate; return { stop_reason: 'refusal', usage: {} }; } // vlm
+    return okReply('{"title":"t"}');
+  } } } });
+  try {
+    const vlm = call('vlm', id); // in flight, blocked on the gate
+    await new Promise((r) => setTimeout(r, 50));
+    assert.equal((await call('llm', id)).status, 200);
+    assert.equal(stub.rows.get(id).status, 'counted');
+    release();
+    assert.equal((await vlm).status, 422);
+    assert.equal(stub.rows.get(id).status, 'counted');
+  } finally {
+    aiRouter.__setClient(null);
+  }
+});

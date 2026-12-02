@@ -76,10 +76,11 @@ function ticket(kind) {
 }
 
 // Writes the ticket outcome. A failed write is logged and never fails the
-// request: the upstream call already happened (and was paid for).
+// request: the upstream call already happened (and was paid for). Only a
+// still-reserved ticket changes, so a late vlm outcome can't undo a counted one.
 async function setTicket(req, fields) {
   try {
-    await Generation.updateOne({ _id: req.generation._id }, fields);
+    await Generation.updateOne({ _id: req.generation._id, status: 'reserved' }, fields);
   } catch (e) {
     console.error('[ticket] update failed:', e.message);
   }
