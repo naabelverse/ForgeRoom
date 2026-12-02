@@ -56,6 +56,16 @@ void main() {
     return flow;
   }
 
+  Future<void> fillForm(WidgetTester tester, DesignFlowProvider flow) async {
+    flow.roomPhoto = base64Decode(_png);
+    flow.setRoomType('Bedroom');
+    flow.setStyle('Modern');
+    for (final f in tester.widgetList<TextField>(find.byType(TextField)).skip(1).take(3)) {
+      f.controller!.text = '3';
+    }
+    await tester.pump();
+  }
+
   testWidgets('paywall at free 0 shows the title and Pro is coming soon', (tester) async {
     await tester.pumpWidget(MaterialApp(
       home: Builder(builder: (c) => TextButton(onPressed: () => showPaywall(c, _free(0)), child: const Text('go'))),
@@ -74,13 +84,7 @@ void main() {
   testWidgets('Generate at 0 opens the paywall and does not navigate', (tester) async {
     final flow = await pumpInput(tester, _free(0), served: _free(0));
     expect(find.text('No free designs left. Resets 1 Jan'), findsOneWidget);
-    flow.roomPhoto = base64Decode(_png);
-    flow.setRoomType('Bedroom');
-    flow.setStyle('Modern');
-    for (final f in tester.widgetList<TextField>(find.byType(TextField)).skip(1).take(3)) {
-      f.controller!.text = '3';
-    }
-    await tester.pump();
+    await fillForm(tester, flow);
     await tester.tap(find.text('Generate design'));
     await tester.pumpAndSettle();
     expect(find.text("You've used your 2 free designs this month"), findsOneWidget);
@@ -88,9 +92,11 @@ void main() {
   });
 
   testWidgets('billing failed to load: no line, Generate enabled', (tester) async {
-    await pumpInput(tester, null);
+    final flow = await pumpInput(tester, null);
+    await fillForm(tester, flow);
     expect(find.textContaining('designs left'), findsNothing);
     expect(find.textContaining('No free designs'), findsNothing);
-    expect(find.text('Generate design'), findsOneWidget);
+    final btn = tester.widget<FilledButton>(find.ancestor(of: find.text('Generate design'), matching: find.byType(FilledButton)));
+    expect(btn.onPressed, isNotNull);
   });
 }
