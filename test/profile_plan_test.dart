@@ -64,12 +64,16 @@ http.Client mock(Map<String, dynamic> billing) => MockClient((req) async {
 void main() {
   dotenv.testLoad();
 
-  testWidgets('free plan shows usage and Upgrade to Pro', (tester) async {
+  testWidgets('free plan shows the plain ticket and Upgrade to Pro', (tester) async {
     await http.runWithClient(() async {
       await open(tester, _free);
       expect(find.text('Plan'), findsOneWidget);
-      expect(find.text('Free'), findsOneWidget);
-      expect(find.text('1 of 2 used this month'), findsOneWidget);
+      expect(find.text('FREE'), findsOneWidget);
+      expect(find.text('Resets 1 Jan'), findsOneWidget);
+      expect(find.text('1'), findsOneWidget);
+      expect(find.text(' of 2 designs left'), findsOneWidget);
+      expect(find.text('2 free designs every month'), findsOneWidget);
+      expect(tester.widget<PassTicket>(find.byType(PassTicket)).plain, isTrue);
       expect(find.text('Upgrade to Pro'), findsOneWidget);
     }, () => mock(_free));
   });
@@ -82,6 +86,8 @@ void main() {
       expect(find.text('22'), findsOneWidget);
       expect(find.text(' of 25 designs left'), findsOneWidget);
       expect(find.textContaining('days left'), findsOneWidget);
+      expect(find.text('ForgeRoom Pro'), findsOneWidget);
+      expect(tester.widget<PassTicket>(find.byType(PassTicket)).plain, isFalse);
       expect(find.text('Buy another pass'), findsOneWidget);
       expect(find.text('3 Dec 2026 · RM9.90 · Paid'), findsOneWidget);
       expect(find.text('3 Nov 2026 · RM0.00 · Granted'), findsOneWidget);
@@ -93,14 +99,8 @@ void main() {
     final free = {..._free, 'canBuy': false};
     await http.runWithClient(() async {
       await open(tester, free);
-      expect(find.text('1 of 2 used this month'), findsOneWidget);
+      expect(find.text('FREE'), findsOneWidget);
       expect(find.text('Upgrade to Pro'), findsNothing);
-      // The plan name sits at the card's left padding, not centred.
-      final card = find.ancestor(
-          of: find.text('Free'),
-          matching: find.byWidgetPredicate((w) =>
-              w is Container && w.decoration is BoxDecoration && (w.decoration as BoxDecoration).color == Colors.white)).first;
-      expect(tester.getTopLeft(find.text('Free')).dx - tester.getTopLeft(card).dx, lessThan(20));
     }, () => mock(free));
   });
 

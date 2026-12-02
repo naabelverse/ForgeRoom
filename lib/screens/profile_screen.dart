@@ -2701,14 +2701,48 @@ class _PlanSectionState extends State<_PlanSection> {
             ? '${b.used} of ${b.quota} used · until ${DateFormat('d MMM').format(b.proUntil!)}'
             : '${b.used} of ${b.quota} used this month';
     final style = ForgeType.ui(color: ForgeColors.forgeBlack, fontSize: 14);
-    // Pro shows its pass as a ticket above the list (design B).
-    final ticket = !b.isPro || b.remaining == null || b.quota == null || b.proUntil == null
+    final soft = ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft);
+    // Free gets a plain paper ticket; Pro a burgundy one (design II).
+    final freeTicket = b.isPro || b.isAdmin || b.remaining == null || b.quota == null || b.resetsAt == null
         ? null
+        : Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: PassTicket(
+              plain: true,
+              notchColor: ForgeColors.chalk,
+              footer: '${b.quota} free designs every month',
+              top: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Text('FREE', style: soft.copyWith(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 1.2)),
+                  const Spacer(),
+                  Text('Resets ${DateFormat('d MMM').format(b.resetsAt!)}', style: soft),
+                ]),
+                const SizedBox(height: 8),
+                Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                  Text('${b.remaining}', style: ForgeType.ui(fontSize: 22, fontWeight: FontWeight.w600, color: ForgeColors.ink)),
+                  Text(' of ${b.quota} designs left', style: soft.copyWith(fontSize: 14)),
+                ]),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: b.quota == 0 ? 0 : b.remaining! / b.quota!,
+                    minHeight: 4,
+                    color: ForgeColors.inkSoft,
+                    backgroundColor: ForgeColors.line,
+                  ),
+                ),
+              ]),
+            ),
+          );
+    final ticket = !b.isPro || b.remaining == null || b.quota == null || b.proUntil == null
+        ? freeTicket
         : Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: PassTicket(
               notchColor: ForgeColors.chalk,
               footer: _daysLeft(b.proUntil!),
+              footerEnd: 'ForgeRoom Pro',
               top: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   PassTicket.eyebrow('PRO PASS'),

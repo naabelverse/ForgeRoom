@@ -7,8 +7,10 @@ import 'forge_button.dart';
 
 String _d(DateTime? d) => d == null ? '' : DateFormat('d MMM').format(d);
 
-/// Light clay that reads on the dark ticket.
-const _ticketAccent = Color(0xFFE8A27F);
+/// Pro ticket: burgundy with a pale gold accent (design II, "velvet").
+const _ticketAccent = Color(0xFFE2C48E);
+const _ticketGround = Color(0xFF4A1D14);
+const _ticketGlow = Color(0xFF673B2C); // 16% warm light over the ground
 
 /// The line under the Generate button, only when it adds something the
 /// [QuotaPill] can't say. Empty = hide it.
@@ -75,33 +77,63 @@ class QuotaPill extends StatelessWidget {
   }
 }
 
-/// Dark "pass" card with a perforated tear line between [top] and [footer].
+/// "Pass" card with a perforated tear line between [top] and [footer].
+/// Pro is burgundy and gold; [plain] is the quiet paper one for the Free plan.
 /// [notchColor] must match whatever is behind the card.
 class PassTicket extends StatelessWidget {
-  const PassTicket({super.key, required this.top, required this.footer, required this.notchColor});
+  const PassTicket({
+    super.key,
+    required this.top,
+    required this.footer,
+    required this.notchColor,
+    this.footerEnd,
+    this.plain = false,
+  });
   final Widget top;
   final String footer;
+  final String? footerEnd; // small serif mark at the footer's right
   final Color notchColor;
+  final bool plain;
 
-  static Widget eyebrow(String text) =>
-      Text(text, style: ForgeType.ui(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1.6, color: _ticketAccent));
+  static Widget eyebrow(String text) => Row(mainAxisSize: MainAxisSize.min, children: [
+        const Icon(Icons.star_outline_rounded, size: 15, color: _ticketAccent),
+        const SizedBox(width: 5),
+        Text(text, style: ForgeType.ui(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 2, color: _ticketAccent)),
+      ]);
 
   static TextStyle soft([double size = 14]) =>
-      ForgeType.ui(fontSize: size, height: 1.45, color: ForgeColors.forgeCream.withValues(alpha: 0.85));
+      ForgeType.ui(fontSize: size, height: 1.45, color: ForgeColors.forgeCream.withValues(alpha: 0.88));
 
   static const accent = _ticketAccent;
 
   @override
   Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(ForgeRadius.card);
+    final edge = plain ? Border.all(color: ForgeColors.line) : null;
+    final dash = plain ? ForgeColors.line : _ticketAccent.withValues(alpha: 0.4);
+    final footStyle = plain ? ForgeType.ui(fontSize: 13, height: 1.45, color: ForgeColors.inkSoft) : soft();
     Widget notch() => Container(
           width: 22,
           height: 22,
-          decoration: BoxDecoration(color: notchColor, shape: BoxShape.circle),
+          decoration: BoxDecoration(color: notchColor, shape: BoxShape.circle, border: edge),
         );
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(ForgeRadius.card),
-      child: ColoredBox(
-        color: ForgeColors.ink,
+    return Container(
+      decoration: BoxDecoration(
+        color: plain ? ForgeColors.paper : null,
+        gradient: plain
+            ? null
+            : const RadialGradient(
+                center: Alignment(0.7, -1),
+                radius: 1.6,
+                stops: [0, 0.55],
+                colors: [_ticketGlow, _ticketGround],
+              ),
+        border: edge,
+        borderRadius: radius,
+        boxShadow: plain ? null : const [BoxShadow(color: Color(0x4D4A1D14), blurRadius: 28, offset: Offset(0, 12))],
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(padding: const EdgeInsets.fromLTRB(18, 18, 18, 16), child: top),
           SizedBox(
@@ -114,7 +146,7 @@ class PassTicket extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: List.generate(
                       (c.maxWidth / 10).floor(),
-                      (_) => Container(width: 5, height: 2, color: ForgeColors.forgeCream.withValues(alpha: 0.25)),
+                      (_) => Container(width: 5, height: plain ? 1 : 2, color: dash),
                     ),
                   ),
                 ),
@@ -124,7 +156,11 @@ class PassTicket extends StatelessWidget {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
-            child: Text(footer, style: soft()),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Expanded(child: Text(footer, style: footStyle)),
+              if (footerEnd != null)
+                Text(footerEnd!, style: ForgeType.display(fontSize: 14, color: _ticketAccent)),
+            ]),
           ),
         ]),
       ),
