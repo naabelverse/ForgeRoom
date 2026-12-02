@@ -2,6 +2,9 @@ const express = require('express');
 const Anthropic = require('@anthropic-ai/sdk');
 const IkeaCache = require('../models/IkeaCache');
 const ApiUsage = require('../models/ApiUsage');
+const Generation = require('../models/Generation');
+const { getBilling } = require('../utils/plan');
+const { withUserLock } = require('../utils/userLock');
 
 const router = express.Router();
 
@@ -219,6 +222,25 @@ router.get('/ikea', async (req, res, next) => {
     log(err.name === 'TimeoutError' ? 504 : 500);
     if (err.name === 'TimeoutError') return res.status(504).json({ error: 'Furniture search timed out' });
     next(err);
+  }
+});
+
+// Reserves one design for the caller; the lock makes check-and-create atomic.
+router.post('/generations', async (req, res) => {
+  try {
+    const out = await withUserLock(req.userId, async () => {
+      const billing = await getBilling(req.user);
+      if (billing.plan !== 'admin' && billing.remaining <= 0) return { status: 402, billing };
+      const gen = await Generation.create({ userId: req.userId, plan: billing.plan });
+      return { status: 201, generationId: gen._id, billing: await getBilling(req.user) };
+    });
+    if (out.status === 402) {
+      return res.status(402).json({ error: 'No designs left', code: 'quota_exceeded', billing: out.billing });
+    }
+    res.status(201).json({ generationId: out.generationId, billing: out.billing });
+  } catch (e) {
+    console.error('[generations] failed:', e.message);
+    res.status(500).json({ error: 'Could not start a generation' });
   }
 });
 
