@@ -5,6 +5,7 @@ const ApiUsage = require('../models/ApiUsage');
 const Generation = require('../models/Generation');
 const { getBilling } = require('../utils/plan');
 const { withUserLock } = require('../utils/userLock');
+const { STEP_LIMITS, TICKET_MS, llmPlanOk } = require('../utils/billing');
 
 const router = express.Router();
 
@@ -27,7 +28,61 @@ const IMAGE_MODEL = 'gpt-image-2'; // gpt-image-1 was retired
 // Built lazily so a key added to the env is picked up without code changes;
 // null means "not configured" and the client falls back to demo data.
 function claude() {
-  return process.env.ANTHROPIC_API_KEY ? new Anthropic() : null;
+  return testClient || (process.env.ANTHROPIC_API_KEY ? new Anthropic() : null);
+}
+
+// Test-only seam: replaces the Anthropic client with a fake exposing
+// beta.messages.create(). Never called in production code.
+let testClient = null;
+router.__setClient = (fake) => { testClient = fake; };
+
+// A paid call needs a live Generation ticket (X-Generation-Id) issued by
+// POST /generations. One atomic update checks owner, age, step order and the
+// per-step limit, and bumps the step counter, so concurrent calls can't
+// exceed the limit.
+const STEP_ORDER = {
+  vlm: { status: 'reserved', 'steps.llm': 0 },
+  llm: { status: 'reserved' },
+  ikea: { status: 'counted' },
+  image: { status: 'counted' },
+};
+const TICKET_ERROR = {
+  error: 'This design session expired. Please close and reopen the app.',
+  code: 'generation_invalid',
+};
+
+function ticket(kind) {
+  return async (req, res, next) => {
+    const id = req.get('X-Generation-Id');
+    if (!/^[0-9a-f]{24}$/i.test(id || '')) return res.status(403).json(TICKET_ERROR);
+    try {
+      req.generation = await Generation.findOneAndUpdate(
+        {
+          _id: id,
+          userId: req.userId,
+          createdAt: { $gt: new Date(Date.now() - TICKET_MS) },
+          [`steps.${kind}`]: { $lt: STEP_LIMITS[kind] },
+          ...STEP_ORDER[kind],
+        },
+        { $inc: { [`steps.${kind}`]: 1 } },
+        { new: true }
+      );
+    } catch (e) {
+      return next(e);
+    }
+    if (!req.generation) return res.status(403).json(TICKET_ERROR);
+    next();
+  };
+}
+
+// Writes the ticket outcome. A failed write is logged and never fails the
+// request: the upstream call already happened (and was paid for).
+async function setTicket(req, fields) {
+  try {
+    await Generation.updateOne({ _id: req.generation._id }, fields);
+  } catch (e) {
+    console.error('[ticket] update failed:', e.message);
+  }
 }
 
 // Records one upstream call for the admin usage page. Fire-and-forget: a
@@ -49,11 +104,12 @@ function mediaType(b64) {
   return 'image/jpeg';
 }
 
-// Sends one Claude request and replies with the Message JSON
-// ({ content: [{ type: 'text', text }] , ... }), or the upstream error status.
-async function askClaude(req, res, kind, messages) {
+// Sends one Claude request and returns { status, body }: the Message JSON
+// ({ content: [{ type: 'text', text }] , ... }) or the upstream error. The
+// caller updates the ticket, then sends the response.
+async function askClaude(req, kind, messages) {
   const client = claude();
-  if (!client) return res.status(503).json({ error: 'AI provider not configured' });
+  if (!client) return { status: 503, body: { error: 'AI provider not configured' } };
   const t0 = Date.now();
   const log = (ok, status, usage) => logUsage({
     kind,
@@ -77,16 +133,35 @@ async function askClaude(req, res, kind, messages) {
     // ok = upstream answered 2xx; a refusal is still a paid, successful call.
     log(true, msg.stop_reason === 'refusal' ? 422 : 200, msg.usage);
     if (msg.stop_reason === 'refusal') {
-      return res.status(422).json({ error: 'The AI declined this request. Try a different photo or description.' });
+      return { status: 422, body: { error: 'The AI declined this request. Try a different photo or description.' } };
     }
-    res.json(msg);
+    return { status: 200, body: msg };
   } catch (err) {
     log(false, err instanceof Anthropic.APIError ? err.status || 502 : 500);
     if (err instanceof Anthropic.APIError) {
-      return res.status(err.status || 502).json({ error: err.message });
+      return { status: err.status || 502, body: { error: err.message } };
     }
     throw err;
   }
+}
+
+// askClaude, then the ticket outcome (awaited), then the reply.
+// llm: counted on a parseable plan, else released. vlm: vlmOk on success,
+// untouched on 503 (no key), else released.
+async function runClaude(req, res, next, kind, messages) {
+  let out;
+  try {
+    out = await askClaude(req, kind, messages);
+  } catch (err) {
+    await setTicket(req, { status: 'released' });
+    return next(err);
+  }
+  const { status, body } = out;
+  const fields = kind === 'llm'
+    ? { status: status === 200 && llmPlanOk(body) ? 'counted' : 'released' }
+    : status === 200 ? { vlmOk: true } : status === 503 ? null : { status: 'released' };
+  if (fields) await setTicket(req, fields);
+  res.status(status).json(body);
 }
 
 // Relays the upstream status + JSON body verbatim and returns that status.
@@ -112,18 +187,21 @@ router.post('/vlm', (req, res, next) => {
   if (typeof prompt !== 'string' || typeof image !== 'string' || !image) {
     return res.status(400).json({ error: 'prompt and image are required' });
   }
-  askClaude(req, res, 'vlm', [{
+  next();
+}, ticket('vlm'), (req, res, next) => {
+  const { prompt, image } = req.body;
+  runClaude(req, res, next, 'vlm', [{
     role: 'user',
     content: [
       { type: 'image', source: { type: 'base64', media_type: mediaType(image), data: image } },
       { type: 'text', text: prompt },
     ],
-  }]).catch(next);
+  }]);
 });
 
 // POST /api/ai/llm  { messages } -> Claude (design draft)
-router.post('/llm', (req, res, next) => {
-  askClaude(req, res, 'llm', req.body.messages).catch(next);
+router.post('/llm', ticket('llm'), (req, res, next) => {
+  runClaude(req, res, next, 'llm', req.body.messages);
 });
 
 // Product photos the render may use as references. Only IKEA's site, so a
@@ -134,7 +212,7 @@ const MAX_REFS = 4;
 // POST /api/ai/image  { prompt, image?: base64 room photo, refs?: [product image urls] }
 // With a photo or refs: OpenAI image edit, so the render keeps the user's room
 // and shows the actual suggested products. Without: plain text-to-image.
-router.post('/image', async (req, res, next) => {
+router.post('/image', ticket('image'), async (req, res, next) => {
   const key = process.env.OPENAI_API_KEY;
   const { prompt, image } = req.body;
   const refs = (Array.isArray(req.body.refs) ? req.body.refs : [])
@@ -186,11 +264,14 @@ router.post('/image', async (req, res, next) => {
 const IKEA_HOST = 'ikea10.p.rapidapi.com';
 
 // GET /api/ai/ikea?keyword=... -> { products: [{ name, image, price, url }] } (top 3)
-router.get('/ikea', async (req, res, next) => {
+router.get('/ikea', (req, res, next) => {
+  req.keyword = String(req.query.keyword || '').trim().toLowerCase().slice(0, 100);
+  if (!req.keyword) return res.status(400).json({ error: 'keyword is required' });
+  next();
+}, ticket('ikea'), async (req, res, next) => {
   const key = process.env.RAPID_API_KEY;
   if (!key) return res.status(503).json({ error: 'Furniture search not configured' });
-  const keyword = String(req.query.keyword || '').trim().toLowerCase().slice(0, 100);
-  if (!keyword) return res.status(400).json({ error: 'keyword is required' });
+  const { keyword } = req;
 
   const hit = await IkeaCache.findOne({ keyword }).lean().catch(() => null);
   if (hit) {

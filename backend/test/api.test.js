@@ -15,6 +15,8 @@ const Feedback = require('../models/Feedback');
 const IkeaCache = require('../models/IkeaCache');
 const User = require('../models/User');
 const ApiUsage = require('../models/ApiUsage');
+const Generation = require('../models/Generation');
+const { installGenerationStub } = require('./helpers/generationStub');
 const { parseImageId } = require('../utils/admin');
 
 let base;
@@ -22,6 +24,9 @@ let server;
 const saved = [];
 const USER_ID = '64b000000000000000000001';
 const auth = { Authorization: `Bearer ${signToken(USER_ID)}` };
+const tickets = installGenerationStub(Generation);
+// Headers with a fresh ticket; `counted` is the state ikea and image need.
+const withTicket = (fields) => ({ ...auth, 'X-Generation-Id': tickets.add(fields) });
 const activeUser = async (id) => (id === USER_ID ? { _id: id, role: 'user', status: 'active' } : null);
 
 before(async () => {
@@ -59,19 +64,19 @@ test('AI and feedback routes require a valid token', async () => {
 });
 
 test('/api/ai/vlm validates the body before calling the AI', async () => {
-  assert.equal((await post('/api/ai/vlm', { prompt: 'x' })).status, 400);
-  assert.equal((await post('/api/ai/vlm', { image: '/9j/' })).status, 400);
+  assert.equal((await post('/api/ai/vlm', { prompt: 'x' }, withTicket())).status, 400);
+  assert.equal((await post('/api/ai/vlm', { image: '/9j/' }, withTicket())).status, 400);
 });
 
 test('/api/ai returns 503 (client demo fallback) when no key is configured', async () => {
-  assert.equal((await post('/api/ai/vlm', { prompt: 'x', image: '/9j/' })).status, 503);
+  assert.equal((await post('/api/ai/vlm', { prompt: 'x', image: '/9j/' }, withTicket())).status, 503);
   assert.equal(
-    (await post('/api/ai/llm', { messages: [{ role: 'user', content: 'hi' }] })).status,
+    (await post('/api/ai/llm', { messages: [{ role: 'user', content: 'hi' }] }, withTicket())).status,
     503
   );
   process.env.OPENAI_API_KEY = '';
   assert.equal(
-    (await post('/api/ai/image', { prompt: 'x', image: '/9j/', refs: ['https://evil.test/a.jpg'] })).status,
+    (await post('/api/ai/image', { prompt: 'x', image: '/9j/', refs: ['https://evil.test/a.jpg'] }, withTicket({ status: 'counted' }))).status,
     503
   );
 });
@@ -152,7 +157,7 @@ test('/api/support validates, emails + saves, fails only when both fail, and rat
 
 test('/api/ai/ikea requires auth and returns 503 without a RapidAPI key', async () => {
   assert.equal((await fetch(base + '/api/ai/ikea?keyword=sofa')).status, 401);
-  assert.equal((await fetch(base + '/api/ai/ikea?keyword=sofa', { headers: auth })).status, 503);
+  assert.equal((await fetch(base + '/api/ai/ikea?keyword=sofa', { headers: withTicket({ status: 'counted' }) })).status, 503);
 });
 
 test('/api/ai/ikea serves a Mongo cache hit without calling RapidAPI', async () => {
@@ -161,7 +166,7 @@ test('/api/ai/ikea serves a Mongo cache hit without calling RapidAPI', async () 
   IkeaCache.findOne = (q) => (queried.push(q), { lean: async () => ({ products }) });
   process.env.RAPID_API_KEY = 'unused'; // a real fetch with this key would fail the test
   try {
-    const res = await fetch(base + '/api/ai/ikea?keyword=%20Sofa%20', { headers: auth });
+    const res = await fetch(base + '/api/ai/ikea?keyword=%20Sofa%20', { headers: withTicket({ status: 'counted' }) });
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), { products });
     assert.deepEqual(queried, [{ keyword: 'sofa' }]);
@@ -334,7 +339,7 @@ async function ikeaCacheHit() {
   IkeaCache.findOne = () => ({ lean: async () => ({ products }) });
   process.env.RAPID_API_KEY = 'unused';
   try {
-    const res = await fetch(base + '/api/ai/ikea?keyword=sofa', { headers: auth });
+    const res = await fetch(base + '/api/ai/ikea?keyword=sofa', { headers: withTicket({ status: 'counted' }) });
     return { res, products };
   } finally {
     process.env.RAPID_API_KEY = '';

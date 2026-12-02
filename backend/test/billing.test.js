@@ -93,3 +93,123 @@ test('billing/me returns the billing object and up to 5 payments', async () => {
 test('billing/me requires a token', async () => {
   assert.equal((await fetch(base + '/api/billing/me')).status, 401);
 });
+
+// ---- ticket check on the AI routes ----
+const aiRouter = require('../routes/ai');
+const ApiUsage = require('../models/ApiUsage');
+const { installGenerationStub } = require('./helpers/generationStub');
+const stub = installGenerationStub(Generation);
+ApiUsage.create = async () => ({});
+
+const CALLS = {
+  vlm: () => ({ path: '/api/ai/vlm', method: 'POST', body: { prompt: 'x', image: '/9j/' } }),
+  llm: () => ({ path: '/api/ai/llm', method: 'POST', body: { messages: [{ role: 'user', content: 'hi' }] } }),
+  image: () => ({ path: '/api/ai/image', method: 'POST', body: { prompt: 'x' } }),
+  ikea: () => ({ path: '/api/ai/ikea?keyword=sofa', method: 'GET' }),
+};
+const call = (kind, id, headers = auth) => {
+  const { path, method, body } = CALLS[kind]();
+  return fetch(base + path, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...headers, ...(id && { 'X-Generation-Id': id }) },
+    body: body && JSON.stringify(body),
+  });
+};
+const okReply = (text) => ({ stop_reason: 'end_turn', content: [{ type: 'text', text }], usage: {} });
+const withClient = async (reply, fn) => {
+  aiRouter.__setClient({ beta: { messages: { create: async () => reply } } });
+  try { return await fn(); } finally { aiRouter.__setClient(null); }
+};
+
+test('AI routes without a ticket or with a malformed id return 403 generation_invalid', async () => {
+  for (const kind of Object.keys(CALLS)) {
+    for (const id of [undefined, 'nope']) {
+      const res = await call(kind, id);
+      assert.equal(res.status, 403, `${kind} ${id}`);
+      assert.equal((await res.json()).code, 'generation_invalid');
+    }
+  }
+});
+
+test("another user's ticket is rejected", async () => {
+  const id = stub.add({ userId: '64b0000000000000000000ff' });
+  assert.equal((await call('llm', id)).status, 403);
+});
+
+test('a ticket older than 15 minutes is rejected', async () => {
+  const id = stub.add({ createdAt: new Date(Date.now() - 16 * 60000) });
+  assert.equal((await call('llm', id)).status, 403);
+});
+
+test('ikea and image before llm is counted are rejected', async () => {
+  const id = stub.add();
+  assert.equal((await call('ikea', id)).status, 403);
+  assert.equal((await call('image', id)).status, 403);
+});
+
+test('llm 503 releases the ticket; vlm 503 leaves it reserved so llm still runs', async () => {
+  const a = stub.add();
+  assert.equal((await call('vlm', a)).status, 503);
+  assert.equal(stub.rows.get(a).status, 'reserved');
+  assert.equal((await call('llm', a)).status, 503);
+  assert.equal(stub.rows.get(a).status, 'released');
+});
+
+test('llm success with a parseable plan counts the ticket; a second llm is rejected', async () => {
+  const id = stub.add();
+  await withClient(okReply('{"title":"t"}'), async () => {
+    assert.equal((await call('llm', id)).status, 200);
+    assert.equal(stub.rows.get(id).status, 'counted');
+    assert.equal((await call('llm', id)).status, 403);
+  });
+});
+
+test('llm end_turn with bad JSON releases the ticket', async () => {
+  const id = stub.add();
+  await withClient(okReply('not json'), async () => {
+    assert.equal((await call('llm', id)).status, 200);
+    assert.equal(stub.rows.get(id).status, 'released');
+  });
+});
+
+test('vlm success marks vlmOk; a second vlm and a vlm after llm are rejected', async () => {
+  const a = stub.add();
+  await withClient(okReply('{}'), async () => {
+    assert.equal((await call('vlm', a)).status, 200);
+    assert.equal(stub.rows.get(a).vlmOk, true);
+    assert.equal((await call('vlm', a)).status, 403);
+    const b = stub.add({ steps: { vlm: 0, llm: 1, ikea: 0, image: 0 } });
+    assert.equal((await call('vlm', b)).status, 403);
+  });
+});
+
+test('ikea right after llm succeeds is allowed; a fifth ikea call is rejected', async () => {
+  const id = stub.add();
+  await withClient(okReply('{"title":"t"}'), async () => {
+    assert.equal((await call('llm', id)).status, 200);
+  });
+  for (let i = 0; i < 4; i++) assert.equal((await call('ikea', id)).status, 503, `ikea ${i}`); // no key: past the ticket
+  assert.equal((await call('ikea', id)).status, 403);
+});
+
+test('a 400 does not burn a step', async () => {
+  const id = stub.add();
+  const res = await fetch(base + '/api/ai/vlm', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...auth, 'X-Generation-Id': id },
+    body: JSON.stringify({ prompt: 'x' }),
+  });
+  assert.equal(res.status, 400);
+  assert.equal(stub.rows.get(id).steps.vlm, 0);
+});
+
+test('a failed ticket write still returns the upstream response', async () => {
+  const id = stub.add();
+  const real = Generation.updateOne;
+  Generation.updateOne = async () => { throw new Error('db down'); };
+  try {
+    await withClient(okReply('{"title":"t"}'), async () => assert.equal((await call('llm', id)).status, 200));
+  } finally {
+    Generation.updateOne = real;
+  }
+});
