@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import '../utils/api_error.dart';
 import '../utils/constants.dart';
 import '../utils/prompt_builder.dart';
 import 'auth_service.dart';
@@ -98,7 +99,8 @@ class LlmService {
       return _mockDraft(style: style, roomType: roomType);
     }
     if (res.statusCode != 200) {
-      throw Exception('LLM request failed (${res.statusCode}): ${res.body}');
+      throw AuthException(apiErrorMessage(res,
+          'LLM request failed (${res.statusCode}): ${res.body}'));
     }
 
     final body = jsonDecode(res.body) as Map<String, dynamic>;

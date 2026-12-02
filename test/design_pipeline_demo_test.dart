@@ -118,4 +118,20 @@ void main() {
     expect(paths.where((x) => x.startsWith('/api/ai/') && x != '/api/ai/generations'), isEmpty);
     expect(auth.generationId, isNull);
   });
+
+  test('a 403 generation_invalid shows the server message, not JSON', () async {
+    final backend = MockClient((req) async {
+      final b = billingRoutes(req);
+      if (b != null) return b;
+      return http.Response(
+          '{"error":"This design session expired. Please close and reopen the app.","code":"generation_invalid"}',
+          403);
+    });
+    final p = DesignFlowProvider(auth: AuthService())
+      ..setPhoto(Uint8List.fromList([0xFF, 0xD8, 0xFF]));
+    await http.runWithClient(p.runDesignPipeline, () => backend);
+    expect(p.stage, DesignFlowStage.error);
+    expect(p.error, contains('close and reopen'));
+    expect(p.error, isNot(contains('{')));
+  });
 }
