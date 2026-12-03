@@ -63,8 +63,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> with PagedList<Payments
         columns: [
           AdminColumn('Date', width: 110, (p) => Text(fmtDate(p['createdAt']))),
           AdminColumn('User', flex: 3, (p) {
-            final u = p['userId'];
-            return Text(u is Map ? '${u['name']}' : 'Deleted user', maxLines: 1, overflow: TextOverflow.ellipsis);
+            return Text(ownerName(p['userId']), maxLines: 1, overflow: TextOverflow.ellipsis);
           }),
           AdminColumn('Amount', width: 90, (p) => Text('RM${p['amount']}')),
           AdminColumn(

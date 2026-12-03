@@ -1,0 +1,37 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:forgeroom/admin/widgets/admin_table.dart';
+import 'package:forgeroom/admin/widgets/admin_widgets.dart';
+
+void main() {
+  testWidgets('a full flex cell keeps a gap before the next column, fixed columns keep their width', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SizedBox(
+          width: 420,
+          child: AdminTable<String>(
+            columns: [
+              AdminColumn('Name', (r) => Text(r, maxLines: 1, overflow: TextOverflow.ellipsis)),
+              AdminColumn('Sign-in', width: 84, (r) => const Text('Google')),
+              AdminColumn('Role', width: 70, (r) => const Text('User')),
+            ],
+            rows: const ['A name long enough to fill its whole column'],
+            idOf: (r) => r,
+            page: 1,
+            total: 1,
+          ),
+        ),
+      ),
+    ));
+    // Was 0: "Noor AzamiGoogle" at 1024 px.
+    final name = find.textContaining('A name long');
+    expect(tester.getTopLeft(find.text('Google')).dx - tester.getTopRight(name).dx, greaterThanOrEqualTo(12));
+    final cell = find.ancestor(of: find.text('Google'), matching: find.byType(SizedBox)).first;
+    expect(tester.getSize(cell).width, 84);
+  });
+
+  test('ownerName names a deleted account', () {
+    expect(ownerName({'name': 'Aina'}), 'Aina');
+    expect(ownerName(null), 'Deleted user');
+  });
+}
