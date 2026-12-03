@@ -341,30 +341,44 @@ class _ExportButtonState extends State<ExportButton> {
 }
 
 /// A compact 44 px dropdown for list filters.
-class FilterDropdown extends StatelessWidget {
+class FilterDropdown extends StatefulWidget {
   const FilterDropdown({super.key, required this.value, required this.options, required this.onChanged});
   final String value;
   final List<(String value, String label)> options;
   final ValueChanged<String> onChanged;
 
   @override
+  State<FilterDropdown> createState() => _FilterDropdownState();
+}
+
+class _FilterDropdownState extends State<FilterDropdown> {
+  bool _focused = false;
+
+  @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 44,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(ForgeRadius.control),
-        border: Border.all(color: ForgeColors.line),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          value: value,
-          borderRadius: BorderRadius.circular(12),
-          dropdownColor: ForgeColors.paper,
-          style: ForgeType.ui(fontSize: 13.5, color: ForgeColors.ink),
-          items: [for (final (v, label) in options) DropdownMenuItem(value: v, child: Text(label))],
-          onChanged: (v) => onChanged(v ?? ''),
+    // Focus shows as a clay border (like the search field), not the default grey fill.
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: (f) => setState(() => _focused = f),
+      child: Container(
+        height: 44,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.55),
+          borderRadius: BorderRadius.circular(ForgeRadius.control),
+          border: Border.all(color: _focused ? ForgeColors.clay : ForgeColors.line),
+        ),
+        child: DropdownButtonHideUnderline(
+          child: DropdownButton<String>(
+            value: widget.value,
+            focusColor: Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
+            dropdownColor: ForgeColors.paper,
+            style: ForgeType.ui(fontSize: 13.5, color: ForgeColors.ink),
+            items: [for (final (v, label) in widget.options) DropdownMenuItem(value: v, child: Text(label))],
+            onChanged: (v) => widget.onChanged(v ?? ''),
+          ),
         ),
       ),
     );
