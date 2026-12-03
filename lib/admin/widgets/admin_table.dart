@@ -75,8 +75,10 @@ class AdminTable<T> extends StatelessWidget {
   }
 
   Widget _cell(AdminColumn<T> c, Widget child) {
-    // A right-aligned cell followed by a left-aligned one would touch it ("724 Oct"), so keep a gap.
-    final gap = c.alignEnd && !identical(c, columns.last) ? 16.0 : 0.0;
+    // Cells that can fill to their right edge would touch the next column: a right-aligned one
+    // ("724 Oct") and a flex one whose text ellipsizes ("Noor AzamiGoogle"). Fixed left-aligned
+    // columns have slack, and a gap on every column starves the flex Name column at 1024 px.
+    final gap = (c.alignEnd || c.width == null) && !identical(c, columns.last) ? 16.0 : 0.0;
     final aligned = Padding(
       padding: EdgeInsets.only(right: gap),
       child: Align(alignment: c.alignEnd ? Alignment.centerRight : Alignment.centerLeft, child: child),

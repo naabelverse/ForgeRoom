@@ -257,8 +257,9 @@ String timeAgo(Object? iso, DateTime now) {
   return fmtDate(iso, pattern: 'd MMM');
 }
 
-/// A populated `userId: { name, email }` -> its name.
-String ownerName(Object? owner) => owner is Map ? (owner['name']?.toString() ?? '') : '';
+/// A populated `userId: { name, email }` -> its name. Null once the account is
+/// deleted (populate finds nothing, or the id was cleared), so say so.
+String ownerName(Object? owner) => owner is Map ? (owner['name']?.toString() ?? '') : 'Deleted user';
 
 /// A labelled text field on paper with a hairline border.
 class AdminField extends StatelessWidget {
