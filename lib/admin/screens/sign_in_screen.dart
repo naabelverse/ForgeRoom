@@ -92,7 +92,7 @@ class _SignInScreenState extends State<SignInScreen> {
                   ),
                   if (_error != null) ...[
                     const SizedBox(height: 14),
-                    Text(_error!, style: ForgeType.ui(fontSize: 13.5, color: AdminTones.criticalFg)),
+                    Text(_error!, textAlign: TextAlign.center, style: ForgeType.ui(fontSize: 13.5, color: AdminTones.criticalFg)),
                   ],
                   const SizedBox(height: 22),
                   PillButton(label: 'Sign in', onPressed: _busy ? null : _submit, busy: _busy, expand: true),
