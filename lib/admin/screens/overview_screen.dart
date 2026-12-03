@@ -330,13 +330,21 @@ class _TwoUp extends StatelessWidget {
   }
 }
 
-class _DaysToggle extends StatelessWidget {
+class _DaysToggle extends StatefulWidget {
   const _DaysToggle({required this.value, required this.onChanged});
   final int value;
   final ValueChanged<int> onChanged;
 
   @override
+  State<_DaysToggle> createState() => _DaysToggleState();
+}
+
+class _DaysToggleState extends State<_DaysToggle> {
+  int? _focused;
+
+  @override
   Widget build(BuildContext context) {
+    final value = widget.value;
     return Container(
       height: 44,
       padding: const EdgeInsets.all(3),
@@ -350,16 +358,22 @@ class _DaysToggle extends StatelessWidget {
           Semantics(
             button: true,
             selected: d == value,
-            child: GestureDetector(
-              onTap: () => onChanged(d),
+            // Tab-focusable, Enter/Space picks; focus shows as a clay border, no grey fill.
+            child: InkWell(
+              onTap: () => widget.onChanged(d),
+              onFocusChange: (f) => setState(() => _focused = f ? d : (_focused == d ? null : _focused)),
+              borderRadius: BorderRadius.circular(999),
+              splashFactory: NoSplash.splashFactory,
+              focusColor: Colors.transparent,
+              hoverColor: Colors.transparent,
+              highlightColor: Colors.transparent,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: d == value ? ForgeColors.paper : Colors.transparent,
                   borderRadius: BorderRadius.circular(999),
-                  boxShadow:
-                      d == value ? [BoxShadow(color: ForgeColors.ink.withValues(alpha: 0.08), blurRadius: 4)] : null,
+                  border: Border.all(color: _focused == d ? ForgeColors.clay : Colors.transparent),
                 ),
                 child: Text('$d days',
                     style: ForgeType.ui(
