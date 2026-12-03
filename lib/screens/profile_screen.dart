@@ -2692,8 +2692,23 @@ class _PlanSectionState extends State<_PlanSection> {
 
   @override
   Widget build(BuildContext context) {
-    final b = context.watch<DesignFlowProvider>().billingState;
-    if (b == null) return const SizedBox.shrink();
+    final flow = context.watch<DesignFlowProvider>();
+    final b = flow.billingState;
+    if (b == null) {
+      if (!flow.billingFailed) return const SizedBox.shrink(); // still loading
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: _MenuSection(title: 'Plan', items: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            child: Text("Couldn't load your plan.",
+                style: ForgeType.ui(fontSize: 14, color: ForgeColors.forgeSlate)),
+          ),
+          _MenuItem(icon: Icons.refresh_rounded, label: 'Try again', onTap: flow.refreshBilling),
+        ]),
+      );
+    }
     final name = b.isAdmin ? 'Admin' : (b.isPro ? 'Pro' : 'Free');
     final usage = b.isAdmin || b.used == null
         ? null
@@ -2799,7 +2814,8 @@ class _PlanSectionState extends State<_PlanSection> {
             ),
           if (!b.isAdmin)
             for (final p in b.payments.take(5))
-              Padding(
+              Container(
+                width: double.infinity, // else the card's Column centres it
                 padding:
                     const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
                 child: Text(

@@ -10,6 +10,7 @@ import 'package:forgeroom/providers/design_flow_provider.dart';
 import 'package:forgeroom/screens/input_screen.dart';
 import 'package:forgeroom/services/auth_service.dart';
 import 'package:forgeroom/services/billing_service.dart';
+import 'package:forgeroom/utils/theme.dart';
 import 'package:forgeroom/widgets/paywall_sheet.dart';
 
 class _FakeBilling extends BillingService {
@@ -17,6 +18,15 @@ class _FakeBilling extends BillingService {
   final Billing? result; // null = the request fails (HTTP 500)
   @override
   Future<Billing> me() async => result ?? (throw Exception('500'));
+}
+
+/// Fails the first call, then serves [then].
+class _FlakyBilling extends BillingService {
+  _FlakyBilling(this.then) : super(AuthService());
+  final Billing then;
+  int calls = 0;
+  @override
+  Future<Billing> me() async => ++calls == 1 ? throw Exception('500') : then;
 }
 
 const _png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
@@ -37,8 +47,8 @@ void main() {
     expect(quotaLine(_free(1)), 'Uses your last free design this month');
     expect(quotaLine(_pro(1)), 'Uses your last design in this pass');
     expect(quotaLine(_pro(18)), '');
-    expect(quotaLine(_free(0)), 'No free designs left. Resets 1 Jan');
-    expect(quotaLine(_pro(0)), 'No designs left in this pass. Pro until 2 Jan');
+    expect(quotaLine(_free(0)), 'No free designs left. Resets 1 Jan.');
+    expect(quotaLine(_pro(0)), 'No designs left in this pass.\nRenew your pass to keep designing.');
     expect(quotaLine(Billing(plan: 'admin', price: '15', paymentsEnabled: false, canBuy: false)), '');
   });
 
@@ -77,10 +87,28 @@ void main() {
     expect(find.text('Out of free designs until 1 Jan'), findsOneWidget);
     expect(find.text('PRO PASS'), findsOneWidget);
     expect(find.text('RM15'), findsOneWidget);
+    // Free designs never carry over; only an active pass's do, and only if bought before it ends.
+    expect(find.text('One payment with FPX, no auto-renew. Buy again before it ends to keep your unused designs.'), findsOneWidget);
     expect(find.text('Pro is coming soon'), findsOneWidget);
     await tester.tap(find.text('Maybe later'));
     await tester.pumpAndSettle();
     expect(find.text('Pro is coming soon'), findsNothing);
+  });
+
+  testWidgets('pro footer: carry-over count, singular at 1, left out at 0', (tester) async {
+    for (final (left, text) in [
+      (25, 'Starts today. Your 25 designs left carry over. One payment with FPX, no auto-renew.'),
+      (1, 'Starts today. Your 1 design left carries over. One payment with FPX, no auto-renew.'),
+      (0, 'Starts today. One payment with FPX, no auto-renew.'),
+    ]) {
+      await tester.pumpWidget(MaterialApp(
+        key: ValueKey(left),
+        home: Builder(builder: (c) => TextButton(onPressed: () => showPaywall(c, _pro(left)), child: const Text('go'))),
+      ));
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+      expect(find.text(text), findsOneWidget, reason: '$left left');
+    }
   });
 
   testWidgets('tapping the pill with designs left shows Pro and the reset date', (tester) async {
@@ -93,13 +121,13 @@ void main() {
     await tester.tap(find.text('1 left'));
     await tester.pumpAndSettle();
     expect(find.text('ForgeRoom Pro'), findsOneWidget);
-    expect(find.text('Free designs reset 1 Jan'), findsOneWidget);
+    expect(find.text('Free designs reset on the 1st of every month'), findsOneWidget);
     expect(find.text('PRO PASS'), findsOneWidget);
   });
 
   testWidgets('Generate at 0 opens the paywall and does not navigate', (tester) async {
     final flow = await pumpInput(tester, _free(0), served: _free(0));
-    expect(find.text('No free designs left. Resets 1 Jan'), findsOneWidget);
+    expect(find.text('No free designs left. Resets 1 Jan.'), findsOneWidget);
     expect(find.text('0 left'), findsOneWidget);
     await fillForm(tester, flow);
     await tester.tap(find.text('Generate design'));
@@ -115,5 +143,57 @@ void main() {
     expect(find.textContaining('No free designs'), findsNothing);
     final btn = tester.widget<FilledButton>(find.ancestor(of: find.text('Generate design'), matching: find.byType(FilledButton)));
     expect(btn.onPressed, isNotNull);
+  });
+  testWidgets('pro paywall: end date in the subtitle, short note', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(builder: (c) => TextButton(onPressed: () => showPaywall(c, _pro(0)), child: const Text('go'))),
+    ));
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your pass ends 2 Jan'), findsOneWidget);
+    expect(find.text("New passes aren't available right now."), findsOneWidget);
+  });
+
+  testWidgets('pill at 0 left is clay; at 1 left it is plain', (tester) async {
+    Future<(Color, Color)> look(Billing b) async {
+      await tester.pumpWidget(MaterialApp(key: UniqueKey(), home: Scaffold(body: QuotaPill(b))));
+      final box = tester.widget<Container>(find.descendant(of: find.byType(QuotaPill), matching: find.byType(Container)).first);
+      final edge = ((box.decoration as BoxDecoration).border as Border).top.color;
+      final text = tester.widget<Text>(find.textContaining(' left')).style!.color!;
+      return (edge, text);
+    }
+    expect(await look(_free(0)), (ForgeColors.clay, ForgeColors.clay));
+    expect(await look(_free(1)), (ForgeColors.line, ForgeColors.ink));
+  });
+
+  testWidgets('free plan with a big quota shows no PRO prefix', (tester) async {
+    final b = Billing(plan: 'free', quota: 10, used: 2, remaining: 8, price: '15', paymentsEnabled: false, canBuy: false);
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: QuotaPill(b))));
+    expect(find.text('PRO · '), findsNothing);
+    expect(find.text('8 left'), findsOneWidget);
+  });
+
+  testWidgets('billing failed: retry pill, tap re-fetches and shows the plan', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(1000, 3200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    final flaky = _FlakyBilling(_free(2));
+    final flow = DesignFlowProvider(auth: AuthService(), billing: flaky);
+    await tester.pumpWidget(ChangeNotifierProvider.value(
+      value: flow,
+      child: const MaterialApp(home: Scaffold(body: InputScreen())),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.byType(QuotaRetryPill), findsOneWidget);
+    final sem = tester.ensureSemantics();
+    expect(tester.getSemantics(find.byType(QuotaRetryPill)),
+        isSemantics(label: "Couldn't load your plan. Try again", isButton: true, hasTapAction: true));
+    sem.dispose();
+    await tester.tap(find.text('Plan · Retry'));
+    await tester.pumpAndSettle();
+    expect(flaky.calls, 2);
+    expect(find.byType(QuotaRetryPill), findsNothing);
+    expect(find.text('2 left'), findsOneWidget);
   });
 }

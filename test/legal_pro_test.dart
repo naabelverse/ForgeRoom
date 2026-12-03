@@ -14,5 +14,7 @@ void main() {
     expect(find.text('ForgeRoom Pro'), findsOneWidget);
     expect(find.textContaining('No refunds for used passes', findRichText: true), findsOneWidget);
     expect(find.textContaining('Bayarcash', findRichText: true), findsOneWidget);
+    // Carry-over only from a pass still active at purchase (createPass in backend/utils/plan.js).
+    expect(find.textContaining('If you buy again before your pass ends', findRichText: true), findsOneWidget);
   });
 }

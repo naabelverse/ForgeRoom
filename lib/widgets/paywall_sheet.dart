@@ -18,8 +18,8 @@ String quotaLine(Billing b) {
   if (b.isAdmin || b.remaining == null) return '';
   if (b.isOut) {
     return b.isPro
-        ? 'No designs left in this pass. Pro until ${_d(b.proUntil)}'
-        : 'No free designs left. Resets ${_d(b.resetsAt)}';
+        ? 'No designs left in this pass.\nRenew your pass to keep designing.'
+        : 'No free designs left. Resets ${_d(b.resetsAt)}.';
   }
   if (b.remaining == 1) {
     return b.isPro ? 'Uses your last design in this pass' : 'Uses your last free design this month';
@@ -36,6 +36,7 @@ class QuotaPill extends StatelessWidget {
   Widget build(BuildContext context) {
     if (b.isAdmin || b.remaining == null || b.quota == null) return const SizedBox.shrink();
     final dots = !b.isPro && b.quota! <= 5;
+    final out = b.isOut; // clay edge and count, so 0 left reads as a warning
     return Semantics(
       container: true, // its own node, not merged into the page header
       button: true,
@@ -51,7 +52,7 @@ class QuotaPill extends StatelessWidget {
           decoration: BoxDecoration(
             color: ForgeColors.paper,
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: ForgeColors.line),
+            border: Border.all(color: out ? ForgeColors.clay : ForgeColors.line, width: out ? 1.5 : 1),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             if (dots)
@@ -66,10 +67,46 @@ class QuotaPill extends StatelessWidget {
                     border: Border.all(color: ForgeColors.clay, width: 1.5),
                   ),
                 )
-            else
+            else if (b.isPro)
               Text('PRO · ', style: ForgeType.ui(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 1, color: ForgeColors.clay)),
             const SizedBox(width: 3),
-            Text('${b.remaining} left', style: ForgeType.ui(fontSize: 14, fontWeight: FontWeight.w600, color: ForgeColors.ink)),
+            Text('${b.remaining} left',
+                style: ForgeType.ui(fontSize: 14, fontWeight: FontWeight.w600, color: out ? ForgeColors.clay : ForgeColors.ink)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Stands in for the [QuotaPill] when the plan could not be loaded.
+class QuotaRetryPill extends StatelessWidget {
+  const QuotaRetryPill({super.key, required this.onRetry});
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      label: "Couldn't load your plan. Try again",
+      excludeSemantics: true,
+      onTap: onRetry,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: onRetry,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 44),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: ForgeColors.paper,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: ForgeColors.line),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.refresh_rounded, size: 16, color: ForgeColors.inkSoft),
+            const SizedBox(width: 6),
+            Text('Plan · Retry', style: ForgeType.ui(fontSize: 14, fontWeight: FontWeight.w600, color: ForgeColors.inkSoft)),
           ]),
         ),
       ),
@@ -191,9 +228,15 @@ class _Paywall extends StatelessWidget {
         : b.isPro
             ? "You've used all ${b.quota} designs in this pass"
             : 'Out of free designs until ${_d(b.resetsAt)}';
+    final left = b.remaining ?? 0;
+    final carry = switch (left) {
+      0 => '',
+      1 => ' Your 1 design left carries over.',
+      _ => ' Your $left designs left carry over.',
+    };
     final footer = b.isPro
-        ? 'Starts today. Your ${b.remaining} designs left carry over. One payment with FPX, no auto-renew.'
-        : 'One payment with FPX. No auto-renew. Unused designs carry over to your next pass.';
+        ? 'Starts today.$carry One payment with FPX, no auto-renew.'
+        : 'One payment with FPX, no auto-renew. Buy again before it ends to keep your unused designs.';
     return SafeArea(
       top: false,
       child: SingleChildScrollView(
@@ -213,7 +256,12 @@ class _Paywall extends StatelessWidget {
             Text(title, style: ForgeType.display(fontSize: 22, fontWeight: FontWeight.w400, letterSpacing: -0.3, color: ForgeColors.forgeBlack)),
             if (!b.isPro && !b.isOut) ...[
               const SizedBox(height: 6),
-              Text('Free designs reset ${_d(b.resetsAt)}', style: ForgeType.ui(fontSize: 14.5, color: ForgeColors.inkSoft)),
+              // Every Free user resets together at KL midnight on the 1st (freeWindow in backend/utils/billing.js).
+              Text('Free designs reset on the 1st of every month', style: ForgeType.ui(fontSize: 14.5, color: ForgeColors.inkSoft)),
+            ],
+            if (b.isPro && b.proUntil != null) ...[
+              const SizedBox(height: 6),
+              Text('Your pass ends ${_d(b.proUntil)}', style: ForgeType.ui(fontSize: 14.5, color: ForgeColors.inkSoft)),
             ],
             const SizedBox(height: 16),
             PassTicket(
@@ -236,7 +284,7 @@ class _Paywall extends StatelessWidget {
             const SizedBox(height: 18),
             if (!b.canBuy)
               Text(
-                b.isPro ? "New passes aren't available right now. Your pass ends on ${_d(b.proUntil)}." : 'Pro is coming soon',
+                b.isPro ? "New passes aren't available right now." : 'Pro is coming soon', // end date is in the subtitle
                 textAlign: TextAlign.center,
                 style: ForgeType.ui(fontSize: 15, fontWeight: FontWeight.w600, color: ForgeColors.ink),
               ),
