@@ -30,6 +30,25 @@ void main() {
     expect(tester.getSize(cell).width, 84);
   });
 
+  testWidgets('confirm dialog keeps Cancel beside the confirm pill, not stacked above it', (tester) async {
+    tester.view.physicalSize = const Size(1024, 768);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (c) => TextButton(
+          onPressed: () => confirmDestructive(c,
+              title: 'Grant 30 days Pro?', body: 'They get Pro for 30 days with no payment.', confirmLabel: 'Grant', destructive: false),
+          child: const Text('go'),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(find.text('Cancel')).dy, tester.getCenter(find.text('Grant')).dy);
+    expect(tester.getSize(find.byType(PillButton)).width, lessThan(200)); // as wide as its label
+  });
+
   test('ownerName names a deleted account', () {
     expect(ownerName({'name': 'Aina'}), 'Aina');
     expect(ownerName(null), 'Deleted user');

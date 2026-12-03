@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forgeroom/admin/screens/payments_screen.dart';
@@ -32,5 +33,8 @@ void main() {
     expect(find.text('Deleted user'), findsOneWidget);
     expect(find.text('—'), findsOneWidget);
     expect(find.text('FR-9'), findsOneWidget);
+    // Order and Bank stay on one line; the full value is in a tooltip.
+    expect(find.byTooltip('FR-9'), findsOneWidget);
+    expect(tester.widget<Text>(find.text('FR-9')).maxLines, 1);
   });
 }
