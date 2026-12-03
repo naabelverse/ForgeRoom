@@ -96,7 +96,10 @@ class _AdminsScreenState extends State<AdminsScreen> with PagedList<AdminsScreen
       AdminCard(
         title: 'Promote by email',
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('The account must already exist in the app.',
+          Text(
+              'The account must already exist in the app and be registered '
+              'with email and password. Google sign-in accounts can\'t sign in '
+              'to the admin console.',
               style: ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft)),
           const SizedBox(height: 12),
           Wrap(spacing: 10, runSpacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [

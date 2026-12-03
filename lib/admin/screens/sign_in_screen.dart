@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../utils/theme.dart';
+import '../../widgets/auth_widgets.dart' show PasswordToggle;
 import '../admin_api.dart';
 import '../admin_session.dart';
 import '../widgets/admin_widgets.dart';
@@ -20,6 +21,7 @@ class _SignInScreenState extends State<SignInScreen> {
   final _password = TextEditingController();
   String? _error;
   bool _busy = false;
+  bool _showPassword = false;
 
   @override
   void dispose() {
@@ -86,7 +88,11 @@ class _SignInScreenState extends State<SignInScreen> {
                     key: const Key('admin-password'),
                     controller: _password,
                     label: 'Password',
-                    obscure: true,
+                    obscure: !_showPassword,
+                    suffix: PasswordToggle(
+                      visible: _showPassword,
+                      onTap: () => setState(() => _showPassword = !_showPassword),
+                    ),
                     autofillHints: const [AutofillHints.password],
                     onSubmitted: (_) => _submit(),
                   ),

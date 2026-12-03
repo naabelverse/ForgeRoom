@@ -280,6 +280,7 @@ class AdminField extends StatelessWidget {
     this.maxLength,
     this.hint,
     this.prefixIcon,
+    this.suffix,
   });
 
   final TextEditingController controller;
@@ -293,6 +294,7 @@ class AdminField extends StatelessWidget {
   final int? maxLength;
   final String? hint;
   final IconData? prefixIcon;
+  final Widget? suffix;
 
   @override
   Widget build(BuildContext context) {
@@ -313,6 +315,7 @@ class AdminField extends StatelessWidget {
         hintText: hint,
         isDense: true,
         prefixIcon: prefixIcon == null ? null : Icon(prefixIcon, size: 18, color: ForgeColors.inkSoft),
+        suffixIcon: suffix,
         filled: true,
         fillColor: Colors.white.withValues(alpha: 0.55),
         labelStyle: ForgeType.ui(fontSize: 14, color: ForgeColors.inkSoft),
