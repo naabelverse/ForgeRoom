@@ -146,6 +146,13 @@ router.patch('/users/:id', wrap(async (req, res) => {
   if ((role === 'user' || status === 'suspended') && (await isLastActiveAdmin(target))) {
     return res.status(400).json({ error: 'At least one active admin is required' });
   }
+  // The console signs in with email + password only, so a Google-only account
+  // (no password) could never use admin access.
+  if (role === 'admin' && target.role !== 'admin' && !target.passwordHash) {
+    return res.status(400).json({
+      error: "This account uses Google sign-in and has no password, so it can't sign in to the admin console. Ask them to register with email and password.",
+    });
+  }
 
   const update = {};
   if (status !== undefined) update.status = status;
