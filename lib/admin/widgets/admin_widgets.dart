@@ -52,15 +52,17 @@ class PillButton extends StatelessWidget {
       PillStyle.danger => (ForgeColors.paper, AdminTones.criticalFg, AdminTones.criticalBg),
       PillStyle.destructive => (AdminTones.criticalFg, ForgeColors.forgeCream, AdminTones.criticalFg),
     };
-    final content = busy
-        ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: fg))
-        : Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
+    // A min-size Row in both states: it loosens the 44 px height for the spinner and
+    // keeps the pill as wide as its label unless [expand].
+    final content = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: busy
+          ? [SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: fg))]
+          : [
               if (icon != null) ...[Icon(icon, size: 17, color: fg), const SizedBox(width: 8)],
               Text(label, style: ForgeType.ui(fontSize: 14, fontWeight: FontWeight.w600, color: fg)),
             ],
-          );
+    );
     return Semantics(
       button: true,
       enabled: enabled,
@@ -74,7 +76,9 @@ class PillButton extends StatelessWidget {
             height: 44,
             width: expand ? double.infinity : null,
             padding: const EdgeInsets.symmetric(horizontal: 18),
-            alignment: Alignment.center,
+            // An aligned Container fills loose width, so a plain pill grew full-width in a
+            // dialog's OverflowBar (Cancel then stacked above Grant) and in header Wraps.
+            alignment: expand ? Alignment.center : null,
             decoration: BoxDecoration(
               color: bg,
               borderRadius: BorderRadius.circular(999),
