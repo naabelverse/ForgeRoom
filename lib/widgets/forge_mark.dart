@@ -163,6 +163,10 @@ class ForgeMarkTile extends StatelessWidget {
   const ForgeMarkTile({super.key, this.size = 56});
   final double size;
 
+  /// A darker sand than [ForgeColors.line], which vanishes on linen.
+  /// Same as the web loader's tile (web/index.html).
+  static const borderColor = Color(0xFFC9B79F);
+
   @override
   Widget build(BuildContext context) => Container(
         width: size,
@@ -170,7 +174,8 @@ class ForgeMarkTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: ForgeColors.chalk,
           borderRadius: BorderRadius.circular(size * 0.27),
-          border: Border.all(color: ForgeColors.line),
+          // 1px on small tiles, growing to 2px at the loader's 112px.
+          border: Border.all(color: borderColor, width: (size / 56).clamp(1.0, 2.0)),
         ),
         alignment: Alignment.center,
         child: ForgeMark(size: size * 0.78),
