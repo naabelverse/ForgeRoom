@@ -107,6 +107,30 @@ test('the last active admin cannot be demoted', async () => {
   }
 });
 
+test('a Google-only account (no password) cannot be promoted', async () => {
+  const update = User.findByIdAndUpdate;
+  const updates = [];
+  User.findByIdAndUpdate = (id, doc) => {
+    updates.push(doc);
+    return { select: async () => ({}) };
+  };
+  try {
+    users[OTHER_ID] = { _id: OTHER_ID, role: 'user', status: 'active', googleId: 'g1', passwordHash: null };
+    const res = await call('PATCH', `/api/admin/users/${OTHER_ID}`, { role: 'admin' });
+    assert.equal(res.status, 400);
+    assert.match((await res.json()).error, /Google sign-in/);
+    assert.equal(updates.length, 0);
+
+    // Google account that also set a password can sign in, so it's allowed.
+    users[OTHER_ID].passwordHash = 'hash';
+    assert.equal((await call('PATCH', `/api/admin/users/${OTHER_ID}`, { role: 'admin' })).status, 200);
+    assert.deepEqual(updates, [{ role: 'admin' }]);
+  } finally {
+    User.findByIdAndUpdate = update;
+    delete users[OTHER_ID];
+  }
+});
+
 test('a malformed user id returns 404', async () => {
   for (const method of ['GET', 'PATCH', 'DELETE']) {
     const res = await call(method, '/api/admin/users/not-an-id', method === 'PATCH' ? { status: 'active' } : undefined);
