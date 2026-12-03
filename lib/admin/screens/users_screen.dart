@@ -40,6 +40,7 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
   Timer? _debounce;
   String _provider = '';
   String _status = '';
+  String _plan = '';
   String? _sortKey;
   bool _asc = true;
   Json? _selected;
@@ -50,7 +51,8 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
   String get listPath => '/api/admin/users';
 
   @override
-  Map<String, String> get listQuery => {'q': _q.text.trim(), 'provider': _provider, 'status': _status};
+  Map<String, String> get listQuery =>
+      {'q': _q.text.trim(), 'provider': _provider, 'status': _status, 'plan': _plan};
 
   @override
   void initState() {
@@ -155,6 +157,7 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
               ? 'A new 30-day pass starts today, with no payment. Their unused designs carry over.'
               : 'They get Pro for 30 days with no payment.',
       confirmLabel: grant ? 'Grant' : 'End Pro',
+      destructive: !grant,
     );
     if (!ok || !mounted) return;
     final row = _selected!;
@@ -212,6 +215,14 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
             reload();
           },
         ),
+        FilterDropdown(
+          value: _plan,
+          options: const [('', 'All plans'), ('free', 'Free'), ('pro', 'Pro'), ('admin', 'Admin')],
+          onChanged: (v) {
+            setState(() => _plan = v);
+            reload();
+          },
+        ),
       ]),
       TableDetailLayout(
         table: listOr(AdminTable<Json>(
@@ -250,7 +261,7 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
             AdminColumn(
                 'Designs',
                 key: 'designs',
-                width: 84,
+                width: 100, // header label + the table's 16 px gap before Joined
                 alignEnd: true,
                 sortValue: (u) => (u['designCount'] as num?) ?? 0,
                 (u) => Text('${u['designCount'] ?? 0}')),

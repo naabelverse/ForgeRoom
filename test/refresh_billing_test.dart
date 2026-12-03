@@ -28,4 +28,19 @@ void main() {
     await pending;
     expect(flow.billingState, isNull);
   });
+  test('billingFailed: set on a failed refresh, cleared by success and sign-out', () async {
+    SharedPreferences.setMockInitialValues({});
+    final slow = _SlowBilling();
+    final flow = DesignFlowProvider(auth: AuthService(), billing: slow);
+    slow.reply.completeError(Exception('500'));
+    await flow.refreshBilling();
+    expect(flow.billingFailed, isTrue);
+    flow.clearBilling();
+    expect(flow.billingFailed, isFalse);
+    final ok = _SlowBilling();
+    final flow2 = DesignFlowProvider(auth: AuthService(), billing: ok);
+    ok.reply.complete(Billing(plan: 'free', quota: 2, used: 0, remaining: 2, price: '15', paymentsEnabled: false, canBuy: false));
+    await flow2.refreshBilling();
+    expect(flow2.billingFailed, isFalse);
+  });
 }

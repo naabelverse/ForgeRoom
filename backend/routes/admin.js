@@ -66,11 +66,16 @@ async function isLastActiveAdmin(user) {
 router.get('/users', wrap(async (req, res) => {
   const { page, limit, skip } = pageParams(req.query);
   const filter = {};
-  const { q, provider, status, role } = req.query;
+  const { q, provider, status, role, plan } = req.query;
   if (q && String(q).trim()) filter.$or = [{ name: searchRegex(q) }, { email: searchRegex(q) }];
   if (provider === 'google') filter.googleId = { $ne: null };
   if (provider === 'email') filter.googleId = null;
   if (['active', 'suspended'].includes(status)) filter.status = status;
+  // Same rule as the console's planText: Pro while proUntil is in the future.
+  const now = new Date();
+  if (plan === 'pro') Object.assign(filter, { role: { $ne: 'admin' }, proUntil: { $gt: now } });
+  if (plan === 'free') Object.assign(filter, { role: { $ne: 'admin' }, proUntil: { $not: { $gt: now } } });
+  if (plan === 'admin') filter.role = 'admin';
   if (['user', 'admin'].includes(role)) filter.role = role;
 
   const [items, total] = await Promise.all([
@@ -577,13 +582,21 @@ router.get('/audit', wrap(async (req, res) => {
 
 const who = (u) => (u && typeof u === 'object' ? u : {});
 const EXPORTS = {
-  users: async () => ({
-    columns: ['name', 'email', 'signIn', 'role', 'status', 'joined'],
-    rows: (await User.find({}).select(PUBLIC_USER).sort({ createdAt: -1 }).lean()).map((u) => ({
-      name: u.name, email: u.email, signIn: u.googleId ? 'Google' : 'Email',
-      role: u.role || 'user', status: u.status || 'active', joined: u.createdAt,
-    })),
-  }),
+  users: async () => {
+    const now = new Date();
+    const plan = (u) => {
+      if (u.role === 'admin') return 'Admin';
+      const until = u.proUntil && new Date(u.proUntil);
+      return until > now ? `Pro until ${until.toISOString().slice(0, 10)}` : 'Free';
+    };
+    return {
+      columns: ['name', 'email', 'signIn', 'role', 'plan', 'status', 'joined'],
+      rows: (await User.find({}).select(PUBLIC_USER).sort({ createdAt: -1 }).lean()).map((u) => ({
+        name: u.name, email: u.email, signIn: u.googleId ? 'Google' : 'Email',
+        role: u.role || 'user', plan: plan(u), status: u.status || 'active', joined: u.createdAt,
+      })),
+    };
+  },
   designs: async () => ({
     columns: ['title', 'roomType', 'style', 'owner', 'ownerEmail', 'rendered', 'created'],
     rows: (await Design.find({}).select('title roomType style generatedImageUrl userId createdAt')

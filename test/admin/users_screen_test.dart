@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forgeroom/admin/screens/users_screen.dart';
+import 'package:forgeroom/admin/widgets/admin_widgets.dart';
 import 'package:http/testing.dart';
 
 import 'admin_test_utils.dart';
@@ -69,6 +70,9 @@ void main() {
     expect(find.text('Free'), findsOneWidget);
     expect(find.textContaining('Pro until'), findsOneWidget);
     expect(find.text('Admin'), findsNWidgets(2)); // Plan text + Role chip
+    // The right-aligned Designs column keeps a gap before Joined (was "DESIGNSJOINED").
+    expect(tester.getTopLeft(find.text('JOINED')).dx - tester.getTopRight(find.text('DESIGNS')).dx,
+        greaterThanOrEqualTo(12));
   });
 
   testWidgets('granting Pro confirms then posts', (tester) async {
@@ -81,6 +85,8 @@ void main() {
     await tester.tap(find.text('Grant 30 days Pro'));
     await tester.pumpAndSettle();
     expect(calls.where((c) => c.startsWith('POST')), isEmpty);
+    // Granting only adds, so its confirm is the plain clay pill, not the red one.
+    expect(tester.widget<PillButton>(find.widgetWithText(PillButton, 'Grant')).style, PillStyle.primary);
     await tester.tap(find.text('Grant'));
     await tester.pumpAndSettle();
     expect(calls.where((c) => c.startsWith('POST /api/admin/users/u1/pro')), hasLength(1));
@@ -98,6 +104,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(calls.where((c) => c.startsWith('PATCH')), isEmpty); // waits for the dialog
 
+    expect(tester.widget<PillButton>(find.widgetWithText(PillButton, 'Suspend')).style, PillStyle.destructive);
     await tester.tap(find.text('Suspend'));
     await tester.pumpAndSettle();
 
@@ -119,5 +126,19 @@ void main() {
 
     expect(calls.where((c) => c.startsWith('DELETE')), isEmpty);
     expect(find.byKey(const Key('row-u1')), findsOneWidget);
+  });
+  testWidgets('plan filter sends plan=pro', (tester) async {
+    final queries = <Map<String, String>>[];
+    final client = MockClient((req) async {
+      if (req.url.path == '/api/admin/users') queries.add(req.url.queryParameters);
+      return jsonResponse({'items': [aina()], 'total': 1, 'page': 1, 'limit': 20});
+    });
+    await pumpAdmin(tester, client, const UsersScreen());
+    expect(queries.last['plan'] ?? '', '');
+    await tester.tap(find.text('All plans'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pro').last);
+    await tester.pumpAndSettle();
+    expect(queries.last['plan'], 'pro');
   });
 }

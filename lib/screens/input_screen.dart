@@ -194,7 +194,11 @@ class _InputScreenState extends State<InputScreen> {
               EditorialPageHeader(
                 title: 'Redesign your room',
                 eyebrow: 'Fill in the required sections so the design fits your room.',
-                trailing: flow.billingState == null ? null : QuotaPill(flow.billingState!),
+                trailing: flow.billingState != null
+                    ? QuotaPill(flow.billingState!)
+                    : flow.billingFailed
+                        ? QuotaRetryPill(onRetry: flow.refreshBilling)
+                        : null,
               ),
               const SizedBox(height: ForgeSpace.xl),
               _PhotoPicker(

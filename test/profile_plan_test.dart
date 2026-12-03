@@ -92,6 +92,9 @@ void main() {
       expect(find.text('3 Dec 2026 · RM9.90 · Paid'), findsOneWidget);
       expect(find.text('3 Nov 2026 · RM0.00 · Granted'), findsOneWidget);
       expect(find.text('3 Oct 2026 · RM9.90 · Pending'), findsOneWidget);
+      // Rows sit at the card's left padding, not centred.
+      final ticketLeft = tester.getTopLeft(find.byType(PassTicket)).dx;
+      expect(tester.getTopLeft(find.text('3 Dec 2026 · RM9.90 · Paid')).dx, lessThan(ticketLeft + 40));
     }, () => mock(_pro));
   });
 
@@ -143,5 +146,24 @@ void main() {
       await tester.pumpAndSettle();
       expect(flow.billingState, isNull);
     }, () => mock(_free));
+  });
+  testWidgets('billing failed: Profile says so and Try again re-fetches', (tester) async {
+    var calls = 0;
+    await http.runWithClient(() async {
+      final flow = await open(tester, _free);
+      expect(flow.billingFailed, isTrue);
+      expect(find.text("Couldn't load your plan."), findsOneWidget);
+      await tester.tap(find.text('Try again'));
+      await tester.pumpAndSettle();
+      expect(flow.billingFailed, isFalse);
+      expect(find.text("Couldn't load your plan."), findsNothing);
+      expect(find.text('FREE'), findsOneWidget);
+    }, () => MockClient((req) async {
+          if (req.url.path == '/api/billing/me') {
+            return ++calls == 1 ? http.Response('{}', 500) : http.Response(jsonEncode(_free), 200);
+          }
+          return http.Response('{}', 200);
+        }));
+    expect(calls, 2);
   });
 }

@@ -365,6 +365,47 @@ test('users list items carry proUntil', async () => {
   }
 });
 
+test('users list filters by plan', async () => {
+  const seen = [];
+  const chain = { select: () => chain, sort: () => chain, skip: () => chain, limit: () => chain, lean: async () => [] };
+  const [find, count] = [User.find, User.countDocuments];
+  User.find = (f) => (seen.push(f), chain);
+  User.countDocuments = async () => 0;
+  try {
+    for (const plan of ['pro', 'free', 'admin', '']) await call('GET', `/api/admin/users?plan=${plan}`);
+    const [pro, free, admin, all] = seen;
+    assert.deepEqual(pro.role, { $ne: 'admin' });
+    assert.ok(pro.proUntil.$gt instanceof Date);
+    assert.deepEqual(free.role, { $ne: 'admin' });
+    assert.ok(free.proUntil.$not.$gt instanceof Date);
+    assert.equal(admin.role, 'admin');
+    assert.equal(all.proUntil, undefined);
+    assert.equal(all.role, undefined);
+  } finally {
+    [User.find, User.countDocuments] = [find, count];
+  }
+});
+
+test('users CSV export has a plan column', async () => {
+  const rows = [
+    { name: 'Aina', email: 'a@x.co', role: 'user', proUntil: new Date(Date.now() + 864e5 * 10), createdAt: new Date() },
+    { name: 'Siti', email: 's@x.co', role: 'user', proUntil: new Date(Date.now() - 864e5), createdAt: new Date() },
+    { name: 'Root', email: 'r@x.co', role: 'admin', createdAt: new Date() },
+  ];
+  const find = User.find;
+  User.find = () => ({ select: () => ({ sort: () => ({ lean: async () => rows }) }) });
+  try {
+    const text = new TextDecoder().decode(await (await call('GET', '/api/admin/export/users')).arrayBuffer());
+    const lines = text.replace(/^﻿/, '').trim().split(/\r?\n/);
+    assert.match(lines[0], /^name,email,signIn,role,plan,status,joined$/);
+    assert.match(lines[1], /,Pro until \d{4}-\d{2}-\d{2},/);
+    assert.match(lines[2], /,Free,/);
+    assert.match(lines[3], /,Admin,/);
+  } finally {
+    User.find = find;
+  }
+});
+
 test('system reports bayarcash not configured with no env', async () => {
   const names = ['BAYARCASH_API_TOKEN', 'BAYARCASH_SECRET_KEY', 'BAYARCASH_PORTAL_KEY', 'BAYARCASH_ENV'];
   const saved = names.map((n) => process.env[n]);

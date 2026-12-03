@@ -49,6 +49,9 @@ class DesignFlowProvider extends ChangeNotifier {
 
   Billing? billingState;
 
+  /// The last [refreshBilling] failed, so the UI offers a retry instead of hiding the plan.
+  bool billingFailed = false;
+
   int _billingGen = 0; // bumped on sign-out so an in-flight refresh is dropped
 
   Future<void> refreshBilling() async {
@@ -59,12 +62,14 @@ class DesignFlowProvider extends ChangeNotifier {
     } catch (_) {}
     if (gen != _billingGen) return;
     billingState = result;
+    billingFailed = result == null;
     notifyListeners();
   }
 
   void clearBilling() {
     _billingGen++;
     billingState = null;
+    billingFailed = false;
     notifyListeners();
   }
 

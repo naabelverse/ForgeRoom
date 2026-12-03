@@ -75,7 +75,12 @@ class AdminTable<T> extends StatelessWidget {
   }
 
   Widget _cell(AdminColumn<T> c, Widget child) {
-    final aligned = Align(alignment: c.alignEnd ? Alignment.centerRight : Alignment.centerLeft, child: child);
+    // A right-aligned cell followed by a left-aligned one would touch it ("724 Oct"), so keep a gap.
+    final gap = c.alignEnd && !identical(c, columns.last) ? 16.0 : 0.0;
+    final aligned = Padding(
+      padding: EdgeInsets.only(right: gap),
+      child: Align(alignment: c.alignEnd ? Alignment.centerRight : Alignment.centerLeft, child: child),
+    );
     return c.width != null ? SizedBox(width: c.width, child: aligned) : Expanded(flex: c.flex, child: aligned);
   }
 
@@ -204,6 +209,7 @@ Future<bool> confirmDestructive(
   required String title,
   required String body,
   required String confirmLabel,
+  bool destructive = true, // false: a plain clay confirm, for actions that only add (Grant Pro)
 }) async {
   final ok = await showDialog<bool>(
     context: context,
@@ -223,7 +229,10 @@ Future<bool> confirmDestructive(
           style: TextButton.styleFrom(foregroundColor: ForgeColors.ink, minimumSize: const Size(64, 44)),
           child: const Text('Cancel'),
         ),
-        PillButton(label: confirmLabel, style: PillStyle.destructive, onPressed: () => Navigator.of(ctx).pop(true)),
+        PillButton(
+            label: confirmLabel,
+            style: destructive ? PillStyle.destructive : PillStyle.primary,
+            onPressed: () => Navigator.of(ctx).pop(true)),
       ],
     ),
   );
