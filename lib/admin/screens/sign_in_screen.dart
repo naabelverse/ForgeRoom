@@ -66,11 +66,13 @@ class _SignInScreenState extends State<SignInScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Align(alignment: Alignment.centerLeft, child: BrandMark()),
-                  const SizedBox(height: 28),
-                  Text('Welcome back', style: ForgeType.display(fontSize: 28, color: ForgeColors.ink)),
+                  const Center(child: BrandMark(stacked: true)),
+                  const SizedBox(height: 24),
+                  Text('Welcome back',
+                      textAlign: TextAlign.center, style: ForgeType.display(fontSize: 28, color: ForgeColors.ink)),
                   const SizedBox(height: 6),
-                  Text('Sign in with an admin account.', style: ForgeType.ui(fontSize: 14, color: ForgeColors.inkSoft)),
+                  Text('Sign in with an admin account.',
+                      textAlign: TextAlign.center, style: ForgeType.ui(fontSize: 14, color: ForgeColors.inkSoft)),
                   const SizedBox(height: 24),
                   AdminField(
                     key: const Key('admin-email'),
