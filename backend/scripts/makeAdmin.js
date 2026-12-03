@@ -22,10 +22,20 @@ async function run() {
     process.exit(1);
   }
   await mongoose.connect(process.env.MONGODB_URI);
-  const user = await User.findOneAndUpdate({ email }, { role: 'admin' }, { new: true });
+  const found = await User.findOne({ email }).select('passwordHash role');
+  // Same rule as PATCH /api/admin/users/:id: the console signs in with email +
+  // password only, so a Google-only account could never use admin access.
+  const blocked = found && found.role !== 'admin' && !found.passwordHash;
+  const user = found && !blocked
+    ? await User.findByIdAndUpdate(found._id, { role: 'admin' }, { new: true })
+    : null;
   await mongoose.disconnect();
-  if (!user) {
+  if (!found) {
     console.error(`No user with email ${email}`);
+    process.exit(1);
+  }
+  if (blocked) {
+    console.error(`${email} uses Google sign-in and has no password, so it can't sign in to the admin console. Register with email and password first.`);
     process.exit(1);
   }
   console.log(`[makeAdmin] ${user.name} <${user.email}> role=${user.role} status=${user.status}`);
