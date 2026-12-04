@@ -44,14 +44,44 @@ class FurnitureApiService {
     if (items.isEmpty) return null;
     final match = _bestMatch(items, finish, keyword, maxPrice);
     if (match == null) return null; // nothing of this type: link to the search
-    final first = Map<String, dynamic>.from(match as Map);
-    return FurnitureProduct(
-      name: first['name']?.toString() ?? keyword,
-      imageUrl: (first['image'] ?? first['imageUrl'])?.toString(),
-      price: (first['price'] ?? first['priceText'])?.toString(),
-      retailerLink: (first['url'] ?? first['productUrl'])?.toString(),
-      retailer: 'IKEA Malaysia',
-    );
+    final chosen = Map<String, dynamic>.from(match as Map);
+    // Same type-matched list as the pick, IKEA order, minus the pick and accessories.
+    final alternatives = _typed(items, keyword)
+        .whereType<Map>()
+        .where((i) => !identical(i, match) && !_accessory.hasMatch('${i['name']}'.toLowerCase()))
+        .take(5)
+        .map((i) => _product(Map<String, dynamic>.from(i), keyword))
+        .toList();
+    return _product(chosen, keyword, alternatives);
+  }
+
+  static FurnitureProduct _product(Map<String, dynamic> m, String keyword,
+          [List<FurnitureProduct> alternatives = const []]) =>
+      FurnitureProduct(
+        name: m['name']?.toString() ?? keyword,
+        imageUrl: (m['image'] ?? m['imageUrl'])?.toString(),
+        price: (m['price'] ?? m['priceText'])?.toString(),
+        retailerLink: (m['url'] ?? m['productUrl'])?.toString(),
+        retailer: 'IKEA Malaysia',
+        alternatives: alternatives,
+      );
+
+  // ponytail: name heuristic; upgrade path is IKEA's product-type field.
+  static final _accessory = RegExp(
+      r'\b(cover|covers|cushion|cushions|leg|legs|slipcover|bedspread|spread|linen)\b');
+
+  /// Results whose name names the [keyword] type (every word if any result has
+  /// them all, else its last word), in IKEA order.
+  static List _typed(List items, String keyword) {
+    // Singular stem, so "curtains" also takes "Block-out curtain".
+    final type = keyword.toLowerCase().split(' ').where((w) => w.isNotEmpty)
+        .map((w) => w.length > 3 && w.endsWith('s') ? w.substring(0, w.length - 1) : w)
+        .toList();
+    List naming(Iterable<String> words) => items
+        .where((i) => i is Map && words.every('${i['name']}'.toLowerCase().contains))
+        .toList();
+    final full = naming(type);
+    return full.isNotEmpty ? full : naming(type.isEmpty ? const [] : [type.last]);
   }
 
   /// Only results whose name names the [keyword] type compete: every word if
@@ -67,22 +97,11 @@ class FurnitureApiService {
   /// loses to a plain match, unless the finish asks for a pattern.
   static Object? _bestMatch(List items, String finish, String keyword,
       [double? maxPrice]) {
-    // Singular stem, so "curtains" also takes "Block-out curtain".
-    final type = keyword.toLowerCase().split(' ').where((w) => w.isNotEmpty)
-        .map((w) => w.length > 3 && w.endsWith('s') ? w.substring(0, w.length - 1) : w)
-        .toList();
-    List naming(Iterable<String> words) => items
-        .where((i) => i is Map && words.every('${i['name']}'.toLowerCase().contains))
-        .toList();
-    final full = naming(type);
-    items = full.isNotEmpty ? full : naming(type.isEmpty ? const [] : [type.last]);
+    items = _typed(items, keyword);
     if (items.isEmpty) return null;
     if (maxPrice != null) {
-      // ponytail: name heuristic; upgrade path is IKEA's product-type field.
       final real = items
-          .where((i) => !RegExp(
-                  r'\b(cover|covers|cushion|cushions|leg|legs|slipcover|bedspread|spread|linen)\b')
-              .hasMatch('${(i as Map)['name']}'.toLowerCase()))
+          .where((i) => !_accessory.hasMatch('${(i as Map)['name']}'.toLowerCase()))
           .toList();
       if (real.isNotEmpty) items = real;
       double? price(i) => parsePrice((i as Map)['price']?.toString());

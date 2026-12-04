@@ -84,6 +84,23 @@ class StorageService {
     if (res.statusCode != 200) throw _err(res);
   }
 
+  Future<DesignReport> swapPiece(String designId, int index, int alternative) =>
+      _patchDesign('$designId/furniture/$index/swap', {'alternative': alternative});
+
+  Future<DesignReport> setRender(String designId, String url) =>
+      _patchDesign('$designId/render', {'generatedImageUrl': url});
+
+  Future<DesignReport> _patchDesign(String path, Map<String, dynamic> data) async {
+    final res = await http.patch(
+      Uri.parse('${AppConstants.apiBaseUrl}/api/designs/$path'),
+      headers: _auth.authHeaders(),
+      body: jsonEncode(data),
+    );
+    if (res.statusCode != 200) throw _err(res);
+    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    return DesignReport.fromJson(body['design'] as Map<String, dynamic>);
+  }
+
   Future<void> deleteDesign(String id) async {
     final res = await http.delete(
       Uri.parse('${AppConstants.apiBaseUrl}/api/designs/$id'),
