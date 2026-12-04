@@ -39,7 +39,7 @@ http.Client _mock({int patch = 200, Map<String, dynamic>? list}) => MockClient((
       return http.Response(jsonEncode(list ?? _designs), 200);
     });
 
-Future<void> _open(WidgetTester tester) async {
+Future<void> _open(WidgetTester tester, {VoidCallback? onStart}) async {
   dotenv.testLoad(fileInput: '');
   SharedPreferences.setMockInitialValues({});
   final auth = AuthService();
@@ -52,7 +52,7 @@ Future<void> _open(WidgetTester tester) async {
     child: const MaterialApp(home: Scaffold(body: Text('home'))),
   ));
   Navigator.of(tester.element(find.text('home')))
-      .push(MaterialPageRoute<void>(builder: (_) => const ShoppingListScreen()));
+      .push(MaterialPageRoute<void>(builder: (_) => ShoppingListScreen(onStartDesign: onStart)));
   await tester.pumpAndSettle();
 }
 
@@ -100,6 +100,17 @@ void main() {
     }, () => _mock(list: {'designs': []}));
   });
 
+  testWidgets('Start a design pops home and runs the callback', (tester) async {
+    var started = false;
+    await http.runWithClient(() async {
+      await _open(tester, onStart: () => started = true);
+      await tester.tap(find.text('Start a design'));
+      await tester.pumpAndSettle();
+      expect(started, isTrue);
+      expect(find.text('home'), findsOneWidget);
+    }, () => _mock(list: {'designs': []}));
+  });
+
   testWidgets('tabs and buttons are real controls for screen readers', (tester) async {
     final handle = tester.ensureSemantics();
     await http.runWithClient(() async {
@@ -109,7 +120,10 @@ void main() {
         expect(f, findsOneWidget, reason: label);
         expect(tester.getSemantics(f), isSemantics(hasTapAction: true), reason: label);
       }
-      final b = find.bySemanticsLabel('Bought').first;
+      expect(tester.getSemantics(find.bySemanticsLabel('To buy · 2')), isSemantics(isSelected: true, hasTapAction: true));
+      expect(tester.getSemantics(find.bySemanticsLabel('Bought · 1')), isSemantics(isSelected: false, hasTapAction: true));
+      final b = find.bySemanticsLabel('Mark Sofa bought');
+      expect(b, findsOneWidget);
       expect(tester.getSemantics(b), isSemantics(hasTapAction: true));
     }, () => _mock());
     handle.dispose();

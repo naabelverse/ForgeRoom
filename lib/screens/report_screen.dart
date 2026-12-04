@@ -196,7 +196,7 @@ class _ReportScreenState extends State<ReportScreen> {
               Padding(
                   padding: const EdgeInsets.only(bottom: ForgeSpace.sm),
                   child: ProductCard(product: p)),
-          if (r.furniture.isNotEmpty)
+          if (r.id != null && r.furniture.isNotEmpty)
             Align(
               alignment: Alignment.centerLeft,
               child: ForgeButton(

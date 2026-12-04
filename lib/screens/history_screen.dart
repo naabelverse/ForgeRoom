@@ -101,7 +101,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     style: ForgeButtonStyle.outline,
                     expand: false,
                     onPressed: () => Navigator.push(context,
-                        MaterialPageRoute<void>(builder: (_) => const ShoppingListScreen())),
+                        MaterialPageRoute<void>(
+                            builder: (_) => ShoppingListScreen(onStartDesign: widget.onStartDesign))),
                   ),
                 ),
               ),

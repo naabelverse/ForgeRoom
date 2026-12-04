@@ -81,6 +81,27 @@ void main() {
     expect(provider.error, contains('Design not found'));
   });
 
+  test('overlapping failed setBought calls each revert only their own piece', () async {
+    final provider = await providerWith([d('a', [('Sofa', 'RM 1', false), ('Rug', 'RM 2', false)])]);
+    provider.report = d('other', [('Lamp', 'RM 3', true)]);
+    await http.runWithClient(
+      () async {
+        final h = provider.history.first;
+        final f1 = provider.setBought(h, 0, true);
+        final f2 = provider.setBought(h, 1, true);
+        expect(provider.history.first.furniture.every((p) => p.bought), isTrue);
+        expect(await f1, isFalse);
+        expect(await f2, isFalse);
+      },
+      () => MockClient((_) async {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        return http.Response('{"error":"x"}', 500);
+      }),
+    );
+    expect(provider.history.first.furniture.any((p) => p.bought), isFalse);
+    expect(provider.report!.furniture.single.bought, isTrue);
+  });
+
   test('setBought keeps the change when the server answers 200', () async {
     final provider = await providerWith([d('a', [('Sofa', 'RM 499', false)])]);
     final ok = await http.runWithClient(

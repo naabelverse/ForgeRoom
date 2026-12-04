@@ -342,24 +342,23 @@ class DesignFlowProvider extends ChangeNotifier {
     final id = report.id;
     if (id == null) return false;
 
-    DesignReport mark(DesignReport d) => d.copyWith(
+    DesignReport mark(DesignReport d, bool value) => d.copyWith(
         furniture: [
           for (var i = 0; i < d.furniture.length; i++)
-            i == index ? d.furniture[i].copyWith(bought: bought) : d.furniture[i],
+            i == index ? d.furniture[i].copyWith(bought: value) : d.furniture[i],
         ]);
 
-    final previousHistory = history;
-    final previousReport = this.report;
-    history = history.map((d) => d.id == id ? mark(d) : d).toList();
-    if (previousReport?.id == id) this.report = mark(previousReport!);
+    history = history.map((d) => d.id == id ? mark(d, bought) : d).toList();
+    if (this.report?.id == id) this.report = mark(this.report!, bought);
     notifyListeners();
 
     try {
       await storage.setBought(id, index, bought);
       return true;
     } catch (e) {
-      history = previousHistory;
-      this.report = previousReport;
+      // Revert only this piece so overlapping toggles don't clobber each other.
+      history = history.map((d) => d.id == id ? mark(d, !bought) : d).toList();
+      if (this.report?.id == id) this.report = mark(this.report!, !bought);
       error = e.toString();
       notifyListeners();
       return false;

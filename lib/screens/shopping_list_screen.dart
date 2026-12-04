@@ -10,14 +10,17 @@ import '../widgets/forge_card.dart';
 
 /// Every unbought and bought piece across all saved designs, grouped by design.
 class ShoppingListScreen extends StatefulWidget {
-  const ShoppingListScreen({super.key});
+  const ShoppingListScreen({super.key, this.onStartDesign});
+
+  /// Jumps to the Design tab after returning to the home screen.
+  final VoidCallback? onStartDesign;
 
   @override
   State<ShoppingListScreen> createState() => _ShoppingListScreenState();
 }
 
 class _ShoppingListScreenState extends State<ShoppingListScreen> {
-  bool _loading = true;
+  late bool _loading = context.read<DesignFlowProvider>().history.isEmpty;
   bool _showBought = false;
 
   @override
@@ -63,7 +66,7 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
                 ]),
                 const SizedBox(height: ForgeSpace.lg),
                 if (groups.isEmpty)
-                  _Empty(bought: _showBought)
+                  _Empty(bought: _showBought, onStartDesign: widget.onStartDesign)
                 else
                   for (final g in groups)
                     Padding(
@@ -93,15 +96,20 @@ class _Tab extends StatelessWidget {
   Widget build(BuildContext context) {
     final style = ButtonStyle(minimumSize: WidgetStateProperty.all(const Size(0, 44)));
     final child = Text(label, maxLines: 1, overflow: TextOverflow.ellipsis);
-    return selected
-        ? FilledButton(onPressed: onTap, style: style, child: child)
-        : OutlinedButton(onPressed: onTap, style: style, child: child);
+    return MergeSemantics(child: Semantics(
+      selected: selected,
+      inMutuallyExclusiveGroup: true,
+      child: selected
+          ? FilledButton(onPressed: onTap, style: style, child: child)
+          : OutlinedButton(onPressed: onTap, style: style, child: child),
+    ));
   }
 }
 
 class _Empty extends StatelessWidget {
-  const _Empty({required this.bought});
+  const _Empty({required this.bought, this.onStartDesign});
   final bool bought;
+  final VoidCallback? onStartDesign;
 
   @override
   Widget build(BuildContext context) {
@@ -114,7 +122,10 @@ class _Empty extends StatelessWidget {
           ForgeButton(
             label: 'Start a design',
             expand: false,
-            onPressed: () => Navigator.popUntil(context, (r) => r.isFirst),
+            onPressed: () {
+              Navigator.popUntil(context, (r) => r.isFirst);
+              onStartDesign?.call();
+            },
           ),
         ],
       ]),
@@ -190,7 +201,10 @@ class _GroupCard extends StatelessWidget {
               OutlinedButton(
                 style: ButtonStyle(minimumSize: WidgetStateProperty.all(const Size(72, 44))),
                 onPressed: () => onToggle(p),
-                child: Text(p.product.bought ? 'Undo' : 'Bought'),
+                child: Text(
+                  p.product.bought ? 'Undo' : 'Bought',
+                  semanticsLabel: p.product.bought ? 'Undo bought, ${p.product.name}' : 'Mark ${p.product.name} bought',
+                ),
               ),
             ]),
           ),
