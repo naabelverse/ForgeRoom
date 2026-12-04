@@ -254,12 +254,6 @@ class _DesignsScreenState extends State<DesignsScreen> with PagedList<DesignsScr
         if (_detail == null)
           const LoadingPanel()
         else ...[
-          if ('${d['roomPhotoUrl'] ?? ''}'.isNotEmpty) ...[
-            eyebrowText('Room photo'),
-            const SizedBox(height: 6),
-            _image(d['roomPhotoUrl'], 120),
-            const SizedBox(height: 14),
-          ],
           if ('${d['vlmAnalysis'] ?? ''}'.isNotEmpty) ...[
             eyebrowText('Analysis'),
             const SizedBox(height: 6),

@@ -109,6 +109,25 @@ void main() {
     expect(find.text('Calm living room'), findsOneWidget);
   });
 
+  testWidgets('design ratings card shows liked percentage', (tester) async {
+    final fx = statsFixture()
+      ..['designRatings'] = {
+        'up': 3,
+        'down': 1,
+        'reasons': {'render_mismatch': 0, 'furniture_fit': 0, 'wrong_style': 0, 'over_budget': 1, 'other': 0},
+      };
+    await pumpAdmin(tester, MockClient((req) async => jsonResponse(fx)), overview());
+    expect(find.text('75%'), findsOneWidget);
+    expect(find.textContaining('from 4 ratings'), findsOneWidget);
+    expect(find.text('Over my budget'), findsOneWidget);
+  });
+
+  testWidgets('design ratings card empty state', (tester) async {
+    final fx = statsFixture()..['designRatings'] = {'up': 0, 'down': 0, 'reasons': {}};
+    await pumpAdmin(tester, MockClient((req) async => jsonResponse(fx)), overview());
+    expect(find.text('No design ratings yet.'), findsOneWidget);
+  });
+
   testWidgets('attention tabs filter by kind', (tester) async {
     final client = MockClient((req) async => jsonResponse(statsFixture()));
     await pumpAdmin(tester, client, overview());
