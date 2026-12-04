@@ -56,7 +56,7 @@ const List<LegalClause> privacyClauses = [
   LegalClause(
     lead: 'What We Collect',
     body:
-        'Account info (name, email, a hashed password if you set one, and your Google profile photo if you sign in with Google), the design details you enter, the plans and room images we generate for you, any ratings, feedback and support messages you send us, and basic usage data needed to keep the service reliable. Your original room photo is used only to create your design and is not stored.',
+        'Account info (name, email, a hashed password if you set one, and your Google profile photo if you sign in with Google), the design details you enter, the plans and room images we generate for you, any ratings, feedback and support messages you send us, and basic usage data needed to keep the service reliable. If you save a design, your original room photo is stored with it so you can compare before and after. Only you can see it, and it is deleted when you delete the design or your account.',
   ),
   LegalClause(
     lead: 'How We Use It',

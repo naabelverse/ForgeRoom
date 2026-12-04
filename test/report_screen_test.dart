@@ -1,10 +1,12 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import 'package:forgeroom/models/design_rating.dart';
 import 'package:forgeroom/models/design_report.dart';
 import 'package:forgeroom/models/furniture_product.dart';
 import 'package:forgeroom/providers/design_flow_provider.dart';
@@ -12,6 +14,7 @@ import 'package:forgeroom/providers/notifications_provider.dart';
 import 'package:forgeroom/screens/pdf_preview_screen.dart';
 import 'package:forgeroom/screens/report_screen.dart';
 import 'package:forgeroom/services/auth_service.dart';
+import 'package:forgeroom/services/storage_service.dart';
 import 'package:forgeroom/utils/price_format.dart';
 import 'package:forgeroom/utils/theme.dart';
 
@@ -275,4 +278,123 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(PdfPreviewScreen), findsOneWidget);
   });
+
+  group('rating and stored room photo', () {
+    final png = base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
+    final rated = <DesignRating>[];
+
+    DesignReport design({String? id, String? photo}) => DesignReport(
+          id: id,
+          roomPhotoUrl: photo,
+          generatedImageUrl: 'https://example.com/r.png',
+          title: 'T',
+          roomType: 'Bedroom',
+          style: 'Modern',
+          description: '',
+          dimensions: const RoomDimensions(lengthM: 3, widthM: 3, heightM: 2.7),
+          vlmAnalysis: '',
+          layoutRecommendations: const [],
+          colorPalette: const [],
+          decorationIdeas: const [],
+          furniture: const [],
+        );
+
+    Future<void> open(WidgetTester tester, DesignReport r) async {
+      tester.view.physicalSize = const Size(390, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final flow = DesignFlowProvider(auth: AuthService(), storage: _RateStorage(r))
+        ..viewReport(r);
+      await tester.pumpWidget(MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: flow),
+          ChangeNotifierProvider(create: (_) => NotificationsProvider()),
+        ],
+        child: const MaterialApp(home: ReportScreen()),
+      ));
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+    }
+
+    setUp(() {
+      _rated = rated..clear();
+      _png = png;
+    });
+
+    testWidgets('rating card is hidden until the design is saved', (tester) async {
+      await open(tester, design());
+      expect(find.text("How's this design?"), findsNothing);
+    });
+
+    testWidgets('rating card shows for a saved design', (tester) async {
+      await open(tester, design(id: 'd1'));
+      expect(find.text("How's this design?"), findsOneWidget);
+    });
+
+    testWidgets('Love it submits a liked rating', (tester) async {
+      await open(tester, design(id: 'd1'));
+      await tester.tap(find.text('Love it'));
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      expect(rated.single.liked, true);
+      expect(find.text('Thanks for your rating.'), findsOneWidget);
+    });
+
+    testWidgets('Not quite shows reasons and sends them with the note', (tester) async {
+      await open(tester, design(id: 'd1'));
+      await tester.tap(find.text('Not quite'));
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      expect(find.text('What was off?'), findsOneWidget);
+      await tester.tap(find.text('Over my budget'));
+      await tester.pump();
+      await tester.enterText(find.byType(TextField), 'too pricey');
+      await tester.ensureVisible(find.text('Send'));
+      await tester.tap(find.text('Send'));
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      expect(rated.single.liked, false);
+      expect(rated.single.reasons, ['over_budget']);
+      expect(rated.single.comment, 'too pricey');
+    });
+
+    testWidgets('a failed save shows the error and keeps the selection', (tester) async {
+      _rateThrows = true;
+      addTearDown(() => _rateThrows = false);
+      await open(tester, design(id: 'd1'));
+      await tester.tap(find.text('Love it'));
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      expect(find.text("Couldn't save your rating. Try again."), findsOneWidget);
+      expect(find.text('Thanks for your rating.'), findsNothing);
+    });
+
+    testWidgets('a saved design shows its stored room photo in Before/After', (tester) async {
+      await open(tester, design(id: 'd1', photo: 'https://x/room.jpg'));
+      expect(find.byWidgetPredicate((w) => w is Image && w.image is MemoryImage),
+          findsWidgets);
+      expect(find.text('Before'), findsOneWidget);
+    });
+
+    testWidgets('a failed photo fetch shows the render only', (tester) async {
+      _png = null;
+      await open(tester, design(id: 'd1', photo: 'https://x/room.jpg'));
+      expect(find.text('Before'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  });
+}
+
+List<DesignRating> _rated = [];
+Uint8List? _png;
+bool _rateThrows = false;
+
+class _RateStorage extends StorageService {
+  _RateStorage(this.base) : super(AuthService());
+  final DesignReport base;
+  @override
+  Future<DesignReport> rateDesign(String id, DesignRating r) async {
+    if (_rateThrows) throw Exception('boom');
+    _rated.add(r);
+    return base.copyWith(rating: r);
+  }
+
+  @override
+  Future<Uint8List?> fetchOwnImage(String url) async => _png;
 }
