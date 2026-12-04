@@ -17,4 +17,19 @@ void main() {
     // Carry-over only from a pass still active at purchase (createPass in backend/utils/plan.js).
     expect(find.textContaining('If you buy again before your pass ends', findRichText: true), findsOneWidget);
   });
+
+  testWidgets('privacy says the room photo is stored with a saved design', (tester) async {
+    tester.view.physicalSize = const Size(1080, 20000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(body: SingleChildScrollView(child: LegalContent())),
+    ));
+    expect(
+        find.textContaining(
+            'If you save a design, your original room photo is stored with it so you can compare before and after. Only you can see it, and it is deleted when you delete the design or your account.',
+            findRichText: true),
+        findsOneWidget);
+    expect(find.textContaining('is not stored', findRichText: true), findsNothing);
+  });
 }

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../models/billing.dart';
 import '../services/billing_service.dart';
+import '../models/design_rating.dart';
 import '../models/design_report.dart';
 import '../models/furniture_product.dart';
 import '../utils/default_style.dart';
@@ -312,7 +313,17 @@ class DesignFlowProvider extends ChangeNotifier {
   Future<DesignReport?> saveCurrentReport() async {
     final r = report;
     if (r == null) return null;
-    final saved = await storage.saveDesign(r);
+    var toSave = r;
+    // Owner-only copy of the room photo, only for a fresh design (History
+    // reports have no localId). Any failure saves without it.
+    if (r.localId != null && roomPhoto != null && r.roomPhotoUrl == null) {
+      try {
+        final url = await storage.uploadImage(roomPhoto!,
+            contentType: imageContentType(roomPhoto!), private: true);
+        if (url != null) toSave = r.copyWith(roomPhotoUrl: url);
+      } catch (_) {}
+    }
+    final saved = await storage.saveDesign(toSave);
     // Carry the client localId across the backend round-trip (the saved report
     // is rebuilt from the server response, which never sees localId) so the
     // notifications feed can match this save to its unsaved completion row.
@@ -320,6 +331,20 @@ class DesignFlowProvider extends ChangeNotifier {
     report = withLocalId;
     notifyListeners();
     return withLocalId;
+  }
+
+  Future<void> rateCurrentReport(DesignRating rating) async {
+    final r = report!;
+    final updated = (await storage.rateDesign(r.id!, rating)).copyWith(localId: r.localId);
+    report = updated;
+    history = history.map((d) => d.id == updated.id ? updated : d).toList();
+    notifyListeners();
+  }
+
+  Future<Uint8List?> loadRoomPhoto(DesignReport r) {
+    final url = r.roomPhotoUrl;
+    if (url == null || url.isEmpty) return Future.value(null);
+    return storage.fetchOwnImage(url);
   }
 
   Future<void> loadHistory() async {
@@ -449,4 +474,17 @@ class DesignFlowProvider extends ChangeNotifier {
     history = history.where((d) => d.id != id).toList();
     notifyListeners();
   }
+}
+
+/// Sniffs PNG / WebP by magic bytes; anything else is treated as JPEG.
+String imageContentType(Uint8List b) {
+  if (b.length >= 4 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47) {
+    return 'image/png';
+  }
+  if (b.length >= 12 &&
+      b[0] == 0x52 && b[1] == 0x49 && b[2] == 0x46 && b[3] == 0x46 &&
+      b[8] == 0x57 && b[9] == 0x45 && b[10] == 0x42 && b[11] == 0x50) {
+    return 'image/webp';
+  }
+  return 'image/jpeg';
 }

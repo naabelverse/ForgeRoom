@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/design_rating.dart';
 import '../../utils/theme.dart';
 import '../admin_api.dart';
 import '../widgets/admin_shell.dart';
@@ -120,7 +121,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
       const SizedBox(height: 24),
       _TwoUp(left: _designsCard(d), right: _ratingsCard(d)),
       const SizedBox(height: 20),
-      _attentionCard(attention),
+      _TwoUp(left: _attentionCard(attention), right: _designRatingsCard(d)),
       const SizedBox(height: 20),
       _TwoUp(
         left: _latestCard(d),
@@ -164,6 +165,38 @@ class _OverviewScreenState extends State<OverviewScreen> {
         const SizedBox(width: 6),
         Text(label, style: ForgeType.ui(fontSize: 12, color: ForgeColors.inkSoft)),
       ]);
+
+  Widget _designRatingsCard(Map<String, dynamic> d) {
+    final r = (d['designRatings'] as Map?) ?? const {};
+    final up = ((r['up'] as num?) ?? 0).toInt();
+    final down = ((r['down'] as num?) ?? 0).toInt();
+    final reasons = (r['reasons'] as Map?) ?? const {};
+    return AdminCard(
+      title: 'Design ratings',
+      child: up + down == 0
+          ? const EmptyPanel('No design ratings yet.')
+          : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Text('${(100 * up / (up + down)).round()}%',
+                    style: ForgeType.display(fontSize: 34, color: ForgeColors.ink)),
+                const SizedBox(width: 8),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text('liked · from ${up + down} ratings',
+                      style: ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft)),
+                ),
+              ]),
+              const SizedBox(height: 8),
+              BarList([for (final e in ratingReasons.entries) (e.value, (reasons[e.key] as num?) ?? 0)],
+                  labelWidth: 130),
+              const SizedBox(height: 12),
+              PillButton(
+                  label: 'View all',
+                  style: PillStyle.outline,
+                  onPressed: () => widget.onNavigate(AdminSection.feedback)),
+            ]),
+    );
+  }
 
   Widget _ratingsCard(Map<String, dynamic> d) {
     final ratings = (d['ratings'] as List? ?? const [0, 0, 0, 0, 0]).cast<num>();

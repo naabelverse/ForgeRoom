@@ -11,6 +11,7 @@ import '../utils/forge_animations.dart';
 import '../utils/price_format.dart';
 import '../utils/theme.dart';
 import '../widgets/color_swatch.dart';
+import '../widgets/design_rating_card.dart';
 import '../widgets/design_section.dart';
 import '../widgets/forge_button.dart';
 import '../widgets/product_card.dart';
@@ -31,6 +32,17 @@ class _ReportScreenState extends State<ReportScreen> {
   bool _saved = false;
   String? _saveError;
   _Tab _tab = _Tab.shop;
+  // The stored room photo of a saved design, fetched once per report id.
+  String? _photoFor;
+  Uint8List? _storedPhoto;
+
+  void _loadStoredPhoto(DesignFlowProvider flow, DesignReport r) {
+    if (r.id == null || r.localId != null || _photoFor == r.id) return;
+    final id = _photoFor = r.id;
+    flow.loadRoomPhoto(r).then((b) {
+      if (mounted && _photoFor == id) setState(() => _storedPhoto = b);
+    }, onError: (_) {});
+  }
 
   Future<void> _save() async {
     setState(() {
@@ -59,7 +71,12 @@ class _ReportScreenState extends State<ReportScreen> {
     final text = Theme.of(context).textTheme;
     // The original photo only lives in memory for the design just generated
     // (it carries a localId); saved reports don't store it.
-    final Uint8List? before = r?.localId != null ? flow.roomPhoto : null;
+    if (r != null) _loadStoredPhoto(flow, r);
+    final Uint8List? before = r == null
+        ? null
+        : r.localId != null
+            ? flow.roomPhoto
+            : (_photoFor == r.id ? _storedPhoto : null);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Your design'),
@@ -117,8 +134,17 @@ class _ReportScreenState extends State<ReportScreen> {
                           r.colorPalette.take(5).map((c) => c.color).toList(),
                     ),
                   ),
-                  const SizedBox(height: ForgeSpace.xl),
+                  const SizedBox(height: ForgeSpace.lg),
                 ],
+                if (r.id != null) ...[
+                  DesignRatingCard(
+                    key: ValueKey(r.id),
+                    rating: r.rating,
+                    onSubmit: flow.rateCurrentReport,
+                  ),
+                  const SizedBox(height: ForgeSpace.xl),
+                ] else if (r.generatedImageUrl?.isNotEmpty ?? false)
+                  const SizedBox(height: ForgeSpace.sm),
                 Text(r.title, style: text.headlineLarge),
                 const SizedBox(height: ForgeSpace.sm),
                 Row(
@@ -422,6 +448,10 @@ class _BeforeAfterState extends State<_BeforeAfter> {
                   slider: true,
                   label: 'Compare before and after',
                   value: '${(_split * 100).round()}% before',
+                  increasedValue:
+                      '${((_split + 0.1).clamp(0.0, 1.0) * 100).round()}% before',
+                  decreasedValue:
+                      '${((_split - 0.1).clamp(0.0, 1.0) * 100).round()}% before',
                   onIncrease: () => _set(_split + 0.1),
                   onDecrease: () => _set(_split - 0.1),
                   child: GestureDetector(

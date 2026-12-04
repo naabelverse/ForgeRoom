@@ -6,6 +6,7 @@ import '../widgets/admin_shell.dart';
 import '../widgets/admin_table.dart';
 import '../widgets/admin_widgets.dart';
 import '../widgets/charts.dart';
+import 'design_ratings_view.dart';
 
 String stars(Object? rating) {
   final n = ((rating as num?) ?? 0).toInt().clamp(0, 5);
@@ -26,6 +27,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> with PagedList<Feedback
   String _reviewed = '';
   Json? _selected;
   bool _busy = false;
+  bool _designTab = false;
 
   @override
   String get listPath => '/api/admin/feedback';
@@ -61,6 +63,31 @@ class _FeedbackScreenState extends State<FeedbackScreen> with PagedList<Feedback
     final dist = (stats['distribution'] as List? ?? const [0, 0, 0, 0, 0]).cast<num>();
     return AdminPage(children: [
       const AdminPageHeader(eyebrow: 'Manage', title: 'Feedback', actions: [ExportButton('feedback')]),
+      FilterBar(children: [
+        for (final (isDesign, label) in const [(false, 'App ratings'), (true, 'Design ratings')])
+          ChoiceChip(
+            label: Text(label),
+            selected: _designTab == isDesign,
+            showCheckmark: false,
+            selectedColor: ForgeColors.ink,
+            backgroundColor: ForgeColors.paper,
+            side: BorderSide(color: _designTab == isDesign ? ForgeColors.ink : ForgeColors.line),
+            labelStyle: ForgeType.ui(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: _designTab == isDesign ? ForgeColors.forgeCream : ForgeColors.ink),
+            onSelected: (_) => setState(() => _designTab = isDesign),
+          ),
+      ]),
+      if (_designTab)
+        const DesignRatingsView()
+      else
+        ..._appRatings(stats, dist),
+    ]);
+  }
+
+  List<Widget> _appRatings(Map stats, List<num> dist) {
+    return [
       AdminCard(
         child: LayoutBuilder(builder: (context, box) {
           final summary = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -146,7 +173,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> with PagedList<Feedback
         detail: _selected == null ? null : _detailPanel(_selected!),
         placeholder: 'Select feedback to read it in full.',
       ),
-    ]);
+    ];
   }
 
   Widget _detailPanel(Json f) {

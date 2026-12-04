@@ -33,6 +33,17 @@ const furnitureItemSchema = new mongoose.Schema(
   { _id: false }
 );
 
+// A thumbs up/down on the result, with optional reasons.
+const ratingSchema = new mongoose.Schema(
+  {
+    value: { type: String, enum: ['up', 'down'] },
+    reasons: [String],
+    comment: { type: String, maxlength: 500 },
+    ratedAt: Date,
+  },
+  { _id: false }
+);
+
 const designSchema = new mongoose.Schema(
   {
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
@@ -54,6 +65,7 @@ const designSchema = new mongoose.Schema(
     furniture: [furnitureItemSchema],
     budgetRm: { type: Number, min: 0 },
     isFavourite: { type: Boolean, default: false },
+    rating: { type: ratingSchema, default: undefined },
   },
   { timestamps: true }
 );
