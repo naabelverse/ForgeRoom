@@ -74,6 +74,37 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final id in [null, 'abc']) {
+    testWidgets('Shop tab link to all my shopping ${id == null ? "is hidden" : "shows"} when id is $id', (tester) async {
+      tester.view.physicalSize = const Size(390, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final flow = DesignFlowProvider(auth: AuthService())
+        ..viewReport(DesignReport(
+          id: id,
+          title: 'T',
+          roomType: 'Bedroom',
+          style: 'Modern',
+          description: '',
+          dimensions: const RoomDimensions(lengthM: 3, widthM: 3, heightM: 2.7),
+          vlmAnalysis: '',
+          layoutRecommendations: const [],
+          colorPalette: const [],
+          decorationIdeas: const [],
+          furniture: const [FurnitureProduct(name: 'Rug', retailer: 'IKEA', price: 'RM 99')],
+        ));
+      await tester.pumpWidget(MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: flow),
+          ChangeNotifierProvider(create: (_) => NotificationsProvider()),
+        ],
+        child: const MaterialApp(home: ReportScreen()),
+      ));
+      expect(find.text('See all my shopping →'), id == null ? findsNothing : findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+    });
+  }
+
   testWidgets('before photo covers only its side of the split', (tester) async {
     tester.view.physicalSize = const Size(390, 1600);
     tester.view.devicePixelRatio = 1;

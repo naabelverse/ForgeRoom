@@ -8,7 +8,9 @@ import '../utils/theme.dart';
 import '../widgets/color_swatch.dart';
 import '../widgets/editorial_header.dart';
 import '../widgets/forge_button.dart';
+import '../utils/shopping_list.dart';
 import 'report_screen.dart';
+import 'shopping_list_screen.dart';
 
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key, this.onStartDesign, this.scrollController});
@@ -53,6 +55,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Widget build(BuildContext context) {
     final history = context.watch<DesignFlowProvider>().history;
 
+    final toBuy = buildShoppingList(history).toBuyCount;
+
     // 'Saved' surfaces favourites; the rest are room-type facets.
     final filterOptions = <String>['All', 'Saved'];
     for (final r in history) {
@@ -89,8 +93,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
             children: [
               ForgeAnimations.fadeInUp(
-                const EditorialPageHeader(
+                EditorialPageHeader(
                   title: 'History',
+                  trailing: ForgeButton(
+                    label: toBuy > 0 ? 'Shopping · $toBuy' : 'Shopping',
+                    icon: Icons.shopping_bag_outlined,
+                    style: ForgeButtonStyle.outline,
+                    expand: false,
+                    onPressed: () => Navigator.push(context,
+                        MaterialPageRoute<void>(
+                            builder: (_) => ShoppingListScreen(onStartDesign: widget.onStartDesign))),
+                  ),
                 ),
               ),
               const SizedBox(height: 20),

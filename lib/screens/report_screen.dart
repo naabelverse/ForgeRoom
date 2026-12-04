@@ -15,6 +15,7 @@ import '../widgets/design_section.dart';
 import '../widgets/forge_button.dart';
 import '../widgets/product_card.dart';
 import 'pdf_preview_screen.dart';
+import 'shopping_list_screen.dart';
 
 enum _Tab { shop, layout, colours, notes }
 
@@ -195,6 +196,17 @@ class _ReportScreenState extends State<ReportScreen> {
               Padding(
                   padding: const EdgeInsets.only(bottom: ForgeSpace.sm),
                   child: ProductCard(product: p)),
+          if (r.id != null && r.furniture.isNotEmpty)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: ForgeButton(
+                label: 'See all my shopping →',
+                style: ForgeButtonStyle.ghost,
+                expand: false,
+                onPressed: () => Navigator.push(context,
+                    MaterialPageRoute<void>(builder: (_) => const ShoppingListScreen())),
+              ),
+            ),
         ];
       case _Tab.layout:
         return [

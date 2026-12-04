@@ -338,6 +338,33 @@ class DesignFlowProvider extends ChangeNotifier {
     }
   }
 
+  Future<bool> setBought(DesignReport report, int index, bool bought) async {
+    final id = report.id;
+    if (id == null) return false;
+
+    DesignReport mark(DesignReport d, bool value) => d.copyWith(
+        furniture: [
+          for (var i = 0; i < d.furniture.length; i++)
+            i == index ? d.furniture[i].copyWith(bought: value) : d.furniture[i],
+        ]);
+
+    history = history.map((d) => d.id == id ? mark(d, bought) : d).toList();
+    if (this.report?.id == id) this.report = mark(this.report!, bought);
+    notifyListeners();
+
+    try {
+      await storage.setBought(id, index, bought);
+      return true;
+    } catch (e) {
+      // Revert only this piece so overlapping toggles don't clobber each other.
+      history = history.map((d) => d.id == id ? mark(d, !bought) : d).toList();
+      if (this.report?.id == id) this.report = mark(this.report!, !bought);
+      error = e.toString();
+      notifyListeners();
+      return false;
+    }
+  }
+
   Future<void> deleteFromHistory(String id) async {
     await storage.deleteDesign(id);
     history = history.where((d) => d.id != id).toList();

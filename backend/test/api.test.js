@@ -342,6 +342,43 @@ test('PATCH /api/auth/me validates the name and avatar, trims and saves', async 
   }
 });
 
+test('PATCH /api/designs/:id/furniture/:index/bought validates, checks the owner and saves', async () => {
+  const Design = require('../models/Design');
+  const realFindOne = Design.findOne;
+  const ID = '64b0000000000000000000d1';
+  let saves = 0;
+  let lastQuery;
+  Design.findOne = async (q) => {
+    lastQuery = q;
+    if (q._id === 'not-an-id') throw Object.assign(new Error('cast'), { name: 'CastError' });
+    if (q._id !== ID || q.userId !== USER_ID) return null;
+    const d = new Design({ _id: ID, userId: USER_ID, furniture: [{ name: 'Sofa' }, { name: 'Rug' }] });
+    d.save = async () => { saves++; return d; };
+    return d;
+  };
+  const patch = (id, index, body) =>
+    fetch(`${base}/api/designs/${id}/furniture/${index}/bought`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json', ...auth }, body: JSON.stringify(body),
+    });
+  try {
+    for (const bad of ['-1', '1.5', 'abc', '2']) assert.equal((await patch(ID, bad, { bought: true })).status, 400, bad);
+    assert.equal((await patch(ID, 0, { bought: 'yes' })).status, 400);
+    assert.equal((await patch(ID, 0, {})).status, 400);
+    assert.equal(saves, 0);
+    assert.equal((await patch('64b0000000000000000000ff', 0, { bought: true })).status, 404);
+    assert.equal((await patch('not-an-id', 0, { bought: true })).status, 404);
+    assert.equal(lastQuery.userId, USER_ID); // owner scoped
+    const res = await patch(ID, 1, { bought: true });
+    assert.equal(res.status, 200);
+    const { design } = await res.json();
+    assert.equal(design.furniture[1].bought, true);
+    assert.equal(design.furniture[0].bought, false);
+    assert.equal(saves, 1);
+  } finally {
+    Design.findOne = realFindOne;
+  }
+});
+
 // A cache hit served by /api/ai/ikea without touching RapidAPI.
 async function ikeaCacheHit() {
   const products = [{ name: 'KIVIK sofa', image: null, price: 'RM449', url: null }];

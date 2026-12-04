@@ -15,6 +15,7 @@ const furnitureItemSchema = new mongoose.Schema(
     price: String,
     retailerLink: String,
     retailer: String,
+    bought: { type: Boolean, default: false },
   },
   { _id: false }
 );
