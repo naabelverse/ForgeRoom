@@ -4,6 +4,7 @@
   final String? price;
   final String? retailerLink;
   final String retailer;
+  final bool bought;
 
   const FurnitureProduct({
     required this.name,
@@ -11,7 +12,17 @@
     this.price,
     this.retailerLink,
     required this.retailer,
+    this.bought = false,
   });
+
+  FurnitureProduct copyWith({bool? bought}) => FurnitureProduct(
+        name: name,
+        imageUrl: imageUrl,
+        price: price,
+        retailerLink: retailerLink,
+        retailer: retailer,
+        bought: bought ?? this.bought,
+      );
 
   factory FurnitureProduct.fromJson(Map<String, dynamic> json) => FurnitureProduct(
         name: json['name']?.toString() ?? 'Unnamed product',
@@ -19,6 +30,7 @@
         price: json['price']?.toString(),
         retailerLink: json['retailerLink']?.toString(),
         retailer: json['retailer']?.toString() ?? 'unknown',
+        bought: json['bought'] == true,
       );
 
   Map<String, dynamic> toJson() => {
@@ -27,5 +39,6 @@
         'price': price,
         'retailerLink': retailerLink,
         'retailer': retailer,
+        'bought': bought,
       };
 }

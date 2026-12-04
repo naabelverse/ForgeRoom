@@ -97,6 +97,7 @@ class DesignReport {
     bool? isFavourite,
     String? generatedImageUrl,
     String? localId,
+    List<FurnitureProduct>? furniture,
   }) =>
       DesignReport(
         id: id,
@@ -111,7 +112,7 @@ class DesignReport {
         layoutRecommendations: layoutRecommendations,
         colorPalette: colorPalette,
         decorationIdeas: decorationIdeas,
-        furniture: furniture,
+        furniture: furniture ?? this.furniture,
         createdAt: createdAt,
         isFavourite: isFavourite ?? this.isFavourite,
         localId: localId ?? this.localId,

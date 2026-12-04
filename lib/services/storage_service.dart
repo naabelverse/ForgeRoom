@@ -75,6 +75,15 @@ class StorageService {
     return DesignReport.fromJson(body['design'] as Map<String, dynamic>);
   }
 
+  Future<void> setBought(String designId, int index, bool bought) async {
+    final res = await http.patch(
+      Uri.parse('${AppConstants.apiBaseUrl}/api/designs/$designId/furniture/$index/bought'),
+      headers: _auth.authHeaders(),
+      body: jsonEncode({'bought': bought}),
+    );
+    if (res.statusCode != 200) throw _err(res);
+  }
+
   Future<void> deleteDesign(String id) async {
     final res = await http.delete(
       Uri.parse('${AppConstants.apiBaseUrl}/api/designs/$id'),
