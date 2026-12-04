@@ -75,7 +75,10 @@ class AdminTable<T> extends StatelessWidget {
     return out;
   }
 
-  Widget _cell(AdminColumn<T> c, Widget child) {
+  /// Headers are all centred; cells are centred in fixed columns and left in flex ones (Name,
+  /// Message), so avatars and long text line up down the column.
+  Widget _cell(AdminColumn<T> c, Widget child, {bool header = false}) {
+    final centred = !c.alignEnd && (header || c.width != null);
     // Cells that can fill to their right edge would touch the next column: a right-aligned one
     // ("724 Oct") and a flex one whose text ellipsizes ("Noor AzamiGoogle"). Fixed centred
     // columns have slack, and a gap on every column starves the flex Name column at 1024 px.
@@ -85,11 +88,11 @@ class AdminTable<T> extends StatelessWidget {
       child: Align(
           alignment: c.alignEnd
               ? Alignment.centerRight
-              : c.width != null
+              : centred
                   ? Alignment.center
                   : Alignment.centerLeft,
           // A centred cell that wraps ("Mid-century / modern") centres each line too.
-          child: c.width != null && !c.alignEnd ? DefaultTextStyle.merge(textAlign: TextAlign.center, child: child) : child),
+          child: centred ? DefaultTextStyle.merge(textAlign: TextAlign.center, child: child) : child),
     );
     return c.width != null ? SizedBox(width: c.width, child: aligned) : Expanded(flex: c.flex, child: aligned);
   }
@@ -128,6 +131,7 @@ class AdminTable<T> extends StatelessWidget {
                                 size: 13, color: ForgeColors.ink),
                         ]),
                       ),
+                header: true,
               ),
           ]),
         ),
