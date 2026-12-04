@@ -379,6 +379,98 @@ test('PATCH /api/designs/:id/furniture/:index/bought validates, checks the owner
   }
 });
 
+const fakeDesignFindOne = (Design, ID, make) => {
+  const state = { saves: 0, lastQuery: null, design: null };
+  Design.findOne = async (q) => {
+    state.lastQuery = q;
+    if (q._id === 'not-an-id') throw Object.assign(new Error('cast'), { name: 'CastError' });
+    if (q._id !== ID || q.userId !== USER_ID) return null;
+    state.design ||= make();
+    state.design.save = async () => { state.saves++; return state.design; };
+    return state.design;
+  };
+  return state;
+};
+
+test('PATCH swap validates, checks the owner, swaps and swaps back', async () => {
+  const Design = require('../models/Design');
+  const realFindOne = Design.findOne;
+  const ID = '64b0000000000000000000d2';
+  const A = { name: 'A', imageUrl: 'a.png', price: 'RM1', retailerLink: 'https://a', retailer: 'IKEA' };
+  const B = { name: 'B', imageUrl: 'b.png', price: 'RM2', retailerLink: 'https://b', retailer: 'IKEA' };
+  const C = { name: 'C', imageUrl: 'c.png', price: 'RM3', retailerLink: 'https://c', retailer: 'IKEA' };
+  const st = fakeDesignFindOne(Design, ID, () => new Design({
+    _id: ID, userId: USER_ID, furniture: [{ ...A, bought: true, alternatives: [B, C] }, { name: 'Rug' }],
+  }));
+  const patch = (id, index, body) =>
+    fetch(`${base}/api/designs/${id}/furniture/${index}/swap`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json', ...auth }, body: JSON.stringify(body),
+    });
+  try {
+    for (const bad of ['-1', '1.5', 'abc', '2']) assert.equal((await patch(ID, bad, { alternative: 0 })).status, 400, `index ${bad}`);
+    for (const bad of [-1, 1.5, '0', 2, null, true, undefined]) assert.equal((await patch(ID, 0, { alternative: bad })).status, 400, `alt ${bad}`);
+    assert.equal((await patch(ID, 0, {})).status, 400);
+    assert.equal((await patch(ID, 1, { alternative: 0 })).status, 400); // Rug has no alternatives
+    assert.equal(st.saves, 0);
+    assert.equal((await patch('64b0000000000000000000ff', 0, { alternative: 0 })).status, 404);
+    assert.equal((await patch('not-an-id', 0, { alternative: 0 })).status, 404);
+    assert.equal(st.lastQuery.userId, USER_ID); // owner scoped
+
+    let res = await patch(ID, 0, { alternative: 0 }); // A -> B
+    assert.equal(res.status, 200);
+    let { design } = await res.json();
+    let piece = design.furniture[0];
+    assert.equal(piece.name, 'B');
+    assert.equal(piece.price, 'RM2');
+    assert.equal(piece.bought, false);
+    assert.equal(piece.alternatives.length, 2);
+    assert.equal(piece.alternatives[0].name, 'A');
+    assert.equal(piece.alternatives[0].retailerLink, 'https://a');
+    assert.equal(piece.alternatives[1].name, 'C');
+    assert.equal(st.saves, 1);
+
+    res = await patch(ID, 0, { alternative: 0 }); // B -> A
+    assert.equal(res.status, 200);
+    ({ design } = await res.json());
+    piece = design.furniture[0];
+    assert.equal(piece.name, 'A');
+    assert.equal(piece.imageUrl, 'a.png');
+    assert.equal(piece.alternatives.length, 2);
+    assert.equal(piece.alternatives[0].name, 'B');
+    assert.equal(piece.alternatives[1].name, 'C');
+    assert.equal(st.saves, 2);
+  } finally {
+    Design.findOne = realFindOne;
+  }
+});
+
+test('PATCH render validates and saves', async () => {
+  const Design = require('../models/Design');
+  const realFindOne = Design.findOne;
+  const ID = '64b0000000000000000000d3';
+  const st = fakeDesignFindOne(Design, ID, () => new Design({ _id: ID, userId: USER_ID }));
+  const patch = (id, body) =>
+    fetch(`${base}/api/designs/${id}/render`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json', ...auth }, body: JSON.stringify(body),
+    });
+  try {
+    for (const bad of ['http://x', 'https://' + 'a'.repeat(493), 5, null, undefined]) {
+      assert.equal((await patch(ID, { generatedImageUrl: bad })).status, 400, String(bad).slice(0, 20));
+    }
+    assert.equal((await patch(ID, {})).status, 400);
+    assert.equal(st.saves, 0);
+    assert.equal((await patch('64b0000000000000000000ff', { generatedImageUrl: 'https://x/r.png' })).status, 404);
+    assert.equal(st.lastQuery.userId, USER_ID); // owner scoped
+    const res = await patch(ID, { generatedImageUrl: 'https://x/r.png' });
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).design.generatedImageUrl, 'https://x/r.png');
+    assert.equal(st.design.generatedImageUrl, 'https://x/r.png');
+    assert.equal(st.saves, 1);
+  } finally {
+    Design.findOne = realFindOne;
+  }
+});
+
 // A cache hit served by /api/ai/ikea without touching RapidAPI.
 async function ikeaCacheHit() {
   const products = [{ name: 'KIVIK sofa', image: null, price: 'RM449', url: null }];

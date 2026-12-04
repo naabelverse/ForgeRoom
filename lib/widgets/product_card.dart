@@ -9,8 +9,9 @@ import 'forge_card.dart';
 /// One line of the shopping list: product photo, name, retailer, price.
 /// Tapping opens the retailer's page.
 class ProductCard extends StatelessWidget {
-  const ProductCard({super.key, required this.product});
+  const ProductCard({super.key, required this.product, this.onSwap});
   final FurnitureProduct product;
+  final VoidCallback? onSwap;
 
   Future<void> _openRetailer() async {
     final url = product.retailerLink;
@@ -61,6 +62,13 @@ class ProductCard extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(product.price!, style: ForgeType.ui(fontSize: 15, fontWeight: FontWeight.w700, color: ForgeColors.green, fontFeatures: ForgeType.tabular)),
                   ],
+                  if (onSwap != null)
+                    TextButton(
+                      onPressed: onSwap,
+                      style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero, minimumSize: const Size(48, 36), alignment: Alignment.centerLeft),
+                      child: const Text('Swap'),
+                    ),
                 ],
               ),
             ),

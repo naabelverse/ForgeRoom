@@ -83,4 +83,48 @@ router.patch('/:id/furniture/:index/bought', async (req, res, next) => {
   }
 });
 
+const PRODUCT_FIELDS = ['name', 'imageUrl', 'price', 'retailerLink', 'retailer'];
+const productOf = (o) => Object.fromEntries(PRODUCT_FIELDS.map((k) => [k, o[k]]));
+
+// Swaps a piece with one of its alternatives; the old piece takes the alternative's slot,
+// so swapping the same slot again restores the original.
+router.patch('/:id/furniture/:index/swap', async (req, res, next) => {
+  try {
+    if (!/^\d+$/.test(req.params.index)) return res.status(400).json({ error: 'Invalid furniture index' });
+    const a =req.body.alternative;
+    if (!Number.isInteger(a) || a < 0) return res.status(400).json({ error: 'Invalid alternative' });
+    const design = await Design.findOne({ _id: req.params.id, userId: req.userId });
+    if (!design) return res.status(404).json({ error: 'Design not found' });
+    const index = Number(req.params.index);
+    if (index >= design.furniture.length) return res.status(400).json({ error: 'Invalid furniture index' });
+    const piece = design.furniture[index];
+    if (a >= piece.alternatives.length) return res.status(400).json({ error: 'Invalid alternative' });
+    const alternatives = piece.alternatives.map((alt) => productOf(alt));
+    const chosen = alternatives[a];
+    alternatives[a] = productOf(piece);
+    design.furniture[index] = { ...chosen, bought: false, alternatives };
+    await design.save();
+    res.json({ design: design.toObject() });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Saves the URL of a re-rendered room image.
+router.patch('/:id/render', async (req, res, next) => {
+  try {
+    const url = req.body.generatedImageUrl;
+    if (typeof url !== 'string' || !url.startsWith('https://') || url.length > 500) {
+      return res.status(400).json({ error: 'generatedImageUrl must be an https URL of at most 500 characters' });
+    }
+    const design = await Design.findOne({ _id: req.params.id, userId: req.userId });
+    if (!design) return res.status(404).json({ error: 'Design not found' });
+    design.generatedImageUrl = url;
+    await design.save();
+    res.json({ design: design.toObject() });
+  } catch (err) {
+    next(err);
+  }
+});
+
 module.exports = router;

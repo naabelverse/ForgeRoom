@@ -14,6 +14,7 @@ import '../widgets/color_swatch.dart';
 import '../widgets/design_section.dart';
 import '../widgets/forge_button.dart';
 import '../widgets/product_card.dart';
+import '../widgets/swap_sheet.dart';
 import 'pdf_preview_screen.dart';
 import 'shopping_list_screen.dart';
 
@@ -211,10 +212,15 @@ class _ReportScreenState extends State<ReportScreen> {
           if (r.furniture.isEmpty)
             empty('No products matched the design keywords.')
           else
-            for (final p in r.furniture)
+            for (var i = 0; i < r.furniture.length; i++)
               Padding(
                   padding: const EdgeInsets.only(bottom: ForgeSpace.sm),
-                  child: ProductCard(product: p)),
+                  child: ProductCard(
+                    product: r.furniture[i],
+                    onSwap: r.id != null && r.furniture[i].alternatives.isNotEmpty
+                        ? () => showSwapSheet(context, report: r, index: i)
+                        : null,
+                  )),
           if (r.id != null && r.furniture.isNotEmpty)
             Align(
               alignment: Alignment.centerLeft,

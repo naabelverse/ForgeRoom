@@ -29,10 +29,11 @@ class BillingService {
   }
 
   /// Opens a generation ticket. Throws [QuotaExceeded] when the plan is used up.
-  Future<String> startGeneration() async {
+  Future<String> startGeneration({bool rerender = false}) async {
     final res = await http.post(
       Uri.parse('${AppConstants.apiBaseUrl}/api/ai/generations'),
       headers: _auth.authHeaders(),
+      body: rerender ? jsonEncode({'rerender': true}) : null,
     );
     final body = _body(res);
     if (res.statusCode == 201) return body['generationId'] as String;

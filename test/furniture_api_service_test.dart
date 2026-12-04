@@ -163,4 +163,23 @@ void main() {
         ], [], [600]),
         ['GLOSTAD Sofa']);
   });
+
+  test('a match keeps up to 5 same-type alternatives, no accessories, not itself', () async {
+    final names = ['A Sofa', 'B Sofa', 'Sofa cover', 'C Sofa', 'Armchair', 'D Sofa', 'E Sofa', 'F Sofa'];
+    final client = MockClient((req) async => http.Response(
+        jsonEncode({
+          'products': [
+            for (final n in names) {'name': n, 'image': 'https://www.ikea.com/x.jpg', 'price': 'RM1'}
+          ]
+        }),
+        200));
+
+    final results = await http.runWithClient(
+        () => FurnitureApiService(AuthService()).searchProducts(['sofa']), () => client);
+
+    expect(results.single.name, 'A Sofa');
+    expect(results.single.alternatives.map((p) => p.name),
+        ['B Sofa', 'C Sofa', 'D Sofa', 'E Sofa', 'F Sofa']);
+    expect(results.single.alternatives.first.retailer, 'IKEA Malaysia');
+  });
 }

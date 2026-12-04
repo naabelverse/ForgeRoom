@@ -12,6 +12,7 @@ const generationSchema = new mongoose.Schema(
       ikea: { type: Number, default: 0 },
       image: { type: Number, default: 0 },
     },
+    kind: { type: String, enum: ['design', 'rerender'], default: 'design' }, // rerender: unlocks one image call only
     vlmOk: { type: Boolean, default: false }, // the paid VLM step succeeded
     plan: { type: String, enum: ['free', 'pro', 'admin'], required: true },
   },

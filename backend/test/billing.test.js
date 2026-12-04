@@ -270,3 +270,61 @@ test('a late vlm failure does not overwrite a counted ticket', async () => {
     aiRouter.__setClient(null);
   }
 });
+
+// ---- rerender tickets: unlock one image call and nothing else ----
+// Runs fn with OPENAI_API_KEY set (and api.openai.com faked with `status`) or unset,
+// so no test ever reaches the real OpenAI.
+const withOpenAI = async (status, fn) => {
+  const realFetch = global.fetch;
+  const realKey = process.env.OPENAI_API_KEY;
+  if (status) {
+    process.env.OPENAI_API_KEY = 'test';
+    global.fetch = (url, opts) => String(url).startsWith('https://api.openai.com/')
+      ? Promise.resolve(new Response(JSON.stringify({ data: [{ b64_json: 'x' }] }), { status }))
+      : realFetch(url, opts);
+  } else {
+    delete process.env.OPENAI_API_KEY;
+  }
+  try { return await fn(); } finally {
+    global.fetch = realFetch;
+    if (realKey === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = realKey;
+  }
+};
+
+test('generations with rerender: true creates a rerender ticket', async () => {
+  const post = (body) => fetch(base + '/api/ai/generations', { method: 'POST', headers: { 'Content-Type': 'application/json', ...auth }, body: JSON.stringify(body) });
+  assert.equal((await post({ rerender: true })).status, 201);
+  assert.equal(created[0].kind, 'rerender');
+  assert.equal((await post({})).status, 201);
+  assert.ok([undefined, 'design'].includes(created[1].kind));
+});
+
+test('a rerender ticket may call image while reserved, and nothing else', () => withOpenAI(null, async () => {
+  const id = stub.add({ kind: 'rerender' });
+  for (const kind of ['vlm', 'llm', 'ikea']) assert.equal((await call(kind, id)).status, 403, kind);
+  assert.equal((await call('image', id)).status, 503); // no key: past the ticket
+  assert.equal(stub.rows.get(id).status, 'released');
+}));
+
+const rerenderImage = (id) => fetch(base + '/api/ai/image', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', ...auth, 'X-Generation-Id': id },
+  body: JSON.stringify({ prompt: 'x', image: '/9j/', refs: [] }),
+});
+
+test('a rerender image 200 counts the ticket', () => withOpenAI(200, async () => {
+  const id = stub.add({ kind: 'rerender' });
+  assert.equal((await rerenderImage(id)).status, 200);
+  assert.equal(stub.rows.get(id).status, 'counted');
+}));
+
+test("a counted rerender ticket can't call image again", () => withOpenAI(null, async () => {
+  const id = stub.add({ kind: 'rerender', status: 'counted' });
+  assert.equal((await call('image', id)).status, 403);
+}));
+
+test('a rerender image upstream failure releases the ticket', () => withOpenAI(500, async () => {
+  const id = stub.add({ kind: 'rerender' });
+  assert.equal((await rerenderImage(id)).status, 500);
+  assert.equal(stub.rows.get(id).status, 'released');
+}));

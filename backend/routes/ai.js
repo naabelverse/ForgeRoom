@@ -41,10 +41,11 @@ router.__setClient = (fake) => { testClient = fake; };
 // per-step limit, and bumps the step counter, so concurrent calls can't
 // exceed the limit.
 const STEP_ORDER = {
-  vlm: { status: 'reserved', 'steps.llm': 0 },
-  llm: { status: 'reserved' },
-  ikea: { status: 'counted' },
-  image: { status: 'counted' },
+  vlm: { status: 'reserved', 'steps.llm': 0, kind: { $ne: 'rerender' } },
+  llm: { status: 'reserved', kind: { $ne: 'rerender' } },
+  ikea: { status: 'counted', kind: { $ne: 'rerender' } },
+  // A rerender ticket is reserved until its one image call settles it.
+  image: { $or: [{ status: 'counted', kind: { $ne: 'rerender' } }, { status: 'reserved', kind: 'rerender' }] },
 };
 const VLM_ONLY = { 'steps.llm': 0 };
 const TICKET_ERROR = {
@@ -171,8 +172,10 @@ async function runClaude(req, res, next, kind, messages) {
 // Relays the upstream status + JSON body verbatim and returns that status.
 // 503 (and null) when the key isn't configured, which the client treats as
 // "use mock data".
-async function relay(res, key, url, { headers, body }) {
+// `settle(status)` is awaited before the reply is sent.
+async function relay(res, key, url, { headers, body }, settle) {
   if (!key) {
+    await settle?.(503);
     res.status(503).json({ error: 'AI provider not configured' });
     return null;
   }
@@ -181,7 +184,9 @@ async function relay(res, key, url, { headers, body }) {
     headers: { ...(body && { 'Content-Type': 'application/json' }), ...headers },
     body: body && JSON.stringify(body),
   });
-  res.status(upstream.status).type('application/json').send(await upstream.text());
+  const text = await upstream.text();
+  await settle?.(upstream.status);
+  res.status(upstream.status).type('application/json').send(text);
   return upstream.status;
 }
 
@@ -227,12 +232,16 @@ router.post('/image', ticket('image'), async (req, res, next) => {
   const opts = { model: IMAGE_MODEL, prompt, size: 'auto', quality: 'medium', n: 1 };
   let t0 = Date.now();
   const log = (status) => logUsage({ kind: 'image', userId: req.userId, ok: is2xx(status), status, ms: Date.now() - t0 });
+  // Rerender tickets are counted only on a 200 and released otherwise (design tickets are untouched).
+  const settle = (status) => req.generation.kind === 'rerender'
+    ? setTicket(req, { status: status === 200 ? 'counted' : 'released' })
+    : undefined;
   try {
     if (!key || (typeof image !== 'string' && !refs.length)) {
       const status = await relay(res, key, 'https://api.openai.com/v1/images/generations', {
         headers: { Authorization: `Bearer ${key}` },
         body: opts,
-      });
+      }, settle);
       if (status) log(status);
       return;
     }
@@ -255,9 +264,12 @@ router.post('/image', ticket('image'), async (req, res, next) => {
       body: form,
     });
     log(upstream.status);
-    res.status(upstream.status).type('application/json').send(await upstream.text());
+    const text = await upstream.text();
+    await settle(upstream.status);
+    res.status(upstream.status).type('application/json').send(text);
   } catch (err) {
     if (key) log(500);
+    await settle(500);
     next(err);
   }
 });
@@ -316,7 +328,11 @@ router.post('/generations', async (req, res) => {
     const out = await withUserLock(req.userId, async () => {
       const billing = await getBilling(req.user);
       if (billing.plan !== 'admin' && billing.remaining <= 0) return { status: 402, billing };
-      const gen = await Generation.create({ userId: req.userId, plan: billing.plan });
+      const gen = await Generation.create({
+        userId: req.userId,
+        plan: billing.plan,
+        ...(req.body?.rerender === true && { kind: 'rerender' }),
+      });
       return { status: 201, generationId: gen._id, billing: await getBilling(req.user) };
     });
     if (out.status === 402) {

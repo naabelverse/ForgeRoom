@@ -5,6 +5,7 @@
   final String? retailerLink;
   final String retailer;
   final bool bought;
+  final List<FurnitureProduct> alternatives;
 
   const FurnitureProduct({
     required this.name,
@@ -13,6 +14,7 @@
     this.retailerLink,
     required this.retailer,
     this.bought = false,
+    this.alternatives = const [],
   });
 
   FurnitureProduct copyWith({bool? bought}) => FurnitureProduct(
@@ -22,6 +24,7 @@
         retailerLink: retailerLink,
         retailer: retailer,
         bought: bought ?? this.bought,
+        alternatives: alternatives,
       );
 
   factory FurnitureProduct.fromJson(Map<String, dynamic> json) => FurnitureProduct(
@@ -31,6 +34,10 @@
         retailerLink: json['retailerLink']?.toString(),
         retailer: json['retailer']?.toString() ?? 'unknown',
         bought: json['bought'] == true,
+        alternatives: ((json['alternatives'] as List?) ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(FurnitureProduct.fromJson)
+            .toList(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -40,5 +47,6 @@
         'retailerLink': retailerLink,
         'retailer': retailer,
         'bought': bought,
+        'alternatives': alternatives.map((a) => a.toJson()).toList(),
       };
 }

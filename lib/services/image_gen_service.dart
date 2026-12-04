@@ -92,4 +92,33 @@ class ImageGenService {
       return null;
     }
   }
+
+  /// Edits an existing [render] so [newPiece] replaces [oldPiece]. Null on failure.
+  Future<Uint8List?> swapInRender({
+    required Uint8List render,
+    required FurnitureProduct oldPiece,
+    required FurnitureProduct newPiece,
+  }) async {
+    final ref = newPiece.imageUrl;
+    try {
+      final res = await http.post(
+        Uri.parse('${AppConstants.apiBaseUrl}/api/ai/image'),
+        headers: _auth.authHeaders(),
+        body: jsonEncode({
+          'prompt':
+              'Edit the first image: replace the ${oldPiece.name} with the product in the second image, matching its shape, colour and material, at a realistic size in the same place. Keep everything else exactly the same: walls, floor, windows, other furniture, decor, lighting and camera angle. No text or watermarks.',
+          'image': base64Encode(render),
+          if (ref != null && ref.startsWith('https://www.ikea.com/')) 'refs': [ref],
+        }),
+      );
+      if (res.statusCode != 200) return null;
+      final data = (jsonDecode(res.body)['data'] as List?) ?? const [];
+      if (data.isEmpty) return null;
+      final b64 = (data.first as Map<String, dynamic>)['b64_json']?.toString();
+      if (b64 == null || b64.isEmpty) return null;
+      return base64Decode(b64);
+    } catch (_) {
+      return null;
+    }
+  }
 }
