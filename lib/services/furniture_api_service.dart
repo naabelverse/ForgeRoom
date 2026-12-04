@@ -48,7 +48,7 @@ class FurnitureApiService {
     // Same type-matched list as the pick, IKEA order, minus the pick and accessories.
     final alternatives = _typed(items, keyword)
         .whereType<Map>()
-        .where((i) => !identical(i, match) && !_accessory.hasMatch('${i['name']}'.toLowerCase()))
+        .where((i) => !identical(i, match) && !_isAccessory(i, keyword))
         .take(5)
         .map((i) => _product(Map<String, dynamic>.from(i), keyword))
         .toList();
@@ -68,7 +68,16 @@ class FurnitureApiService {
 
   // ponytail: name heuristic; upgrade path is IKEA's product-type field.
   static final _accessory = RegExp(
-      r'\b(cover|covers|cushion|cushions|leg|legs|slipcover|bedspread|spread|linen)\b');
+      r'\b(cover|covers|cushion|cushions|leg|legs|slipcover|bedspread|spread|linen|base|shade)\b');
+
+  /// A part or accessory of the piece (cover, leg, lamp base…), unless the
+  /// [keyword] itself asks for that word ("cushion cover").
+  static bool _isAccessory(Object? item, String keyword) {
+    final asked = keyword.toLowerCase();
+    return _accessory
+        .allMatches('${(item as Map)['name']}'.toLowerCase())
+        .any((m) => !asked.contains(m.group(1)!.replaceAll(RegExp(r's$'), '')));
+  }
 
   /// Results whose name names the [keyword] type (every word if any result has
   /// them all, else its last word), in IKEA order.
@@ -101,7 +110,7 @@ class FurnitureApiService {
     if (items.isEmpty) return null;
     if (maxPrice != null) {
       final real = items
-          .where((i) => !_accessory.hasMatch('${(i as Map)['name']}'.toLowerCase()))
+          .where((i) => !_isAccessory(i, keyword))
           .toList();
       if (real.isNotEmpty) items = real;
       double? price(i) => parsePrice((i as Map)['price']?.toString());

@@ -182,4 +182,27 @@ void main() {
         ['B Sofa', 'C Sofa', 'D Sofa', 'E Sofa', 'F Sofa']);
     expect(results.single.alternatives.first.retailer, 'IKEA Malaysia');
   });
+
+  Future<List<String>> altNames(String keyword, List<String> names) async {
+    final client = MockClient((req) async => http.Response(
+        jsonEncode({
+          'products': [for (final n in names) {'name': n, 'price': 'RM1'}]
+        }),
+        200));
+    final results = await http.runWithClient(
+        () => FurnitureApiService(AuthService()).searchProducts([keyword]), () => client);
+    return results.single.alternatives.map((p) => p.name).toList();
+  }
+
+  test('a lamp base or shade is not offered as a floor lamp', () async {
+    expect(
+        await altNames('floor lamp',
+            ['ÅRSTID Floor lamp', 'SKAFTET Floor lamp base, arched', 'BARLAST Floor lamp', 'Floor lamp shade']),
+        ['BARLAST Floor lamp']);
+  });
+
+  test('an accessory the keyword asks for is still offered', () async {
+    expect(await altNames('cushion cover', ['A Cushion cover', 'B Cushion cover', 'C Cushion cover']),
+        ['B Cushion cover', 'C Cushion cover']);
+  });
 }
