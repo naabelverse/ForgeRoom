@@ -18,7 +18,7 @@ void main() {
               'amount': 19,
               'status': 'pending',
               'abandoned': true,
-              'source': 'bayarcash',
+              'source': 'fpx',
               'createdAt': '2026-11-02T08:00:00.000Z',
             },
           ],
@@ -31,10 +31,36 @@ void main() {
     expect(find.text('RM57 paid this month'), findsOneWidget);
     expect(find.text('Abandoned'), findsOneWidget);
     expect(find.text('Deleted user'), findsOneWidget);
-    expect(find.text('—'), findsOneWidget);
+    expect(find.text('FPX'), findsOneWidget); // pending FPX: no bank yet
     expect(find.text('FR-9'), findsOneWidget);
-    // Order and Bank stay on one line; the full value is in a tooltip.
+    // Order and Paid via stay on one line; the full value is in a tooltip.
     expect(find.byTooltip('FR-9'), findsOneWidget);
     expect(tester.widget<Text>(find.text('FR-9')).maxLines, 1);
+  });
+
+  testWidgets('Paid via shows the bank, "Admin grant", or the source; no separate Source column', (tester) async {
+    Map<String, dynamic> row(String order, String source, [String? bank]) => {
+          'orderNumber': order,
+          'userId': {'name': 'A'},
+          'amount': '9.90',
+          'status': 'paid',
+          'source': source,
+          if (bank != null) 'payerBankName': bank,
+          'createdAt': '2026-12-05T08:00:00.000Z',
+        };
+    final client = MockClient((req) async => jsonResponse({
+          'items': [row('FR1', 'fpx', 'Maybank2U'), row('AD1', 'admin'), row('DD1', 'direct_debit')],
+          'total': 3,
+          'page': 1,
+          'limit': 20,
+          'revenueThisMonth': '9.90',
+        }));
+    await pumpAdmin(tester, client, const PaymentsScreen());
+    expect(find.text('PAID VIA'), findsOneWidget);
+    expect(find.text('SOURCE'), findsNothing);
+    expect(find.text('Maybank2U'), findsOneWidget);
+    expect(find.byTooltip('Maybank2U'), findsOneWidget);
+    expect(find.text('Admin grant'), findsOneWidget);
+    expect(find.text('Direct debit'), findsOneWidget);
   });
 }

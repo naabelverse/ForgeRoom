@@ -62,7 +62,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> with PagedList<Payments
         emptyText: 'No payments match this filter.',
         columns: [
           AdminColumn('Date', width: 100, (p) => Text(fmtDate(p['createdAt']))),
-          AdminColumn('User', flex: 3, (p) {
+          AdminColumn('User', flex: 2, (p) {
             return Text(ownerName(p['userId']), maxLines: 1, overflow: TextOverflow.ellipsis);
           }),
           AdminColumn('Amount', width: 80, (p) => Text('RM${p['amount']}')),
@@ -73,15 +73,26 @@ class _PaymentsScreenState extends State<PaymentsScreen> with PagedList<Payments
                     Text('${p['status']}'),
                     if (p['abandoned'] == true) const StateChip('Abandoned', ChipTone.warning),
                   ])),
-          AdminColumn('Source', width: 84, (p) => Text('${p['source'] ?? '—'}')),
-          // One line each at 1024 px (was "FR2026120 / 3001"). Order is wide enough for a whole
-          // FR number; a long admin-grant id ("AD" + 24) ends in "…" with the full text in the tooltip.
-          AdminColumn('Bank', flex: 2, (p) => _oneLine('${p['payerBankName'] ?? '—'}')),
+          // One line each at 1024 px. Paid via replaces a separate Source column so a bank name
+          // fits; an order id ("FR"/"AD" + 24) ends in "…" with the full text in the tooltip.
+          AdminColumn('Paid via', flex: 3, (p) => _oneLine(_paidVia(p))),
           AdminColumn('Order', width: 130, (p) => _oneLine('${p['orderNumber']}')),
         ],
       )),
     ]);
   }
+}
+
+/// The payer's bank once FPX reports it; otherwise how the pass came.
+String _paidVia(Map<String, dynamic> p) {
+  final bank = p['payerBankName'];
+  if (bank is String && bank.isNotEmpty) return bank;
+  return switch (p['source']) {
+    'admin' => 'Admin grant',
+    'fpx' => 'FPX',
+    'direct_debit' => 'Direct debit',
+    _ => '—',
+  };
 }
 
 /// One line with "…", the whole value on hover.
