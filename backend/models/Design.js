@@ -8,6 +8,18 @@ const colorPaletteSchema = new mongoose.Schema(
   { _id: false }
 );
 
+// A product the user can swap a piece for.
+const alternativeSchema = new mongoose.Schema(
+  {
+    name: String,
+    imageUrl: String,
+    price: String,
+    retailerLink: String,
+    retailer: String,
+  },
+  { _id: false }
+);
+
 const furnitureItemSchema = new mongoose.Schema(
   {
     name: String,
@@ -15,6 +27,7 @@ const furnitureItemSchema = new mongoose.Schema(
     price: String,
     retailerLink: String,
     retailer: String,
+    alternatives: [alternativeSchema],
     bought: { type: Boolean, default: false },
   },
   { _id: false }
