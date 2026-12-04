@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
@@ -132,6 +133,34 @@ class _InputScreenState extends State<InputScreen> {
     context.read<DesignFlowProvider>().setRoomType(preset.isEmpty ? room : preset.first);
   }
 
+  /// "Other" budget: a whole number of RM, 100 to 100,000. A preset amount
+  /// picks that preset; blank or out-of-range input keeps the previous choice.
+  Future<void> _askOtherBudget(int? current) async {
+    final controller = TextEditingController(text: current?.toString() ?? '');
+    final typed = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: ForgeColors.paper,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(ForgeRadius.card)),
+        title: Text('Other budget', style: ForgeType.display(color: ForgeColors.ink, fontSize: 22)),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(hintText: 'e.g. 3500', prefixText: 'RM '),
+          onSubmitted: (v) => Navigator.pop(ctx, v),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, controller.text), child: const Text('Done')),
+        ],
+      ),
+    );
+    final rm = int.tryParse((typed ?? '').replaceAll(RegExp(r'[,\s]'), ''));
+    if (!mounted || rm == null || rm < 100 || rm > 100000) return;
+    context.read<DesignFlowProvider>().setBudget(rm);
+  }
+
   Future<void> _pickImage(ImageSource source) async {
     final x = await _picker.pickImage(source: source, maxWidth: 1600, imageQuality: 85);
     if (x == null) return;
@@ -179,6 +208,9 @@ class _InputScreenState extends State<InputScreen> {
     final moodSuggestions = flow.mood.isEmpty ? null : StyleCatalog.moodSuggestions[flow.mood];
     final customRoom = flow.roomType.isNotEmpty && !AppConstants.roomTypes.contains(flow.roomType) ? flow.roomType : null;
     final otherRoom = customRoom ?? 'Other';
+    final budget = flow.budgetRm;
+    final customBudget = budget != null && !_budgetPresets.contains(budget) ? budget : null;
+    final otherBudget = customBudget == null ? 'Other' : _rm(customBudget);
     final useMoodSuggestions = moodSuggestions != null && moodSuggestions.isNotEmpty;
     final featuredStyles = useMoodSuggestions ? moodSuggestions.take(6).toList() : StyleCatalog.popular;
     final styleOptions = flow.style.isNotEmpty && !featuredStyles.contains(flow.style)
@@ -279,6 +311,20 @@ class _InputScreenState extends State<InputScreen> {
                   Expanded(child: _DimField(controller: _height, label: 'Height', suffix: _unit.code)),
                 ],
               ),
+              const _Section(title: 'Budget', hint: 'Optional. We\'ll pick IKEA pieces that fit.'),
+              _ChoiceWrap(
+                options: ['No limit', ..._budgetPresets.map(_rm), otherBudget],
+                selected: budget == null ? 'No limit' : _rm(budget),
+                iconFor: (b) => b == otherBudget ? Icons.edit_outlined : null,
+                onSelect: (b) {
+                  final flow = context.read<DesignFlowProvider>();
+                  if (b == otherBudget) {
+                    _askOtherBudget(customBudget);
+                  } else {
+                    flow.setBudget(b == 'No limit' ? null : _budgetPresets.firstWhere((p) => _rm(p) == b));
+                  }
+                },
+              ),
             ],
           ),
         ),
@@ -336,6 +382,9 @@ IconData _roomIcon(String room) {
 }
 
 /// Section title with a one-line hint and an optional text action.
+const _budgetPresets = [500, 1000, 2000, 5000];
+String _rm(int n) => 'RM${NumberFormat('#,##0').format(n)}';
+
 class _Section extends StatelessWidget {
   const _Section({required this.title, required this.hint, this.action, this.onAction});
   final String title;

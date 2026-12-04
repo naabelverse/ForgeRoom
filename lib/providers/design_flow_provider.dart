@@ -80,6 +80,7 @@ class DesignFlowProvider extends ChangeNotifier {
   double heightM = 2.8;
   String style = DefaultStylePreference.fallbackStyle;
   String roomType = '';
+  int? budgetRm;
 
   // The Explore mood the current design was started from, if any (e.g.
   // 'Moody & Bold'). Single source of truth for "Suggested for this mood" in
@@ -131,6 +132,11 @@ class DesignFlowProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setBudget(int? rm) {
+    budgetRm = rm;
+    notifyListeners();
+  }
+
   void setMood(String s) {
     mood = s;
     notifyListeners();
@@ -165,6 +171,7 @@ class DesignFlowProvider extends ChangeNotifier {
       heightM != 2.8 ||
       style != _defaultStyle ||
       roomType.isNotEmpty ||
+      budgetRm != null ||
       mood.isNotEmpty;
 
   void reset() {
@@ -175,6 +182,7 @@ class DesignFlowProvider extends ChangeNotifier {
     heightM = 2.8;
     style = _defaultStyle;
     roomType = '';
+    budgetRm = null;
     _styleChosen = false;
     mood = '';
     stage = DesignFlowStage.idle;
@@ -211,6 +219,7 @@ class DesignFlowProvider extends ChangeNotifier {
         heightM: heightM,
         style: style,
         roomType: roomType,
+        budgetRm: budgetRm,
       );
 
       stage = DesignFlowStage.fetchingProducts;
@@ -218,7 +227,8 @@ class DesignFlowProvider extends ChangeNotifier {
 
       final List<FurnitureProduct> products =
           await furniture.searchProducts(draft.furnitureKeywords,
-              finishes: draft.furnitureFinishes);
+              finishes: draft.furnitureFinishes,
+              maxPrices: draft.furnitureMaxPrices);
 
       // Render a photoreal preview and persist it to the image store so the
       // History thumbnail has a durable, web-resolvable URL. Non-fatal: any
@@ -276,6 +286,7 @@ class DesignFlowProvider extends ChangeNotifier {
         decorationIdeas: draft.decorationIdeas,
         furniture: products,
         isDemo: draft.isMock,
+        budgetRm: budgetRm,
       );
 
       stage = DesignFlowStage.done;
