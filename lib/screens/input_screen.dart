@@ -381,10 +381,10 @@ IconData _roomIcon(String room) {
   }
 }
 
-/// Section title with a one-line hint and an optional text action.
 const _budgetPresets = [500, 1000, 2000, 5000];
 String _rm(int n) => 'RM${NumberFormat('#,##0').format(n)}';
 
+/// Section title with a one-line hint and an optional text action.
 class _Section extends StatelessWidget {
   const _Section({required this.title, required this.hint, this.action, this.onAction});
   final String title;
