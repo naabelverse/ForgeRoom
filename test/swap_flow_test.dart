@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -90,6 +91,19 @@ class _Billing extends BillingService {
   @override
   Future<Billing> me() async => Billing(
       plan: 'free', quota: 2, used: 1, remaining: 1, price: '15', paymentsEnabled: false, canBuy: false);
+}
+
+/// A render that only finishes when the test completes [done].
+class _SlowImageGen extends ImageGenService {
+  _SlowImageGen(this.done) : super(AuthService());
+  final Completer<Uint8List?> done;
+  @override
+  Future<Uint8List?> swapInRender({
+    required Uint8List render,
+    required FurnitureProduct oldPiece,
+    required FurnitureProduct newPiece,
+  }) =>
+      done.future;
 }
 
 class _ImageGen extends ImageGenService {
@@ -192,11 +206,11 @@ void main() {
     expect(flow.auth.generationId, isNull);
   });
 
-  Future<void> pump(WidgetTester tester, DesignReport d, {bool quota = false}) async {
+  Future<void> pump(WidgetTester tester, DesignReport d, {bool quota = false, ImageGenService? imageGen}) async {
     tester.view.physicalSize = const Size(390, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final flow = DesignFlowProvider(auth: AuthService(), storage: _Storage(), billing: _Billing(quota: quota))
+    final flow = DesignFlowProvider(auth: AuthService(), storage: _Storage(), billing: _Billing(quota: quota), imageGen: imageGen)
       ..viewReport(d);
     await tester.pumpWidget(MultiProvider(
       providers: [
@@ -253,5 +267,48 @@ void main() {
     await _withHttp(() async => pickAndRun(tester, 'Swap and re-render · uses 1 design'));
     expect(find.text('Maybe later'), findsOneWidget);
     expect(find.byType(SnackBar), findsNothing);
+  });
+
+  Future<void> swipeDown(WidgetTester tester) async {
+    await tester.drag(find.text('Swap the GLOSTAD 2-seat sofa'), const Offset(0, 600));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('an idle Swap sheet closes with a swipe down', (tester) async {
+    await pump(tester, _design());
+    await tester.tap(find.text('Swap'));
+    await tester.pumpAndSettle();
+    await swipeDown(tester);
+    expect(find.text('Swap the GLOSTAD 2-seat sofa'), findsNothing);
+  });
+
+  testWidgets('a swipe down does not close the sheet while re-rendering', (tester) async {
+    final done = Completer<Uint8List?>();
+    await pump(tester, _design(), imageGen: _SlowImageGen(done));
+    await tester.runAsync(() async {
+      await http.runWithClient(() async {
+        await tester.tap(find.text('Swap'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('KIVIK sofa'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Swap and re-render · uses 1 design'));
+        // Let the swap, ticket and old-render download finish; the render hangs.
+        for (var i = 0; i < 20 && !find.textContaining('Re-rendering').evaluate().isNotEmpty; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+          await tester.pump();
+        }
+      }, () => MockClient((_) async => http.Response.bytes([1, 2, 3], 200)));
+    });
+    expect(find.text('Re-rendering… about 40 seconds'), findsOneWidget);
+    await tester.drag(find.text('Swap the GLOSTAD 2-seat sofa'), const Offset(0, 600));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Swap the GLOSTAD 2-seat sofa'), findsOneWidget, reason: 'swipe must not close a busy sheet');
+    await tester.binding.handlePopRoute(); // back button
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Swap the GLOSTAD 2-seat sofa'), findsOneWidget, reason: 'back must not close a busy sheet');
+    done.complete(null);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    expect(find.text('Swapped. The new render failed, so no design was used.'), findsOneWidget);
   });
 }
