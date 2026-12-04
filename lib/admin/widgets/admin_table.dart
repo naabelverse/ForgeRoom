@@ -10,7 +10,7 @@ import 'admin_widgets.dart';
 /// One table column: a header and how to draw / sort a row's cell.
 class AdminColumn<T> {
   const AdminColumn(this.label, this.cell,
-      {this.key, this.sortValue, this.flex = 2, this.width, this.alignEnd = false, this.center = false});
+      {this.key, this.sortValue, this.flex = 2, this.width, this.alignEnd = false});
   final String label;
   final Widget Function(T row) cell;
 
@@ -19,12 +19,10 @@ class AdminColumn<T> {
   final Comparable<Object>? Function(T row)? sortValue;
   final int flex;
 
-  /// Fixed width instead of [flex].
+  /// Fixed width instead of [flex]. Fixed columns (dates, counts, chips) are centred, header and
+  /// cells alike; flex columns (names, messages) stay left.
   final double? width;
   final bool alignEnd;
-
-  /// Header and cells centred, for short counts.
-  final bool center;
 }
 
 /// Sortable headers, tabular figures, hover tint, the selected row in clay
@@ -79,7 +77,7 @@ class AdminTable<T> extends StatelessWidget {
 
   Widget _cell(AdminColumn<T> c, Widget child) {
     // Cells that can fill to their right edge would touch the next column: a right-aligned one
-    // ("724 Oct") and a flex one whose text ellipsizes ("Noor AzamiGoogle"). Fixed left-aligned
+    // ("724 Oct") and a flex one whose text ellipsizes ("Noor AzamiGoogle"). Fixed centred
     // columns have slack, and a gap on every column starves the flex Name column at 1024 px.
     final gap = (c.alignEnd || c.width == null) && !identical(c, columns.last) ? 16.0 : 0.0;
     final aligned = Padding(
@@ -87,10 +85,11 @@ class AdminTable<T> extends StatelessWidget {
       child: Align(
           alignment: c.alignEnd
               ? Alignment.centerRight
-              : c.center
+              : c.width != null
                   ? Alignment.center
                   : Alignment.centerLeft,
-          child: child),
+          // A centred cell that wraps ("Mid-century / modern") centres each line too.
+          child: c.width != null && !c.alignEnd ? DefaultTextStyle.merge(textAlign: TextAlign.center, child: child) : child),
     );
     return c.width != null ? SizedBox(width: c.width, child: aligned) : Expanded(flex: c.flex, child: aligned);
   }
@@ -444,8 +443,7 @@ class UserAvatar extends StatelessWidget {
       decoration: const BoxDecoration(color: ForgeColors.clayTint, shape: BoxShape.circle),
       child: photo.isEmpty
           ? initials
-          : Image.network(photo,
-              width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, __, ___) => initials),
+          : Image.network(photo, width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, __, ___) => initials),
     );
   }
 }

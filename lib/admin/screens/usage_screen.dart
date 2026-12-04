@@ -172,10 +172,7 @@ class _UsageScreenState extends State<UsageScreen> {
                 'User', flex: 2, (r) => Text(ownerName(r['userId']), maxLines: 1, overflow: TextOverflow.ellipsis)),
             const AdminColumn('Result', width: 170, _result),
             AdminColumn(
-                'Latency',
-                width: 80,
-                alignEnd: true,
-                (r) => Text(r['ms'] == null || r['backfilled'] == true ? '—' : '${r['ms']} ms')),
+                'Latency', width: 80, (r) => Text(r['ms'] == null || r['backfilled'] == true ? '—' : '${r['ms']} ms')),
           ],
         ),
       ),

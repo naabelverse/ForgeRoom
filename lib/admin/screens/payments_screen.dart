@@ -69,11 +69,11 @@ class _PaymentsScreenState extends State<PaymentsScreen> with PagedList<Payments
           AdminColumn(
               'Status',
               width: 140,
-              (p) => Wrap(spacing: 6, children: [
+              (p) => Wrap(spacing: 6, alignment: WrapAlignment.center, children: [
                     Text('${p['status']}'),
                     if (p['abandoned'] == true) const StateChip('Abandoned', ChipTone.warning),
                   ])),
-          AdminColumn('Source', width: 70, (p) => Text('${p['source'] ?? '—'}')),
+          AdminColumn('Source', width: 84, (p) => Text('${p['source'] ?? '—'}')),
           // One line each at 1024 px (was "FR2026120 / 3001"). Order is wide enough for a whole
           // FR number; a long admin-grant id ("AD" + 24) ends in "…" with the full text in the tooltip.
           AdminColumn('Bank', flex: 2, (p) => _oneLine('${p['payerBankName'] ?? '—'}')),
