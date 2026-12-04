@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/furniture_product.dart';
 import '../utils/constants.dart';
+import '../utils/price_format.dart';
 import 'auth_service.dart';
 
 class FurnitureApiService {
@@ -11,8 +12,9 @@ class FurnitureApiService {
   /// [finishes] holds the wanted colour/material per keyword (same order,
   /// '' = any). The search itself stays the bare keyword so the per-keyword
   /// cache keeps hitting; the finish only picks among the results.
+  /// [maxPrices] holds the price cap per keyword (null = no cap).
   Future<List<FurnitureProduct>> searchProducts(List<String> keywords,
-      {List<String> finishes = const []}) async {
+      {List<String> finishes = const [], List<double?> maxPrices = const []}) async {
     final results = <FurnitureProduct>[];
     // 4 keywords per design: the RapidAPI IKEA plan is only 250 searches/month.
     for (var i = 0; i < keywords.length && i < 4; i++) {
@@ -20,7 +22,8 @@ class FurnitureApiService {
       if (keyword.isEmpty) continue;
       FurnitureProduct? ikea;
       try {
-        ikea = await _searchIkea(keyword, i < finishes.length ? finishes[i] : '');
+        ikea = await _searchIkea(keyword, i < finishes.length ? finishes[i] : '',
+            i < maxPrices.length ? maxPrices[i] : null);
       } catch (_) {}
       // Quota spent (429), no key, timeout or no match: link to IKEA's own
       // search for this keyword instead of dropping it.
@@ -29,7 +32,7 @@ class FurnitureApiService {
     return results;
   }
 
-  Future<FurnitureProduct?> _searchIkea(String keyword, String finish) async {
+  Future<FurnitureProduct?> _searchIkea(String keyword, String finish, double? maxPrice) async {
     final uri = Uri.parse(
         '${AppConstants.apiBaseUrl}/api/ai/ikea?keyword=${Uri.encodeComponent(keyword)}');
     final res = await http.get(uri, headers: _auth.authHeaders(json: false));
@@ -39,7 +42,7 @@ class FurnitureApiService {
     if (body is! Map<String, dynamic>) return null;
     final List items = (body['products'] as List?) ?? (body['data'] as List?) ?? const [];
     if (items.isEmpty) return null;
-    final match = _bestMatch(items, finish, keyword);
+    final match = _bestMatch(items, finish, keyword, maxPrice);
     if (match == null) return null; // nothing of this type: link to the search
     final first = Map<String, dynamic>.from(match as Map);
     return FurnitureProduct(
@@ -58,9 +61,12 @@ class FurnitureApiService {
   /// returns null. Among those, the first (IKEA relevance order) whose name or
   /// URL slug names the most words of [finish], e.g. "oak" matches
   /// ".../borgeby-coffee-table-oak-veneer-...". No finish or no match keeps the
-  /// top one. A patterned or multicolour piece still beats a non-match but
+  /// top one. With a [maxPrice], the type matches priced at or under it
+  /// compete; if none is, the cheapest priced one does (unpriced ones never
+  /// beat a priced one, and with no prices at all the list is left alone). A patterned or multicolour piece still beats a non-match but
   /// loses to a plain match, unless the finish asks for a pattern.
-  static Object? _bestMatch(List items, String finish, String keyword) {
+  static Object? _bestMatch(List items, String finish, String keyword,
+      [double? maxPrice]) {
     // Singular stem, so "curtains" also takes "Block-out curtain".
     final type = keyword.toLowerCase().split(' ').where((w) => w.isNotEmpty)
         .map((w) => w.length > 3 && w.endsWith('s') ? w.substring(0, w.length - 1) : w)
@@ -71,6 +77,15 @@ class FurnitureApiService {
     final full = naming(type);
     items = full.isNotEmpty ? full : naming(type.isEmpty ? const [] : [type.last]);
     if (items.isEmpty) return null;
+    if (maxPrice != null) {
+      double? price(i) => parsePrice((i as Map)['price']?.toString());
+      final priced = items.where((i) => price(i) != null).toList();
+      if (priced.isNotEmpty) {
+        final fits = priced.where((i) => price(i)! <= maxPrice).toList();
+        priced.sort((a, b) => price(a)!.compareTo(price(b)!));
+        items = fits.isNotEmpty ? fits : [priced.first];
+      }
+    }
     final f = finish.toLowerCase();
     final words = f.split(RegExp(r'[^a-z-]+')).where((w) => w.length > 2).toList();
     final busy = RegExp(r'pattern|multicolou?r|stripe');
