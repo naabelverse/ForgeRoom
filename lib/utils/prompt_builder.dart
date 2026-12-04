@@ -77,7 +77,10 @@ Return a STRICT JSON object (no markdown, no commentary) with these fields:
 }
 
 CONSTRAINTS
-- furnitureKeywords: at most 4 pieces to buy, most important first.
+- furnitureKeywords: at most 4 pieces to buy, most important first. Only pieces
+  IKEA sells (furniture, lighting, textiles, storage, mirrors, plants and pots,
+  outdoor furniture); never fountains, water features, fixtures or appliances,
+  even when the user asks for them.
 - Honor rental restrictions: no drilling, no permanent paint, no structural changes.
 - Be budget-conscious for students and first-time Malaysian homeowners.
 - All recommendations must fit the stated dimensions.
