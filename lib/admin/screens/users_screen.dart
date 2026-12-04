@@ -51,8 +51,7 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
   String get listPath => '/api/admin/users';
 
   @override
-  Map<String, String> get listQuery =>
-      {'q': _q.text.trim(), 'provider': _provider, 'status': _status, 'plan': _plan};
+  Map<String, String> get listQuery => {'q': _q.text.trim(), 'provider': _provider, 'status': _status, 'plan': _plan};
 
   @override
   void initState() {
@@ -257,25 +256,22 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
                 ),
               ]);
             }),
-            // Every column but Name is centred, header and cells alike.
-            AdminColumn('Sign-in', width: 84, center: true, (u) => Text(signInMethod(u))),
+            AdminColumn('Sign-in', width: 84, (u) => Text(signInMethod(u))),
             AdminColumn(
                 'Designs',
                 key: 'designs',
                 width: 112, // ~14 px clear of Sign-in and Joined
-                center: true,
                 sortValue: (u) => (u['designCount'] as num?) ?? 0,
                 (u) => Text('${u['designCount'] ?? 0}')),
             AdminColumn(
                 'Joined',
                 key: 'joined',
                 width: 110,
-                center: true,
                 sortValue: (u) => '${u['createdAt']}',
                 (u) => Text(fmtDate(u['createdAt']))),
-            AdminColumn('Role', width: 70, center: true, (u) => Text(u['role'] == 'admin' ? 'Admin' : 'User')),
-            AdminColumn('Plan', width: 120, center: true, (u) => Text(planText(u))),
-            const AdminColumn('Status', width: 96, center: true, statusChip),
+            AdminColumn('Role', width: 70, (u) => Text(u['role'] == 'admin' ? 'Admin' : 'User')),
+            AdminColumn('Plan', width: 120, (u) => Text(planText(u))),
+            const AdminColumn('Status', width: 96, statusChip),
           ],
         )),
         detail: _selected == null ? null : _detailPanel(_selected!),
