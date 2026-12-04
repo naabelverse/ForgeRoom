@@ -26,7 +26,9 @@ class DesignPdfFonts {
   }
 }
 
-String designPdfFileName(DesignReport r) => 'ForgeRoom - ${r.title}.pdf';
+// AI titles can hold / or :, which break the temp file path on Android.
+String designPdfFileName(DesignReport r) =>
+    'ForgeRoom - ${r.title.replaceAll(RegExp(r'[\\/:*?"<>|]'), '-')}.pdf';
 
 Future<Uint8List> buildDesignPdf(
   DesignReport r, {

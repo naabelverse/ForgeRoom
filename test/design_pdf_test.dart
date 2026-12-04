@@ -83,4 +83,9 @@ void main() {
     expect(designPdfFileName(_report()),
         'ForgeRoom - Calm Japandi living room.pdf');
   });
+
+  test('file name drops characters a file path cannot hold', () {
+    expect(designPdfFileName(_report(title: 'Bed/study: "cosy"? <1|2>\\')),
+        'ForgeRoom - Bed-study- -cosy-- -1-2--.pdf');
+  });
 }
