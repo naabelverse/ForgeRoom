@@ -4,6 +4,18 @@ import 'package:forgeroom/admin/widgets/admin_table.dart';
 import 'package:forgeroom/admin/widgets/admin_widgets.dart';
 
 void main() {
+  testWidgets('palette strip draws its colours at full height (they were 0 px tall)', (tester) async {
+    final colors = paletteColors([
+      {'name': 'Warm Cream', 'hex': '#EFE6D5'},
+      {'name': 'Moss Sage', 'hex': '#7C8B6A'},
+    ]);
+    expect(colors, hasLength(2));
+    await tester.pumpWidget(MaterialApp(home: Center(child: PaletteStrip(colors, width: 90, height: 18))));
+    final bars = find.descendant(of: find.byType(PaletteStrip), matching: find.byType(ColoredBox));
+    expect(bars, findsNWidgets(2));
+    expect(tester.getSize(bars.first).height, greaterThan(14)); // 18 minus the hairline border
+  });
+
   testWidgets('a full flex cell keeps a gap before the next column, fixed columns keep their width', (tester) async {
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
