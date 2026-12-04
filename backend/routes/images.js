@@ -18,7 +18,7 @@ function sendImage(res, img, cacheControl) {
   res.send(img.data.buffer ? Buffer.from(img.data.buffer) : img.data);
 }
 
-// Public read — generated room renders are served by id so the URL works on
+// Public read â€” generated room renders are served by id so the URL works on
 // web and after relaunch. Cached aggressively since stored images are immutable.
 // Private images (room photos) are never served here.
 router.get('/:id', async (req, res, next) => {
