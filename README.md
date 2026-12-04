@@ -26,20 +26,46 @@ https://forgeroom.naabel.com (API at https://api.forgeroom.naabel.com).
 4. **Furniture Product Recommendation** — retailer-API-driven product cards
 5. **Design Output & Management** — save to history, share via native share sheet
 
+## App features
+
+- **Account** — email/password or Google sign-in, forgot password by emailed OTP,
+  change password, delete account (password accounts re-enter the password)
+- **Home & Explore** — quick-start styles, recent designs, a catalogue of 21 styles
+  with search, and a "Surprise me" wheel that picks a style at random
+- **Design input** — room photo (camera or gallery), room type (or a custom one),
+  length / width / height (required), and style; the screen lists what is still missing
+- **AI design** — Claude vision reads the photo, Claude writes the plan, and
+  `gpt-image-2` renders the furnished room (optional)
+- **Report** — before/after compare, layout, colour palette, decoration ideas,
+  IKEA Malaysia product cards with an estimated total, and share via the native share sheet
+- **History** — designs save automatically; favourite or delete them
+- **Profile** — name and photo, design stats, default style, measurement unit,
+  notification preferences, help & support messages, app rating (feedback),
+  about, privacy policy, terms, licences
+- **Plans** — Free gives 2 designs a month (Kuala Lumpur calendar month); a Pro pass
+  (RM9.90) gives 25 designs for 30 days, and unused designs carry over to the next
+  pass. The app shows the remaining quota, a paywall when it runs out, and the pass
+  end date. Online purchase is hidden until FPX payments are switched on; until then
+  an admin grants passes
+- **Notifications** — in-app notifications sheet and announcements posted by admins
+
 ## Project structure
 
 ```
 forgeroom/
   backend/                    Node.js + Express API
     server.js
-    models/   User, Design, Image, Otp, Feedback, Announcement, IkeaCache
-    routes/   auth, designs, images, ai, feedback, announcements
+    models/   User, Design, Image, Otp, Feedback, Announcement, IkeaCache,
+              Generation, Payment, SupportMessage, ApiUsage, AuditLog
+    routes/   auth, designs, images, ai, feedback, announcements, billing, support, admin
     middleware/ auth.js
-    test/     api.test.js (node:test)
+    test/     api, billing, plan, admin, mailer tests (node:test)
   lib/                        Flutter app
-    main.dart
-    models/   user, design_report, furniture_product, app_notification
-    services/ auth, vlm, llm, image_gen, furniture_api, storage, notification, announcements_api
+    main.dart                 main app entry
+    admin_main.dart, admin/   admin console (admin.forgeroom.naabel.com)
+    models/   user, design_report, furniture_product, app_notification, billing
+    services/ auth, vlm, llm, image_gen, furniture_api, storage, notification,
+              announcements_api, billing
     providers/ auth_notifier, design_flow_provider, notifications_provider
     widgets/  forge_button, forge_card, product_card, ...
     screens/  splash, landing, login, register, forgot_password, home, explore,
@@ -113,6 +139,7 @@ Make sure the backend (`cd backend && npm run dev`) and MongoDB are running firs
 | POST | `/api/auth/reset-password` | email, code, new password | — |
 | GET  | `/api/auth/me` | — | Bearer |
 | PATCH | `/api/auth/me` | profile fields | Bearer |
+| DELETE | `/api/auth/me` | `{password}` (password accounts) | Bearer |
 | POST | `/api/auth/change-password` | current + new password | Bearer |
 | GET  | `/api/designs` | — | Bearer |
 | GET  | `/api/designs/favourites` | — | Bearer |
@@ -122,13 +149,17 @@ Make sure the backend (`cd backend && npm run dev`) and MongoDB are running firs
 | PATCH | `/api/designs/:id/favourite` | — | Bearer |
 | POST | `/api/images` | image upload | Bearer |
 | GET  | `/api/images/:id` | — | — |
-| POST | `/api/ai/vlm` | room photo | Bearer |
-| POST | `/api/ai/llm` | design prompt | Bearer |
-| POST | `/api/ai/image` | render prompt + reference photos | Bearer |
+| POST | `/api/ai/generations` | — (reserves one design from the quota; 402 when none left) | Bearer |
+| POST | `/api/ai/vlm` | room photo | Bearer + `X-Generation-Id` |
+| POST | `/api/ai/llm` | design prompt | Bearer + `X-Generation-Id` |
+| POST | `/api/ai/image` | render prompt + reference photos | Bearer + `X-Generation-Id` |
 | GET  | `/api/ai/ikea?keyword=` | — | Bearer |
 | POST | `/api/feedback` | `{rating,comment}` | Bearer |
+| POST | `/api/support` | `{topic,message}` (topic: design, bug, idea) | Bearer |
+| GET  | `/api/billing/me` | — (plan, quota, last 5 payments) | Bearer |
 | GET  | `/api/announcements` | — | — |
 
+`/api/admin/*` serves the admin console and needs an admin account.
 Exact request fields are validated in `backend/routes/`.
 
 ## Special features (per PSM Chapter 1, section 1.4.2)
@@ -138,3 +169,4 @@ Exact request fields are validated in `backend/routes/`.
 - Multi-modal input processing (photo + text + numeric + categorical)
 - Save designs to per-user history (MongoDB)
 - Share full design report via the device's native share sheet
+- Free and Pro plans with a per-user design quota
