@@ -1,4 +1,6 @@
-﻿class PromptBuilder {
+﻿import 'package:intl/intl.dart';
+
+class PromptBuilder {
   PromptBuilder._();
 
   static String vlmAnalysisPrompt() => '''
@@ -28,7 +30,18 @@ reply with "NOT A ROOM:" and say what the photo shows instead.
     required double heightM,
     required String style,
     required String roomType,
+    int? budgetRm,
   }) {
+    final hasBudget = budgetRm != null;
+    final budgetLine = hasBudget
+        ? '\n- Budget: RM${NumberFormat('#,##0').format(budgetRm)} in total for the pieces in furnitureKeywords'
+        : '';
+    final maxPriceField = hasBudget
+        ? ', "maxPrice": <the most this piece may cost in RM, a number>'
+        : '';
+    final budgetRule = hasBudget
+        ? '- The maxPrice values add up to no more than the budget; give the main piece (bed, sofa, table) the largest share.\n'
+        : '';
     return '''
 You are an interior designer creating a personalized design plan for a Malaysian user.
 
@@ -36,7 +49,7 @@ USER ROOM CONTEXT
 - Room type: $roomType
 - Dimensions: ${lengthM.toStringAsFixed(1)}m x ${widthM.toStringAsFixed(1)}m x ${heightM.toStringAsFixed(1)}m (L x W x H)
 - Preferred style: $style
-- User description: $userDescription
+- User description: $userDescription$budgetLine
 
 SURVEY OF THE USER'S ACTUAL ROOM (from their photo)
 $vlmAnalysis
@@ -73,7 +86,7 @@ Return a STRICT JSON object (no markdown, no commentary) with these fields:
   "colorPalette": [{"name": "<color name>", "hex": "#RRGGBB"}],
   "decorationIdeas": ["<rental-friendly, no-drill idea tied to a specific wall, corner or problem in this room>"],
   "keepItems": ["<existing piece from the survey that the user description explicitly asks to keep, with its colour or material, e.g. \\"grey fabric sofa\\"; [] when the user did not ask to keep anything>"],
-  "furnitureKeywords": [{"type": "<1-3 word product type as IKEA names it, e.g. \\"rug\\", \\"3-seat sofa\\", \\"floor lamp\\"; no colours, sizes or materials>", "finish": "<the one colour or material this piece should have in the plan, as IKEA words it, e.g. \\"oak\\", \\"birch\\", \\"white\\", \\"black\\", \\"beige\\", \\"rattan\\"; \\"\\" if any>"}]
+  "furnitureKeywords": [{"type": "<1-3 word product type as IKEA names it, e.g. \\"rug\\", \\"3-seat sofa\\", \\"floor lamp\\"; no colours, sizes or materials>", "finish": "<the one colour or material this piece should have in the plan, as IKEA words it, e.g. \\"oak\\", \\"birch\\", \\"white\\", \\"black\\", \\"beige\\", \\"rattan\\"; \\"\\" if any>"$maxPriceField}]
 }
 
 CONSTRAINTS
@@ -89,7 +102,7 @@ CONSTRAINTS
   (wardrobe, cabinet, drawers) and a walkway from the entrance to the bed or seating.
 - A bed goes with its headboard against a solid wall, not under or across a
   window and not directly facing the door.
-- Output JSON ONLY.
+$budgetRule- Output JSON ONLY.
 ''';
   }
 }

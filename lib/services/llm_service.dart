@@ -16,6 +16,9 @@ class LlmDesignDraft {
   /// the matching IKEA result without spending extra searches.
   final List<String> furnitureFinishes;
 
+  /// Max price in RM per keyword (same order), null when not given.
+  final List<double?> furnitureMaxPrices;
+
   /// Existing pieces from the photo that the plan keeps; the render removes the rest.
   final List<String> keepItems;
 
@@ -30,6 +33,7 @@ class LlmDesignDraft {
     required this.decorationIdeas,
     required this.furnitureKeywords,
     this.furnitureFinishes = const [],
+    this.furnitureMaxPrices = const [],
     this.keepItems = const [],
     this.isMock = false,
   });
@@ -56,9 +60,16 @@ class LlmDesignDraft {
           for (final e in (j['furnitureKeywords'] ?? []) as List)
             (e is Map ? e['finish'] : null)?.toString() ?? ''
         ],
+        furnitureMaxPrices: [
+          for (final e in (j['furnitureKeywords'] ?? []) as List)
+            _maxPrice(e is Map ? e['maxPrice'] : null)
+        ],
         keepItems: List<String>.from(
             (j['keepItems'] ?? []).map((e) => e.toString())),
       );
+
+  static double? _maxPrice(Object? v) =>
+      v is num ? v.toDouble() : (v is String ? double.tryParse(v) : null);
 }
 
 class LlmService {
@@ -73,6 +84,7 @@ class LlmService {
     required double heightM,
     required String style,
     required String roomType,
+    int? budgetRm,
   }) async {
     final prompt = PromptBuilder.designPrompt(
       vlmAnalysis: vlmAnalysis,
@@ -82,6 +94,7 @@ class LlmService {
       heightM: heightM,
       style: style,
       roomType: roomType,
+      budgetRm: budgetRm,
     );
 
     final res = await http.post(

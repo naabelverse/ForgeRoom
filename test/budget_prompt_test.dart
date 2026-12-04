@@ -1,0 +1,56 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:forgeroom/models/design_report.dart';
+import 'package:forgeroom/services/llm_service.dart';
+import 'package:forgeroom/utils/prompt_builder.dart';
+
+String prompt(int? b) => PromptBuilder.designPrompt(
+    vlmAnalysis: 'v',
+    userDescription: 'd',
+    lengthM: 4,
+    widthM: 3,
+    heightM: 2.8,
+    style: 'Japandi',
+    roomType: 'Bedroom',
+    budgetRm: b);
+
+void main() {
+  test('no budget leaves the prompt without budget or maxPrice', () {
+    expect(prompt(null), isNot(contains('Budget:')));
+    expect(prompt(null), isNot(contains('maxPrice')));
+  });
+  test('a budget puts the figure and per-piece maxPrice in the prompt', () {
+    expect(prompt(2000), contains('- Budget: RM2,000 in total'));
+    expect(prompt(2000), contains('"maxPrice"'));
+    expect(prompt(2000), contains('- The maxPrice values add up'));
+  });
+  test('draft reads maxPrice as number, numeric string or null', () {
+    final d = LlmDesignDraft.fromJson({
+      'furnitureKeywords': [
+        {'type': 'bed', 'finish': 'oak', 'maxPrice': 900},
+        {'type': 'rug', 'maxPrice': '150'},
+        {'type': 'lamp'},
+        'mirror',
+      ]
+    });
+    expect(d.furnitureMaxPrices, [900.0, 150.0, null, null]);
+  });
+  test('DesignReport round-trips budgetRm and old designs load with null', () {
+    const r = DesignReport(
+      title: 'T',
+      roomType: 'Bedroom',
+      style: 'Modern',
+      description: '',
+      dimensions: RoomDimensions(lengthM: 3, widthM: 3, heightM: 2.7),
+      vlmAnalysis: '',
+      layoutRecommendations: [],
+      colorPalette: [],
+      decorationIdeas: [],
+      furniture: [],
+      budgetRm: 2000,
+    );
+    expect(DesignReport.fromJson(r.toJson()).budgetRm, 2000);
+    expect(r.copyWith(isFavourite: true).budgetRm, 2000);
+    final j = r.toJson()..remove('budgetRm');
+    expect(DesignReport.fromJson(j).budgetRm, isNull);
+  });
+}
