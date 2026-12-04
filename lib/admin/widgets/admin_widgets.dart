@@ -25,7 +25,7 @@ const adminPress = Duration(milliseconds: 160);
 enum PillStyle { primary, outline, danger, destructive }
 
 /// The console's button: a 44 px pill, clay for the primary action.
-class PillButton extends StatelessWidget {
+class PillButton extends StatefulWidget {
   const PillButton({
     super.key,
     required this.label,
@@ -44,14 +44,24 @@ class PillButton extends StatelessWidget {
   final bool expand;
 
   @override
+  State<PillButton> createState() => _PillButtonState();
+}
+
+class _PillButtonState extends State<PillButton> {
+  bool _focusRing = false;
+
+  @override
   Widget build(BuildContext context) {
+    final PillButton(:label, :onPressed, :style, :icon, :busy, :expand) = widget;
     final enabled = onPressed != null && !busy;
-    final (bg, fg, border) = switch (style) {
-      PillStyle.primary => (ForgeColors.clay, ForgeColors.forgeCream, ForgeColors.clay),
-      PillStyle.outline => (ForgeColors.paper, ForgeColors.ink, ForgeColors.line),
-      PillStyle.danger => (ForgeColors.paper, AdminTones.criticalFg, AdminTones.criticalBg),
-      PillStyle.destructive => (AdminTones.criticalFg, ForgeColors.forgeCream, AdminTones.criticalFg),
+    // ring: keyboard focus only (never after a mouse click); ink on filled pills, clay on outline ones.
+    final (bg, fg, border, ring) = switch (style) {
+      PillStyle.primary => (ForgeColors.clay, ForgeColors.forgeCream, ForgeColors.clay, ForgeColors.ink),
+      PillStyle.outline => (ForgeColors.paper, ForgeColors.ink, ForgeColors.line, ForgeColors.clay),
+      PillStyle.danger => (ForgeColors.paper, AdminTones.criticalFg, AdminTones.criticalBg, ForgeColors.clay),
+      PillStyle.destructive => (AdminTones.criticalFg, ForgeColors.forgeCream, AdminTones.criticalFg, ForgeColors.ink),
     };
+    void press() => onPressed?.call();
     // A min-size Row in both states: it loosens the 44 px height for the spinner and
     // keeps the pill as wide as its label unless [expand].
     final content = Row(
@@ -66,25 +76,35 @@ class PillButton extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: enabled,
-      child: Pressable(
+      child: FocusableActionDetector(
         enabled: enabled,
-        duration: adminPress,
-        onTap: enabled ? onPressed : null,
-        child: Opacity(
-          opacity: enabled || busy ? 1 : 0.45,
-          child: Container(
-            height: 44,
-            width: expand ? double.infinity : null,
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            // An aligned Container fills loose width, so a plain pill grew full-width in a
-            // dialog's OverflowBar (Cancel then stacked above Grant) and in header Wraps.
-            alignment: expand ? Alignment.center : null,
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: border),
+        onShowFocusHighlight: (v) => setState(() => _focusRing = v),
+        actions: {
+          ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) => press()),
+          ButtonActivateIntent: CallbackAction<ButtonActivateIntent>(onInvoke: (_) => press()),
+        },
+        child: Pressable(
+          enabled: enabled,
+          duration: adminPress,
+          onTap: enabled ? onPressed : null,
+          child: Opacity(
+            opacity: enabled || busy ? 1 : 0.45,
+            child: Container(
+              height: 44,
+              width: expand ? double.infinity : null,
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              // An aligned Container fills loose width, so a plain pill grew full-width in a
+              // dialog's OverflowBar (Cancel then stacked above Grant) and in header Wraps.
+              alignment: expand ? Alignment.center : null,
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: border),
+                // A crisp 2 px ring (no blur), so focus doesn't shift the layout.
+                boxShadow: _focusRing && enabled ? [BoxShadow(color: ring, spreadRadius: 2)] : null,
+              ),
+              child: content,
             ),
-            child: content,
           ),
         ),
       ),
