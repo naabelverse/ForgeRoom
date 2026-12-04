@@ -6,7 +6,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../models/design_report.dart';
-import '../screens/report_screen.dart' show formatEstimatedTotal;
+import '../utils/price_format.dart';
 
 const _ink = PdfColor.fromInt(0xFF2B211A);
 const _inkSoft = PdfColor.fromInt(0xFF6E5F52);

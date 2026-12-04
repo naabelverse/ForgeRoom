@@ -9,8 +9,10 @@ import 'package:forgeroom/models/design_report.dart';
 import 'package:forgeroom/models/furniture_product.dart';
 import 'package:forgeroom/providers/design_flow_provider.dart';
 import 'package:forgeroom/providers/notifications_provider.dart';
+import 'package:forgeroom/screens/pdf_preview_screen.dart';
 import 'package:forgeroom/screens/report_screen.dart';
 import 'package:forgeroom/services/auth_service.dart';
+import 'package:forgeroom/utils/price_format.dart';
 
 void main() {
   dotenv.testLoad();
@@ -110,5 +112,35 @@ void main() {
     final frame = tester.getSize(find.ancestor(of: photo, matching: find.byType(AspectRatio)).first);
     expect(clip.width, closeTo(frame.width / 2, 1)); // split starts at 50%
     await tester.pump(const Duration(seconds: 5)); // let entrance animations finish
+  });
+
+  testWidgets('the Share icon opens the PDF preview', (tester) async {
+    tester.view.physicalSize = const Size(390, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final flow = DesignFlowProvider(auth: AuthService())
+      ..viewReport(const DesignReport(
+        title: 'T',
+        roomType: 'Bedroom',
+        style: 'Modern',
+        description: '',
+        dimensions: RoomDimensions(lengthM: 3, widthM: 3, heightM: 2.7),
+        vlmAnalysis: '',
+        layoutRecommendations: [],
+        colorPalette: [],
+        decorationIdeas: [],
+        furniture: [],
+      ));
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: flow),
+        ChangeNotifierProvider(create: (_) => NotificationsProvider()),
+      ],
+      child: const MaterialApp(home: ReportScreen()),
+    ));
+    await tester.tap(find.byTooltip('Share design'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(PdfPreviewScreen), findsOneWidget);
   });
 }
