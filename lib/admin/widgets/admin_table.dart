@@ -409,19 +409,24 @@ class FilterBar extends StatelessWidget {
       );
 }
 
-/// Label above value, for detail panels.
+/// Label on the left, value on the right, a fine line above, for detail panels.
 class DetailLine extends StatelessWidget {
   const DetailLine(this.label, this.value, {super.key});
   final String label;
   final String value;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.only(top: 12),
+        decoration: const BoxDecoration(border: Border(top: BorderSide(color: ForgeColors.line))),
+        child: Row(children: [
           eyebrowText(label),
-          const SizedBox(height: 3),
-          SelectableText(value.isEmpty ? '—' : value, style: ForgeType.ui(fontSize: 14, color: ForgeColors.ink)),
+          const SizedBox(width: 16),
+          Expanded(
+            child: SelectableText(value.isEmpty ? '—' : value,
+                textAlign: TextAlign.end, style: ForgeType.ui(fontSize: 14, color: ForgeColors.ink)),
+          ),
         ]),
       );
 }
