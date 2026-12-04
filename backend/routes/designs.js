@@ -67,4 +67,20 @@ router.patch('/:id/favourite', async (req, res, next) => {
   }
 });
 
+router.patch('/:id/furniture/:index/bought', async (req, res, next) => {
+  try {
+    if (typeof req.body.bought !== 'boolean') return res.status(400).json({ error: 'bought must be a boolean' });
+    if (!/^\d+$/.test(req.params.index)) return res.status(400).json({ error: 'Invalid furniture index' });
+    const design = await Design.findOne({ _id: req.params.id, userId: req.userId });
+    if (!design) return res.status(404).json({ error: 'Design not found' });
+    const index = Number(req.params.index);
+    if (index >= design.furniture.length) return res.status(400).json({ error: 'Invalid furniture index' });
+    design.furniture[index].bought = req.body.bought;
+    await design.save();
+    res.json({ design: design.toObject() });
+  } catch (err) {
+    next(err);
+  }
+});
+
 module.exports = router;
