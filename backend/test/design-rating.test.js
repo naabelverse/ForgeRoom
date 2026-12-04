@@ -37,3 +37,12 @@ test('summarizeRatings', () => {
     { style: 'Japandi', up: 1, total: 2 }, { style: 'Modern', up: 1, total: 1 }, { style: 'Other', up: 0, total: 1 },
   ]);
 });
+
+test('summarizeRatings is prototype-safe', () => {
+  const s = summarizeRatings([{ style: '__proto__', rating: { value: 'down', reasons: ['constructor', 'other'] } }]);
+  assert.deepEqual(s.byStyle, [{ style: '__proto__', up: 0, total: 1 }]);
+  assert.equal(s.reasons.other, 1);
+  assert.equal(Object.keys(s.reasons).length, RATING_REASONS.length);
+  assert.equal(({}).total, undefined);
+  assert.equal(({}).up, undefined);
+});

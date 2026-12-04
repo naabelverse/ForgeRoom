@@ -221,7 +221,7 @@ router.delete('/designs/:id', wrap(async (req, res) => {
   const design = await Design.findById(req.params.id).lean();
   if (!design) return notFound(res, 'Design');
   const imageIds = [design.generatedImageUrl, design.roomPhotoUrl].map(parseImageId).filter(Boolean);
-  if (imageIds.length) await Image.deleteMany({ _id: { $in: imageIds } });
+  if (imageIds.length) await Image.deleteMany({ _id: { $in: imageIds }, userId: design.userId });
   await Design.deleteOne({ _id: design._id });
   audit(req, 'design.delete', 'design', design._id, design.title || '');
   res.json({ ok: true });

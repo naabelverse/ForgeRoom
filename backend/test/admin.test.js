@@ -183,6 +183,7 @@ test('deleting a design removes its stored images', async () => {
     lean: async () => ({
       _id: id,
       title: 'Living room',
+      userId: 'u-owner',
       generatedImageUrl: `https://api.forgeroom.naabel.com/api/images/${render}`,
       roomPhotoUrl: `https://api.forgeroom.naabel.com/api/images/${photo}`,
     }),
@@ -191,7 +192,7 @@ test('deleting a design removes its stored images', async () => {
   Image.deleteMany = async (q) => (imageFilter = q);
   const res = await call('DELETE', `/api/admin/designs/${id}`);
   assert.equal(res.status, 200);
-  assert.deepEqual(imageFilter, { _id: { $in: [render, photo] } });
+  assert.deepEqual(imageFilter, { _id: { $in: [render, photo] }, userId: 'u-owner' });
   assert.deepEqual(deleted, { _id: id });
 });
 

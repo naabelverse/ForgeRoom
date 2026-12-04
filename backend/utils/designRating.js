@@ -20,12 +20,12 @@ function parseRating(body) {
 
 function summarizeRatings(designs) {
   const out = { up: 0, down: 0, reasons: Object.fromEntries(RATING_REASONS.map((r) => [r, 0])) };
-  const styles = {};
+  const styles = Object.create(null);
   for (const { style, rating } of designs) {
     const s = (styles[style || 'Other'] ||= { up: 0, total: 0 });
     s.total++;
     if (rating.value === 'up') { out.up++; s.up++; } else out.down++;
-    for (const r of rating.reasons || []) if (r in out.reasons) out.reasons[r]++;
+    for (const r of rating.reasons || []) if (Object.hasOwn(out.reasons, r)) out.reasons[r]++;
   }
   const byStyle = Object.entries(styles)
     .map(([style, s]) => ({ style, ...s }))

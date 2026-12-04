@@ -27,7 +27,7 @@ class _DesignRatingCardState extends State<DesignRatingCard> {
     super.dispose();
   }
 
-  Future<void> _submit(DesignRating r) async {
+  Future<void> _submit(DesignRating r, {bool? revertTo}) async {
     setState(() {
       _busy = true;
       _thanks = false;
@@ -37,6 +37,7 @@ class _DesignRatingCardState extends State<DesignRatingCard> {
       if (mounted) setState(() => _thanks = true);
     } catch (_) {
       if (mounted) {
+        if (revertTo != null || r.liked) setState(() => _liked = revertTo);
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
             content: Text("Couldn't save your rating. Try again.")));
       }
@@ -46,8 +47,9 @@ class _DesignRatingCardState extends State<DesignRatingCard> {
   }
 
   void _love() {
+    final prev = _liked;
     setState(() => _liked = true);
-    _submit(const DesignRating(liked: true));
+    _submit(const DesignRating(liked: true), revertTo: prev);
   }
 
   void _send() => _submit(DesignRating(

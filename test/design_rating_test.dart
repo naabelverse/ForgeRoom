@@ -1,5 +1,10 @@
 import 'dart:typed_data';
 
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:forgeroom/utils/theme.dart';
+import 'package:forgeroom/widgets/design_rating_card.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -56,6 +61,31 @@ DesignFlowProvider _flow() => DesignFlowProvider(
 
 void main() {
   dotenv.testLoad();
+  test('fetchOwnImage skips foreign hosts without a request', () async {
+    var hit = false;
+    final out = await http.runWithClient(
+        () => StorageService(AuthService()).fetchOwnImage('https://evil.example/api/images/1'),
+        () => MockClient((_) async {
+              hit = true;
+              return http.Response('x', 200);
+            }));
+    expect(out, isNull);
+    expect(hit, false);
+  });
+
+  testWidgets('a failed Love it reverts the selection', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: DesignRatingCard(
+                rating: null, onSubmit: (_) async => throw Exception('no')))));
+    await tester.tap(find.text('Love it'));
+    await tester.pumpAndSettle();
+    expect(find.text("Couldn't save your rating. Try again."), findsOneWidget);
+    final pill = tester.widget<Material>(
+        find.ancestor(of: find.text('Love it'), matching: find.byType(Material)).first);
+    expect(pill.color, ForgeColors.paper);
+  });
+
   setUp(() {
     _uploads = [];
     _saved = null;

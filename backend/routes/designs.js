@@ -41,6 +41,7 @@ router.get('/:id', async (req, res, next) => {
 router.post('/', async (req, res, next) => {
   try {
     const payload = { ...req.body, userId: req.userId };
+    delete payload.rating; // set only via PATCH /:id/rating
     const design = await Design.create(payload);
     res.status(201).json({ design });
   } catch (err) {

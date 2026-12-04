@@ -684,3 +684,21 @@ test('DELETE design removes its render and room photo images', async () => {
     Image.deleteMany = real.many;
   }
 });
+
+test('POST /api/designs ignores a client-supplied rating', async () => {
+  const Design = require('../models/Design');
+  const real = Design.create;
+  let payload;
+  Design.create = async (p) => ((payload = p), p);
+  try {
+    const res = await fetch(`${base}/api/designs`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', ...auth },
+      body: JSON.stringify({ title: 'T', rating: { value: 'up' } }),
+    });
+    assert.equal(res.status, 201);
+    assert.equal(payload.rating, undefined);
+    assert.equal(payload.userId, USER_ID);
+  } finally {
+    Design.create = real;
+  }
+});
