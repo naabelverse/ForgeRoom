@@ -20,7 +20,8 @@ Future<void> showSwapSheet(BuildContext context,
     context: context,
     backgroundColor: ForgeColors.paper,
     isScrollControlled: true,
-    isDismissible: true,
+    isDismissible: true, // barrier taps go through PopScope, which blocks them while busy
+    enableDrag: false,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(ForgeRadius.sheet)),
     ),
@@ -77,6 +78,7 @@ class _SwapSheetState extends State<_SwapSheet> {
         content: Text(switch (result) {
       SwapResult.swapped => 'Swapped.',
       SwapResult.rerendered => 'Swapped and re-rendered.',
+      SwapResult.renderNotSaved => 'Swapped, but the new render could not be saved.',
       SwapResult.renderFailed => 'Swapped. The new render failed, so no design was used.',
       _ => 'Could not swap. Try again.',
     })));
@@ -85,7 +87,9 @@ class _SwapSheetState extends State<_SwapSheet> {
   @override
   Widget build(BuildContext context) {
     final busy = _rerendering != null;
-    return SafeArea(
+    return PopScope(
+      canPop: !busy,
+      child: SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(ForgeSpace.lg),
         child: Column(
@@ -118,7 +122,7 @@ class _SwapSheetState extends State<_SwapSheet> {
           ],
         ),
       ),
-    );
+    ));
   }
 }
 

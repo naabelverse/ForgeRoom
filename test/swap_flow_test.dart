@@ -40,6 +40,7 @@ DesignReport _design({String? id = 'd1', bool swapped = false, String? render = 
     );
 
 final _log = <String>[];
+bool _uploadFails = false;
 
 class _Storage extends StorageService {
   _Storage() : super(AuthService());
@@ -52,6 +53,7 @@ class _Storage extends StorageService {
   @override
   Future<String?> uploadImage(Uint8List bytes, {String contentType = 'image/png'}) async {
     _log.add('upload');
+    if (_uploadFails) return null;
     return 'https://x/new.png';
   }
 
@@ -112,6 +114,7 @@ void main() {
   dotenv.testLoad();
   setUp(() {
     _log.clear();
+    _uploadFails = false;
     SharedPreferences.setMockInitialValues({});
   });
 
@@ -148,6 +151,14 @@ void main() {
     expect(r, SwapResult.renderFailed);
     expect(_log, ['ticket', 'swap', 'render GLOSTAD 2-seat sofa->KIVIK sofa']);
     expect(flow.report!.furniture.first.name, 'KIVIK sofa');
+  });
+
+  test('render ok but upload fails returns renderNotSaved', () async {
+    _uploadFails = true;
+    final flow = _flow(bytes: Uint8List.fromList([9]));
+    final r = await _withHttp(() => flow.swapPiece(_design(), 0, 0, rerender: true));
+    expect(r, SwapResult.renderNotSaved);
+    expect(_log, ['ticket', 'swap', 'render GLOSTAD 2-seat sofa->KIVIK sofa', 'upload']);
   });
 
   Future<void> pump(WidgetTester tester, DesignReport d) async {

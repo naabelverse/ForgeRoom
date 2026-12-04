@@ -24,7 +24,7 @@ enum DesignFlowStage {
   error,
 }
 
-enum SwapResult { swapped, rerendered, renderFailed, quotaExceeded, failed }
+enum SwapResult { swapped, rerendered, renderFailed, renderNotSaved, quotaExceeded, failed }
 
 class DesignFlowProvider extends ChangeNotifier {
   DesignFlowProvider({
@@ -409,24 +409,33 @@ class DesignFlowProvider extends ChangeNotifier {
         return SwapResult.failed;
       }
       if (!rerender) return SwapResult.swapped;
+      Uint8List? bytes;
       try {
         final url = report.generatedImageUrl;
         if (url == null || url.isEmpty) return SwapResult.renderFailed;
-        final res = await http.get(Uri.parse(url));
+        final res =
+            await http.get(Uri.parse(url)).timeout(const Duration(seconds: 15));
         if (res.statusCode != 200) return SwapResult.renderFailed;
-        final bytes = await imageGen.swapInRender(
+        bytes = await imageGen.swapInRender(
             render: res.bodyBytes, oldPiece: oldPiece, newPiece: newPiece);
-        if (bytes == null) return SwapResult.renderFailed;
-        final newUrl = await storage.uploadImage(bytes);
-        if (newUrl == null) return SwapResult.renderFailed;
-        _replaceDesign(await storage.setRender(id, newUrl));
-        return SwapResult.rerendered;
       } catch (_) {
         return SwapResult.renderFailed;
       }
+      if (bytes == null) return SwapResult.renderFailed;
+      // The ticket is counted from here on; a save failure is not a render failure.
+      try {
+        final newUrl = await storage.uploadImage(bytes);
+        if (newUrl == null) return SwapResult.renderNotSaved;
+        _replaceDesign(await storage.setRender(id, newUrl));
+        return SwapResult.rerendered;
+      } catch (_) {
+        return SwapResult.renderNotSaved;
+      }
     } finally {
-      auth.generationId = null;
-      if (rerender) unawaited(refreshBilling());
+      if (rerender) {
+        auth.generationId = null;
+        unawaited(refreshBilling());
+      }
     }
   }
 
