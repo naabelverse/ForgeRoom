@@ -241,7 +241,7 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
           columns: [
             AdminColumn('Name', key: 'name', flex: 4, sortValue: (u) => '${u['name']}'.toLowerCase(), (u) {
               return Row(children: [
-                InitialsAvatar('${u['name']}'),
+                UserAvatar('${u['name']}', url: u['avatarUrl'] as String?),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -261,8 +261,8 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
             AdminColumn(
                 'Designs',
                 key: 'designs',
-                width: 100, // header label + the table's 16 px gap before Joined
-                alignEnd: true,
+                width: 112, // centred, ~14 px clear of Sign-in and Joined
+                center: true,
                 sortValue: (u) => (u['designCount'] as num?) ?? 0,
                 (u) => Text('${u['designCount'] ?? 0}')),
             AdminColumn(
@@ -271,10 +271,7 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
                 width: 110,
                 sortValue: (u) => '${u['createdAt']}',
                 (u) => Text(fmtDate(u['createdAt']))),
-            AdminColumn(
-                'Role',
-                width: 70,
-                (u) => u['role'] == 'admin' ? const StateChip('Admin', ChipTone.neutral) : const Text('User')),
+            AdminColumn('Role', width: 70, (u) => Text(u['role'] == 'admin' ? 'Admin' : 'User')),
             AdminColumn('Plan', width: 120, (u) => Text(planText(u))),
             const AdminColumn('Status', width: 96, statusChip),
           ],
@@ -298,7 +295,7 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
     return AdminCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          InitialsAvatar(name, size: 44),
+          UserAvatar(name, url: u['avatarUrl'] as String?, size: 44),
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

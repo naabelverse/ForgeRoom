@@ -132,7 +132,7 @@ class _AdminsScreenState extends State<AdminsScreen> with PagedList<AdminsScreen
         columns: [
           AdminColumn('Name', flex: 4, (u) {
             return Row(children: [
-              InitialsAvatar('${u['name']}'),
+              UserAvatar('${u['name']}', url: u['avatarUrl'] as String?),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
