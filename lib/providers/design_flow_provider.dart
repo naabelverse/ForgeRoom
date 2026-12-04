@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import '../models/billing.dart';
 import '../services/billing_service.dart';
 import '../models/design_report.dart';
@@ -22,6 +23,8 @@ enum DesignFlowStage {
   quotaExceeded,
   error,
 }
+
+enum SwapResult { swapped, rerendered, renderFailed, quotaExceeded, failed }
 
 class DesignFlowProvider extends ChangeNotifier {
   DesignFlowProvider({
@@ -373,6 +376,57 @@ class DesignFlowProvider extends ChangeNotifier {
       error = e.toString();
       notifyListeners();
       return false;
+    }
+  }
+
+  void _replaceDesign(DesignReport d) {
+    history = history.map((h) => h.id == d.id ? d : h).toList();
+    if (report?.id == d.id) report = d;
+    notifyListeners();
+  }
+
+  /// Swaps piece [index] for its [alternative]; with [rerender], also redraws the
+  /// room render (costs one design ticket).
+  Future<SwapResult> swapPiece(DesignReport report, int index, int alternative,
+      {bool rerender = false}) async {
+    final id = report.id;
+    if (id == null) return SwapResult.failed;
+    final oldPiece = report.furniture[index];
+    final newPiece = oldPiece.alternatives[alternative];
+    try {
+      if (rerender) {
+        try {
+          auth.generationId = await billing.startGeneration(rerender: true);
+        } on QuotaExceeded catch (e) {
+          billingState = e.billing;
+          notifyListeners();
+          return SwapResult.quotaExceeded;
+        }
+      }
+      try {
+        _replaceDesign(await storage.swapPiece(id, index, alternative));
+      } catch (_) {
+        return SwapResult.failed;
+      }
+      if (!rerender) return SwapResult.swapped;
+      try {
+        final url = report.generatedImageUrl;
+        if (url == null || url.isEmpty) return SwapResult.renderFailed;
+        final res = await http.get(Uri.parse(url));
+        if (res.statusCode != 200) return SwapResult.renderFailed;
+        final bytes = await imageGen.swapInRender(
+            render: res.bodyBytes, oldPiece: oldPiece, newPiece: newPiece);
+        if (bytes == null) return SwapResult.renderFailed;
+        final newUrl = await storage.uploadImage(bytes);
+        if (newUrl == null) return SwapResult.renderFailed;
+        _replaceDesign(await storage.setRender(id, newUrl));
+        return SwapResult.rerendered;
+      } catch (_) {
+        return SwapResult.renderFailed;
+      }
+    } finally {
+      auth.generationId = null;
+      if (rerender) unawaited(refreshBilling());
     }
   }
 
