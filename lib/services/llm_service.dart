@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../utils/api_error.dart';
 import '../utils/constants.dart';
+import '../utils/price_format.dart';
 import '../utils/prompt_builder.dart';
 import 'auth_service.dart';
 
@@ -69,7 +70,7 @@ class LlmDesignDraft {
       );
 
   static double? _maxPrice(Object? v) =>
-      v is num ? v.toDouble() : (v is String ? double.tryParse(v) : null);
+      v is num ? v.toDouble() : (v is String ? parsePrice(v) : null);
 }
 
 class LlmService {

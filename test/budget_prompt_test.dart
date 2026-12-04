@@ -30,9 +30,11 @@ void main() {
         {'type': 'rug', 'maxPrice': '150'},
         {'type': 'lamp'},
         'mirror',
+        {'type': 'desk', 'maxPrice': '1,200'},
+        {'type': 'chair', 'maxPrice': 'RM450'},
       ]
     });
-    expect(d.furnitureMaxPrices, [900.0, 150.0, null, null]);
+    expect(d.furnitureMaxPrices, [900.0, 150.0, null, null, 1200.0, 450.0]);
   });
   test('DesignReport round-trips budgetRm and old designs load with null', () {
     const r = DesignReport(

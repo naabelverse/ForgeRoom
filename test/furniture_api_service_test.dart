@@ -136,6 +136,25 @@ void main() {
     expect(await pick(sofas, [], [100]), ['GLOSTAD Sofa']);
   });
 
+  test('accessories (cover, bedspread) never win as the piece under a cap', () async {
+    final list = [
+      {'name': 'KIVIK Sofa', 'price': 'RM2,995'},
+      {'name': 'KIVIK Sofa cover', 'price': 'RM199'},
+      {'name': 'GLOSTAD Sofa', 'price': 'RM499'},
+    ];
+    expect(await pick(list, [], [250]), ['GLOSTAD Sofa']);
+    expect(await pick(list, [], [null]), ['KIVIK Sofa']);
+  });
+
+  test('a cap with no priced candidate leaves the top type match', () async {
+    expect(
+        await pick([
+          {'name': 'KIVIK Sofa'},
+          {'name': 'GLOSTAD Sofa'},
+        ], [], [300]),
+        ['KIVIK Sofa']);
+  });
+
   test('unpriced candidates lose to a priced one that fits', () async {
     expect(
         await pick([

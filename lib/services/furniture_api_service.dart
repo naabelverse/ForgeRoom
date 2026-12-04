@@ -78,6 +78,13 @@ class FurnitureApiService {
     items = full.isNotEmpty ? full : naming(type.isEmpty ? const [] : [type.last]);
     if (items.isEmpty) return null;
     if (maxPrice != null) {
+      // ponytail: name heuristic; upgrade path is IKEA's product-type field.
+      final real = items
+          .where((i) => !RegExp(
+                  r'\b(cover|covers|cushion|cushions|leg|legs|slipcover|bedspread|spread|linen)\b')
+              .hasMatch('${(i as Map)['name']}'.toLowerCase()))
+          .toList();
+      if (real.isNotEmpty) items = real;
       double? price(i) => parsePrice((i as Map)['price']?.toString());
       final priced = items.where((i) => price(i) != null).toList();
       if (priced.isNotEmpty) {
