@@ -83,6 +83,8 @@ void main() {
       expect(tester.getCenter(find.text(header)).dx, closeTo(tester.getCenter(find.text(cell).first).dx, 0.5),
           reason: header);
     }
+    // NAME is centred over its column too, while the names stay left under their avatars.
+    expect(tester.getCenter(find.text('NAME')).dx, greaterThan(tester.getTopLeft(find.text('Root')).dx + 50));
     // The centred Designs column keeps a gap before Joined (was "DESIGNSJOINED").
     expect(tester.getTopLeft(find.text('JOINED')).dx - tester.getTopRight(find.text('DESIGNS')).dx,
         greaterThanOrEqualTo(12));
