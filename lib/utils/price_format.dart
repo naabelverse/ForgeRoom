@@ -55,3 +55,13 @@ String? formatEstimatedTotal(Iterable<String?> prices) {
     text: '${formatRm(sum - budgetRm)} over your $budget budget'
   );
 }
+
+/// Scales the plan's per-piece price caps down in proportion when they add up
+/// to more than [budgetRm], so the picker can't overspend because the AI did.
+/// Null caps stay null; unchanged when there is no budget or the caps fit.
+List<double?> fitCaps(List<double?> caps, int? budgetRm) {
+  final sum = caps.whereType<double>().fold<double>(0, (a, b) => a + b);
+  if (budgetRm == null || sum <= budgetRm) return caps;
+  final k = budgetRm / sum;
+  return [for (final c in caps) c == null ? null : c * k];
+}

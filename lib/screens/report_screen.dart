@@ -153,18 +153,28 @@ class _ReportScreenState extends State<ReportScreen> {
   }
 
   Widget _budgetNote(DesignReport r) {
+    if (r.budgetRm == null) return const SizedBox.shrink();
     final check = checkBudget(r.budgetRm, r.furniture.map((p) => p.price));
-    if (check == null) return const SizedBox.shrink();
-    final color = check.over ? ForgeColors.clay : ForgeColors.olive;
+    // No priced piece (all search links): still show the budget, as the PDF does.
+    final text = check?.text ?? 'Budget ${formatRm(r.budgetRm!)}';
+    final color = check == null
+        ? ForgeColors.inkSoft
+        : check.over
+            ? ForgeColors.clay
+            : ForgeColors.olive;
+    final icon = check == null
+        ? Icons.savings_outlined
+        : check.over
+            ? Icons.error_outline
+            : Icons.check_circle_outline;
     return Padding(
       key: const Key('budget-note'),
       padding: const EdgeInsets.only(top: ForgeSpace.sm),
       child: Row(children: [
-        Icon(check.over ? Icons.error_outline : Icons.check_circle_outline,
-            size: 18, color: color),
+        Icon(icon, size: 18, color: color),
         const SizedBox(width: ForgeSpace.sm),
         Expanded(
-            child: Text(check.text,
+            child: Text(text,
                 style: ForgeType.ui(fontSize: 13.5, color: color))),
       ]),
     );

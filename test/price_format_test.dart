@@ -19,4 +19,11 @@ void main() {
     expect(checkBudget(null, ['RM449']), isNull);
     expect(checkBudget(2000, [null, null]), isNull);
   });
+
+  test('fitCaps scales caps down only when they overspend the budget', () {
+    expect(fitCaps([600, 300, null, 100], 500), [300, 150, null, 50]);
+    expect(fitCaps([300, 200], 1000), [300, 200]);
+    expect(fitCaps([900, 900], null), [900, 900]);
+    expect(fitCaps([], 500), []);
+  });
 }

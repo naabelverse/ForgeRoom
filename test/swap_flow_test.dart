@@ -41,13 +41,16 @@ DesignReport _design({String? id = 'd1', bool swapped = false, String? render = 
 
 final _log = <String>[];
 bool _uploadFails = false;
+int _swaps = 0; // odd = swapped, even = swapped back
+bool _ticketDown = false;
 
 class _Storage extends StorageService {
   _Storage() : super(AuthService());
   @override
   Future<DesignReport> swapPiece(String designId, int index, int alternative) async {
     _log.add('swap');
-    return _design(swapped: true);
+    _swaps++;
+    return _design(swapped: _swaps.isOdd);
   }
 
   @override
@@ -64,12 +67,19 @@ class _Storage extends StorageService {
   }
 }
 
+class _FailingStorage extends _Storage {
+  @override
+  Future<DesignReport> swapPiece(String designId, int index, int alternative) async =>
+      throw Exception('500');
+}
+
 class _Billing extends BillingService {
   _Billing({this.quota = false}) : super(AuthService());
   final bool quota;
   @override
   Future<String> startGeneration({bool rerender = false}) async {
     _log.add('ticket');
+    if (_ticketDown) throw Exception('offline');
     if (quota) {
       throw QuotaExceeded(Billing(
           plan: 'free', quota: 2, used: 2, remaining: 0, price: '15', paymentsEnabled: false, canBuy: false));
@@ -115,6 +125,8 @@ void main() {
   setUp(() {
     _log.clear();
     _uploadFails = false;
+    _swaps = 0;
+    _ticketDown = false;
     SharedPreferences.setMockInitialValues({});
   });
 
@@ -127,20 +139,20 @@ void main() {
     expect(flow.report!.furniture.first.name, 'KIVIK sofa');
   });
 
-  test('re-render: ticket, swap, render, upload, setRender; result rerendered', () async {
+  test('re-render: swap, ticket, render, upload, setRender; result rerendered', () async {
     final flow = _flow(bytes: Uint8List.fromList([9]));
     final r = await _withHttp(() => flow.swapPiece(_design(), 0, 0, rerender: true));
     expect(r, SwapResult.rerendered);
-    expect(_log, ['ticket', 'swap', 'render GLOSTAD 2-seat sofa->KIVIK sofa', 'upload', 'setRender']);
+    expect(_log, ['swap', 'ticket', 'render GLOSTAD 2-seat sofa->KIVIK sofa', 'upload', 'setRender']);
     expect(flow.report!.generatedImageUrl, 'https://x/new.png');
     expect(flow.auth.generationId, isNull);
   });
 
-  test('re-render with no designs left returns quotaExceeded and does not swap', () async {
+  test('re-render with no designs left swaps back and returns quotaExceeded', () async {
     final flow = _flow(quota: true);
     final r = await _withHttp(() => flow.swapPiece(_design(), 0, 0, rerender: true));
     expect(r, SwapResult.quotaExceeded);
-    expect(_log, ['ticket']);
+    expect(_log, ['swap', 'ticket', 'swap']);
     expect(flow.billingState, isNotNull);
     expect(flow.report!.furniture.first.name, 'GLOSTAD 2-seat sofa');
   });
@@ -149,7 +161,7 @@ void main() {
     final flow = _flow(bytes: null);
     final r = await _withHttp(() => flow.swapPiece(_design(), 0, 0, rerender: true));
     expect(r, SwapResult.renderFailed);
-    expect(_log, ['ticket', 'swap', 'render GLOSTAD 2-seat sofa->KIVIK sofa']);
+    expect(_log, ['swap', 'ticket', 'render GLOSTAD 2-seat sofa->KIVIK sofa']);
     expect(flow.report!.furniture.first.name, 'KIVIK sofa');
   });
 
@@ -158,14 +170,33 @@ void main() {
     final flow = _flow(bytes: Uint8List.fromList([9]));
     final r = await _withHttp(() => flow.swapPiece(_design(), 0, 0, rerender: true));
     expect(r, SwapResult.renderNotSaved);
-    expect(_log, ['ticket', 'swap', 'render GLOSTAD 2-seat sofa->KIVIK sofa', 'upload']);
+    expect(_log, ['swap', 'ticket', 'render GLOSTAD 2-seat sofa->KIVIK sofa', 'upload']);
   });
 
-  Future<void> pump(WidgetTester tester, DesignReport d) async {
+  test('a failed swap takes no ticket, so no design is held', () async {
+    final flow = DesignFlowProvider(
+        auth: AuthService(), storage: _FailingStorage(), billing: _Billing(), imageGen: _ImageGen());
+    flow.history = [_design()];
+    final r = await _withHttp(() => flow.swapPiece(_design(), 0, 0, rerender: true));
+    expect(r, SwapResult.failed);
+    expect(_log, isEmpty);
+  });
+
+  test('a ticket error swaps back and returns failed', () async {
+    _ticketDown = true;
+    final flow = _flow(bytes: Uint8List.fromList([9]));
+    final r = await _withHttp(() => flow.swapPiece(_design(), 0, 0, rerender: true));
+    expect(r, SwapResult.failed);
+    expect(_log, ['swap', 'ticket', 'swap']);
+    expect(flow.report!.furniture.first.name, 'GLOSTAD 2-seat sofa');
+    expect(flow.auth.generationId, isNull);
+  });
+
+  Future<void> pump(WidgetTester tester, DesignReport d, {bool quota = false}) async {
     tester.view.physicalSize = const Size(390, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final flow = DesignFlowProvider(auth: AuthService(), storage: _Storage(), billing: _Billing())
+    final flow = DesignFlowProvider(auth: AuthService(), storage: _Storage(), billing: _Billing(quota: quota))
       ..viewReport(d);
     await tester.pumpWidget(MultiProvider(
       providers: [
@@ -199,5 +230,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Swap only · free'), findsOneWidget);
     expect(find.text('Swap and re-render · uses 1 design'), findsOneWidget);
+  });
+
+  Future<void> pickAndRun(WidgetTester tester, String action) async {
+    await tester.tap(find.text('Swap'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('KIVIK sofa'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(action));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('Swap only closes the sheet and says Swapped.', (tester) async {
+    await pump(tester, _design());
+    await pickAndRun(tester, 'Swap only · free');
+    expect(find.text('Swap the GLOSTAD 2-seat sofa'), findsNothing);
+    expect(find.text('Swapped.'), findsOneWidget);
+  });
+
+  testWidgets('re-render with no designs left opens the paywall, no snackbar', (tester) async {
+    await pump(tester, _design(), quota: true);
+    await _withHttp(() async => pickAndRun(tester, 'Swap and re-render · uses 1 design'));
+    expect(find.text('Maybe later'), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
   });
 }
