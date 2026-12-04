@@ -10,8 +10,10 @@ DesignReport _report({
   List<String>? layout,
   List<String>? ideas,
   bool isDemo = false,
+  int? budgetRm,
 }) =>
     DesignReport(
+      budgetRm: budgetRm,
       title: title,
       roomType: 'Living room',
       style: 'Japandi',
@@ -77,6 +79,11 @@ void main() {
 
   test('demo report builds', () async {
     await build(_report(isDemo: true));
+  });
+
+  test('a budget design builds', () async {
+    final b = await build(_report(budgetRm: 2000));
+    expect(b, isNotEmpty);
   });
 
   test('file name uses the title', () {
