@@ -39,7 +39,9 @@ class FurnitureApiService {
     if (body is! Map<String, dynamic>) return null;
     final List items = (body['products'] as List?) ?? (body['data'] as List?) ?? const [];
     if (items.isEmpty) return null;
-    final first = Map<String, dynamic>.from(_bestMatch(items, finish) as Map);
+    final match = _bestMatch(items, finish, keyword);
+    if (match == null) return null; // nothing of this type: link to the search
+    final first = Map<String, dynamic>.from(match as Map);
     return FurnitureProduct(
       name: first['name']?.toString() ?? keyword,
       imageUrl: (first['image'] ?? first['imageUrl'])?.toString(),
@@ -49,12 +51,26 @@ class FurnitureApiService {
     );
   }
 
-  /// The first result (IKEA relevance order) whose name or URL slug names the
-  /// most words of [finish], e.g. "oak" matches ".../borgeby-coffee-table-oak-veneer-...".
-  /// No finish or no match keeps the top result. A patterned or multicolour
-  /// piece still beats a non-match but loses to a plain match, unless the
-  /// finish asks for a pattern.
-  static Object? _bestMatch(List items, String finish) {
+  /// Only results whose name names the [keyword] type compete: every word if
+  /// any result has them all, else its last word ("storage box" takes
+  /// "KOSINGEN Box"). IKEA's top "bedside table" hit is a chest of drawers and
+  /// its top "fountain" hit a water bottle, so with no such result this
+  /// returns null. Among those, the first (IKEA relevance order) whose name or
+  /// URL slug names the most words of [finish], e.g. "oak" matches
+  /// ".../borgeby-coffee-table-oak-veneer-...". No finish or no match keeps the
+  /// top one. A patterned or multicolour piece still beats a non-match but
+  /// loses to a plain match, unless the finish asks for a pattern.
+  static Object? _bestMatch(List items, String finish, String keyword) {
+    // Singular stem, so "curtains" also takes "Block-out curtain".
+    final type = keyword.toLowerCase().split(' ').where((w) => w.isNotEmpty)
+        .map((w) => w.length > 3 && w.endsWith('s') ? w.substring(0, w.length - 1) : w)
+        .toList();
+    List naming(Iterable<String> words) => items
+        .where((i) => i is Map && words.every('${i['name']}'.toLowerCase().contains))
+        .toList();
+    final full = naming(type);
+    items = full.isNotEmpty ? full : naming(type.isEmpty ? const [] : [type.last]);
+    if (items.isEmpty) return null;
     final f = finish.toLowerCase();
     final words = f.split(RegExp(r'[^a-z-]+')).where((w) => w.length > 2).toList();
     final busy = RegExp(r'pattern|multicolou?r|stripe');

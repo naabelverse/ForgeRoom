@@ -77,4 +77,33 @@ void main() {
     expect(results.map((p) => p.name),
         ['STOENSE Rug, low pile', 'JÄRNVÄG Rug, low pile', 'JÄRNVÄG Rug, low pile']);
   });
+
+  test('only a result of the searched type is picked, else the search link', () async {
+    // Real IKEA results (production cache 2026-12-03 and a 2026-12-01 design).
+    const results = {
+      'bedside table': [
+        {'name': 'MALM Chest of 2 drawers', 'url': 'https://www.ikea.com/my/en/p/malm-chest-of-2-drawers-black-brown-50354621/'},
+        {'name': 'NESNA Bedside table', 'url': 'https://www.ikea.com/my/en/p/nesna-bedside-table-bamboo-20247128/'},
+      ],
+      'storage box': [
+        {'name': 'KOSINGEN Box', 'url': 'https://www.ikea.com/my/en/p/kosingen-box-light-grey-10625832/'},
+      ],
+      'curtains': [
+        {'name': 'BENGTA Block-out curtain, 1 piece', 'url': 'https://www.ikea.com/my/en/p/bengta-block-out-curtain-1-piece-beige-with-heading-tape-50602150/'},
+      ],
+      'fountain': [
+        {'name': 'IKEA 365+ Water bottle', 'url': 'https://www.ikea.com/my/en/p/ikea-365-water-bottle-dark-grey-00480014/'},
+      ],
+    };
+    final client = MockClient((req) async => http.Response(
+        jsonEncode({'products': results[req.url.queryParameters['keyword']]}), 200));
+
+    final picked = await http.runWithClient(
+        () => FurnitureApiService(AuthService()).searchProducts(results.keys.toList()),
+        () => client);
+
+    expect(picked.map((p) => p.name),
+        ['NESNA Bedside table', 'KOSINGEN Box', 'BENGTA Block-out curtain, 1 piece', 'Fountain']);
+    expect(picked.last.retailerLink, 'https://www.ikea.com/my/en/search/?q=fountain');
+  });
 }
