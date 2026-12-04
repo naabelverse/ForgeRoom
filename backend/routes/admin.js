@@ -12,6 +12,7 @@ const IkeaCache = require('../models/IkeaCache');
 const Payment = require('../models/Payment');
 const { getBilling, createPass, endPro } = require('../utils/plan');
 const { toCents } = require('../utils/billing');
+const { summarizeRatings } = require('../utils/designRating');
 const { version } = require('../package.json');
 const { deleteAccount } = require('../utils/deleteAccount');
 const {
@@ -289,6 +290,25 @@ router.delete('/announcements/:id', wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 
+// ---- Design ratings ----
+
+const RATED = { 'rating.value': { $exists: true } };
+
+// GET /design-ratings?value=up|down&page=&limit= — rated designs, newest rating first.
+// Also { stats } (summarizeRatings over all rated designs, ignoring value).
+router.get('/design-ratings', wrap(async (req, res) => {
+  const filter = ['up', 'down'].includes(req.query.value) ? { 'rating.value': req.query.value } : RATED;
+  const [page, rated] = await Promise.all([
+    list(Design, filter, req.query, {
+      select: 'title style roomType rating userId createdAt',
+      populate: OWNER,
+      sort: { 'rating.ratedAt': -1 },
+    }),
+    Design.find(RATED).select('style rating').lean(),
+  ]);
+  res.json({ ...page, stats: summarizeRatings(rated) });
+}));
+
 // ---- Feedback ----
 
 // GET /feedback?rating=&reviewed=true|false&page=&limit=
@@ -405,7 +425,7 @@ router.get('/stats', wrap(async (req, res) => {
   const [
     users, newUsers, designs, newDesigns, activeAnnouncements, ratingGroups,
     designDays, userDays, topStyles, topRoomTypes, latestDesigns, comments,
-    lowFeedback, openSupport, failedRenders24h, calls, proUsers,
+    lowFeedback, openSupport, failedRenders24h, calls, proUsers, ratedDesigns,
   ] = await Promise.all([
     count(User, {}),
     count(User, { createdAt: { $gte: weekAgo } }),
@@ -435,6 +455,8 @@ router.get('/stats', wrap(async (req, res) => {
     count(ApiUsage, { kind: 'image', ok: false, backfilled: { $ne: true }, createdAt: { $gte: dayAgo } }),
     monthCalls(now),
     count(User, { proUntil: { $gt: now } }),
+    // ponytail: loads every rated design; switch to $group if ratings pass ~10k
+    Design.find(RATED).select('style rating').lean(),
   ]);
 
   const ratings = [1, 2, 3, 4, 5].map((r) => ratingGroups.find((g) => g._id === r)?.n || 0);
@@ -462,6 +484,7 @@ router.get('/stats', wrap(async (req, res) => {
       users: dates.map((date) => ({ date, count: uDay.get(date) || 0 })),
     },
     ratings,
+    designRatings: summarizeRatings(ratedDesigns),
     topStyles,
     topRoomTypes,
     latestDesigns,

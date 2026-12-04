@@ -448,3 +448,60 @@ test('system reports bayarcash not configured with no env', async () => {
     names.forEach((n, i) => (saved[i] === undefined ? delete process.env[n] : (process.env[n] = saved[i])));
   }
 });
+
+const RATED = [
+  { style: 'Modern', rating: { value: 'up', reasons: [] } },
+  { style: 'Modern', rating: { value: 'down', reasons: ['wrong_style'] } },
+];
+const chainOf = (rows) => {
+  const chain = { sort: () => chain, skip: () => chain, limit: () => chain, populate: () => chain, select: () => chain, lean: async () => rows };
+  return chain;
+};
+
+test('overview includes designRatings with every reason key', async () => {
+  const SupportMessage = require('../models/SupportMessage');
+  const ApiUsage = require('../models/ApiUsage');
+  const saved = [User.countDocuments, User.aggregate, Design.countDocuments, Design.aggregate, Design.find,
+    Feedback.aggregate, Feedback.find, SupportMessage.find, ApiUsage.aggregate, ApiUsage.countDocuments, Announcement.countDocuments];
+  User.countDocuments = Design.countDocuments = ApiUsage.countDocuments = Announcement.countDocuments = async () => 0;
+  User.aggregate = Design.aggregate = Feedback.aggregate = ApiUsage.aggregate = async () => [];
+  Design.find = (f) => chainOf(f['rating.value'] ? RATED : []);
+  Feedback.find = SupportMessage.find = () => chainOf([]);
+  try {
+    const res = await call('GET', '/api/admin/stats');
+    assert.equal(res.status, 200);
+    const { designRatings } = await res.json();
+    assert.equal(designRatings.up, 1);
+    assert.equal(designRatings.down, 1);
+    assert.deepEqual(Object.keys(designRatings.reasons),
+      ['render_mismatch', 'furniture_fit', 'wrong_style', 'over_budget', 'other']);
+  } finally {
+    [User.countDocuments, User.aggregate, Design.countDocuments, Design.aggregate, Design.find,
+      Feedback.aggregate, Feedback.find, SupportMessage.find, ApiUsage.aggregate, ApiUsage.countDocuments, Announcement.countDocuments] = saved;
+  }
+});
+
+test('design-ratings list filters by value and returns stats', async () => {
+  assert.equal((await call('GET', '/api/admin/design-ratings', undefined, {})).status, 401);
+  const find = Design.find;
+  const count = Design.countDocuments;
+  const filters = [];
+  Design.find = (f) => (filters.push(f), chainOf(f['rating.value'] === 'down' || !f['rating.value'] || f['rating.value'].$exists ? RATED : []));
+  Design.countDocuments = async () => 1;
+  try {
+    const res = await call('GET', '/api/admin/design-ratings?value=down');
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.deepEqual(filters[0], { 'rating.value': 'down' });
+    assert.equal(body.total, 1);
+    assert.equal(body.stats.up, 1);
+    assert.equal(body.stats.down, 1);
+    assert.equal(body.stats.byStyle[0].style, 'Modern');
+    filters.length = 0;
+    await call('GET', '/api/admin/design-ratings?value=bogus');
+    assert.deepEqual(filters[0], { 'rating.value': { $exists: true } });
+  } finally {
+    Design.find = find;
+    Design.countDocuments = count;
+  }
+});
