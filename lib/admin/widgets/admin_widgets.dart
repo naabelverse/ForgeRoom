@@ -154,7 +154,10 @@ class PaletteStrip extends StatelessWidget {
         color: ForgeColors.chalk,
       ),
       clipBehavior: Clip.antiAlias,
-      child: Row(children: [for (final c in colors.take(5)) Expanded(child: ColoredBox(color: c))]),
+      // stretch: a childless ColoredBox is 0 px tall under a Row's loose height, so nothing showed.
+      child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [for (final c in colors.take(5)) Expanded(child: ColoredBox(color: c))]),
     );
   }
 }
