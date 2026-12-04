@@ -20,8 +20,10 @@ Future<void> showSwapSheet(BuildContext context,
     context: context,
     backgroundColor: ForgeColors.paper,
     isScrollControlled: true,
-    isDismissible: true, // barrier taps go through PopScope, which blocks them while busy
-    enableDrag: false,
+    // Barrier taps go through PopScope and drags through the sheet's own
+    // GestureDetector; both are blocked while a swap is running.
+    isDismissible: true,
+    enableDrag: true,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(ForgeRadius.sheet)),
     ),
@@ -89,6 +91,12 @@ class _SwapSheetState extends State<_SwapSheet> {
     final busy = _rerendering != null;
     return PopScope(
       canPop: !busy,
+      // A drag-to-dismiss pops the route directly, past PopScope: while busy,
+      // this inner drag recognizer wins the gesture so the sheet stays put.
+      child: GestureDetector(
+      onVerticalDragStart: busy ? (_) {} : null,
+      onVerticalDragUpdate: busy ? (_) {} : null,
+      onVerticalDragEnd: busy ? (_) {} : null,
       child: SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(ForgeSpace.lg),
@@ -102,7 +110,7 @@ class _SwapSheetState extends State<_SwapSheet> {
               Row(children: [
                 const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
                 const SizedBox(width: ForgeSpace.sm),
-                if (_rerendering!) const Text('Re-rendering… about 40 seconds'),
+                if (_rerendering!) const Expanded(child: Text('Re-rendering… about 40 seconds')),
               ])
             else ...[
               for (var i = 0; i < _piece.alternatives.length; i++)
@@ -122,7 +130,7 @@ class _SwapSheetState extends State<_SwapSheet> {
           ],
         ),
       ),
-    ));
+    )));
   }
 }
 

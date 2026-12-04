@@ -6,6 +6,7 @@ import '../services/billing_service.dart';
 import '../models/design_report.dart';
 import '../models/furniture_product.dart';
 import '../utils/default_style.dart';
+import '../utils/price_format.dart';
 import '../services/auth_service.dart';
 import '../services/furniture_api_service.dart';
 import '../services/image_gen_service.dart';
@@ -231,7 +232,7 @@ class DesignFlowProvider extends ChangeNotifier {
       final List<FurnitureProduct> products =
           await furniture.searchProducts(draft.furnitureKeywords,
               finishes: draft.furnitureFinishes,
-              maxPrices: draft.furnitureMaxPrices);
+              maxPrices: fitCaps(draft.furnitureMaxPrices, budgetRm));
 
       // Render a photoreal preview and persist it to the image store so the
       // History thumbnail has a durable, web-resolvable URL. Non-fatal: any
@@ -394,21 +395,25 @@ class DesignFlowProvider extends ChangeNotifier {
     final oldPiece = report.furniture[index];
     final newPiece = oldPiece.alternatives[alternative];
     try {
-      if (rerender) {
-        try {
-          auth.generationId = await billing.startGeneration(rerender: true);
-        } on QuotaExceeded catch (e) {
-          billingState = e.billing;
-          notifyListeners();
-          return SwapResult.quotaExceeded;
-        }
-      }
+      // Swap first, so a failed swap never holds a ticket against the quota.
       try {
         _replaceDesign(await storage.swapPiece(id, index, alternative));
       } catch (_) {
         return SwapResult.failed;
       }
       if (!rerender) return SwapResult.swapped;
+      try {
+        auth.generationId = await billing.startGeneration(rerender: true);
+      } catch (e) {
+        // No ticket: undo the swap (the same slot swaps the old piece back).
+        try {
+          _replaceDesign(await storage.swapPiece(id, index, alternative));
+        } catch (_) {}
+        if (e is! QuotaExceeded) return SwapResult.failed;
+        billingState = e.billing;
+        notifyListeners();
+        return SwapResult.quotaExceeded;
+      }
       Uint8List? bytes;
       try {
         final url = report.generatedImageUrl;

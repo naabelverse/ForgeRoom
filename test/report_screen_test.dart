@@ -183,6 +183,35 @@ void main() {
     });
   }
 
+  testWidgets('with no priced piece the report still shows the budget, like the PDF', (tester) async {
+    tester.view.physicalSize = const Size(390, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final flow = DesignFlowProvider(auth: AuthService())
+      ..viewReport(const DesignReport(
+        budgetRm: 2000,
+        title: 'T',
+        roomType: 'Bedroom',
+        style: 'Modern',
+        description: '',
+        dimensions: RoomDimensions(lengthM: 3, widthM: 3, heightM: 2.7),
+        vlmAnalysis: '',
+        layoutRecommendations: [],
+        colorPalette: [],
+        decorationIdeas: [],
+        furniture: [FurnitureProduct(name: 'Sofa', retailer: 'Search on IKEA Malaysia')],
+      ));
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: flow),
+        ChangeNotifierProvider(create: (_) => NotificationsProvider()),
+      ],
+      child: const MaterialApp(home: ReportScreen()),
+    ));
+    expect(find.text('Budget RM 2,000'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
   testWidgets('budget note within budget reads in olive', (tester) async {
     tester.view.physicalSize = const Size(390, 1600);
     tester.view.devicePixelRatio = 1;
