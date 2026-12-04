@@ -257,11 +257,12 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
                 ),
               ]);
             }),
-            AdminColumn('Sign-in', width: 84, (u) => Text(signInMethod(u))),
+            // Every column but Name is centred, header and cells alike.
+            AdminColumn('Sign-in', width: 84, center: true, (u) => Text(signInMethod(u))),
             AdminColumn(
                 'Designs',
                 key: 'designs',
-                width: 112, // centred, ~14 px clear of Sign-in and Joined
+                width: 112, // ~14 px clear of Sign-in and Joined
                 center: true,
                 sortValue: (u) => (u['designCount'] as num?) ?? 0,
                 (u) => Text('${u['designCount'] ?? 0}')),
@@ -269,11 +270,12 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
                 'Joined',
                 key: 'joined',
                 width: 110,
+                center: true,
                 sortValue: (u) => '${u['createdAt']}',
                 (u) => Text(fmtDate(u['createdAt']))),
-            AdminColumn('Role', width: 70, (u) => Text(u['role'] == 'admin' ? 'Admin' : 'User')),
-            AdminColumn('Plan', width: 120, (u) => Text(planText(u))),
-            const AdminColumn('Status', width: 96, statusChip),
+            AdminColumn('Role', width: 70, center: true, (u) => Text(u['role'] == 'admin' ? 'Admin' : 'User')),
+            AdminColumn('Plan', width: 120, center: true, (u) => Text(planText(u))),
+            const AdminColumn('Status', width: 96, center: true, statusChip),
           ],
         )),
         detail: _selected == null ? null : _detailPanel(_selected!),
