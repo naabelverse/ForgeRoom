@@ -3,6 +3,7 @@ const Design = require('../models/Design');
 const Image = require('../models/Image');
 const { authRequired } = require('../middleware/auth');
 const { parseImageId } = require('../utils/admin');
+const { parseRating } = require('../utils/designRating');
 
 const router = express.Router();
 router.use(authRequired);
@@ -64,6 +65,20 @@ router.patch('/:id/favourite', async (req, res, next) => {
     const design = await Design.findOne({ _id: req.params.id, userId: req.userId });
     if (!design) return res.status(404).json({ error: 'Design not found' });
     design.isFavourite = !design.isFavourite;
+    await design.save();
+    res.json({ design: design.toObject() });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.patch('/:id/rating', async (req, res, next) => {
+  try {
+    const { rating, error } = parseRating(req.body);
+    if (error) return res.status(400).json({ error });
+    const design = await Design.findOne({ _id: req.params.id, userId: req.userId });
+    if (!design) return res.status(404).json({ error: 'Design not found' });
+    design.rating = rating;
     await design.save();
     res.json({ design: design.toObject() });
   } catch (err) {

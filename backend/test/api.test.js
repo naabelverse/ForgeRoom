@@ -342,6 +342,40 @@ test('PATCH /api/auth/me validates the name and avatar, trims and saves', async 
   }
 });
 
+test('PATCH rating validates, checks the owner and saves', async () => {
+  const Design = require('../models/Design');
+  const realFindOne = Design.findOne;
+  const ID = '64b0000000000000000000d2';
+  let saved;
+  Design.findOne = async (q) => {
+    if (q._id === 'not-an-id') throw Object.assign(new Error('cast'), { name: 'CastError' });
+    if (q._id !== ID || q.userId !== USER_ID) return null;
+    const d = new Design({ _id: ID, userId: USER_ID, ...(saved ? { rating: saved } : {}) });
+    d.save = async () => { saved = d.rating.toObject(); return d; };
+    return d;
+  };
+  const patch = (id, body) =>
+    fetch(`${base}/api/designs/${id}/rating`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json', ...auth }, body: JSON.stringify(body),
+    });
+  try {
+    assert.equal((await patch(ID, { value: 'meh' })).status, 400);
+    assert.equal((await patch('64b0000000000000000000ff', { value: 'up' })).status, 404);
+    assert.equal((await patch('not-an-id', { value: 'up' })).status, 404);
+    let res = await patch(ID, { value: 'down', reasons: ['over_budget'], comment: 'x' });
+    assert.equal(res.status, 200);
+    let { design } = await res.json();
+    assert.equal(design.rating.value, 'down');
+    assert.deepEqual(design.rating.reasons, ['over_budget']);
+    res = await patch(ID, { value: 'up' });
+    ({ design } = await res.json());
+    assert.equal(design.rating.value, 'up');
+    assert.deepEqual(design.rating.reasons, []);
+  } finally {
+    Design.findOne = realFindOne;
+  }
+});
+
 test('PATCH /api/designs/:id/furniture/:index/bought validates, checks the owner and saves', async () => {
   const Design = require('../models/Design');
   const realFindOne = Design.findOne;
