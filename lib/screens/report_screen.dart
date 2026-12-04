@@ -2,42 +2,19 @@ import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../models/design_report.dart';
 import '../providers/design_flow_provider.dart';
 import '../providers/notifications_provider.dart';
 import '../utils/forge_animations.dart';
+import '../utils/price_format.dart';
 import '../utils/theme.dart';
 import '../widgets/color_swatch.dart';
 import '../widgets/design_section.dart';
 import '../widgets/forge_button.dart';
 import '../widgets/product_card.dart';
-
-/// Sums retailer price strings such as "RM 1,299" or "RM2,499.00" into one
-/// figure with the first price's currency prefix ("RM 3,846"). Null when no
-/// price parses.
-String? formatEstimatedTotal(Iterable<String?> prices) {
-  final number = RegExp(r'\d[\d,]*(\.\d+)?');
-  String? currency;
-  double sum = 0;
-  var parsed = 0;
-  for (final p in prices) {
-    if (p == null) continue;
-    final m = number.firstMatch(p);
-    final v =
-        m == null ? null : double.tryParse(m.group(0)!.replaceAll(',', ''));
-    if (v == null) continue;
-    currency ??= p.substring(0, m!.start).trim();
-    sum += v;
-    parsed++;
-  }
-  if (parsed == 0) return null;
-  final amount = NumberFormat('#,##0.##').format(sum);
-  return currency!.isEmpty ? amount : '$currency $amount';
-}
+import 'pdf_preview_screen.dart';
 
 enum _Tab { shop, layout, colours, notes }
 
@@ -71,27 +48,6 @@ class _ReportScreenState extends State<ReportScreen> {
     } finally {
       if (mounted) setState(() => _saving = false);
     }
-  }
-
-  Future<void> _share(DesignReport r) async {
-    final buf = StringBuffer()
-      ..writeln('ForgeRoom — ${r.title}')
-      ..writeln('Room: ${r.roomType} · Style: ${r.style}')
-      ..writeln('Dimensions: ${r.dimensions.metresLabel}')
-      ..writeln('')
-      ..writeln('LAYOUT')
-      ..writeln(r.layoutRecommendations.map((s) => '• $s').join('\n'))
-      ..writeln('')
-      ..writeln('COLOR PALETTE')
-      ..writeln(r.colorPalette.map((c) => '• ${c.name} (${c.hex})').join('\n'))
-      ..writeln('')
-      ..writeln('DECORATION')
-      ..writeln(r.decorationIdeas.map((s) => '• $s').join('\n'))
-      ..writeln('')
-      ..writeln('FURNITURE SUGGESTIONS')
-      ..writeln(
-          r.furniture.map((p) => '• ${p.name} (${p.retailer})').join('\n'));
-    await Share.share(buf.toString());
   }
 
   @override
@@ -325,7 +281,10 @@ class _ReportScreenState extends State<ReportScreen> {
               children: [
                 IconButton.outlined(
                   tooltip: 'Share design',
-                  onPressed: () => _share(r),
+                  onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => PdfPreviewScreen(report: r))),
                   icon: const Icon(Icons.ios_share, size: 20),
                   style: IconButton.styleFrom(
                     fixedSize: const Size(54, 54),

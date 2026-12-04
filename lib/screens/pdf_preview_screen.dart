@@ -1,0 +1,135 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:printing/printing.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../models/design_report.dart';
+import '../services/design_pdf.dart';
+import '../utils/design_share_text.dart';
+import '../utils/theme.dart';
+import '../widgets/forge_button.dart';
+
+/// Downloads the design render for the PDF. Null for no url, a non-200
+/// answer, a timeout or any other failure: the PDF is then made without it.
+Future<Uint8List?> fetchRender(String? url, {http.Client? client}) async {
+  if (url == null || url.isEmpty) return null;
+  final c = client ?? http.Client();
+  try {
+    final res = await c.get(Uri.parse(url)).timeout(const Duration(seconds: 15));
+    return res.statusCode == 200 ? res.bodyBytes : null;
+  } catch (_) {
+    return null;
+  } finally {
+    if (client == null) c.close();
+  }
+}
+
+class PdfPreviewScreen extends StatefulWidget {
+  const PdfPreviewScreen({
+    super.key,
+    required this.report,
+    @visibleForTesting this.previewOverride,
+  });
+
+  final DesignReport report;
+
+  /// Replaces [PdfPreview] (which needs a real platform) in widget tests.
+  final Widget? previewOverride;
+
+  @override
+  State<PdfPreviewScreen> createState() => _PdfPreviewScreenState();
+}
+
+class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
+  // Render fetched and fonts loaded once; the PDF is built once.
+  late final Future<Uint8List> _pdf = _make();
+
+  Future<Uint8List> _make() async {
+    final r = widget.report;
+    final render = await fetchRender(r.generatedImageUrl);
+    final fonts = await DesignPdfFonts.load();
+    return buildDesignPdf(r, fonts: fonts, render: render);
+  }
+
+  String get _name => designPdfFileName(widget.report);
+
+  Future<void> _share() async {
+    final bytes = await _pdf;
+    await Share.shareXFiles([
+      XFile.fromData(bytes, mimeType: 'application/pdf', name: _name),
+    ]);
+  }
+
+  Future<void> _download() async {
+    final bytes = await _pdf;
+    if (kIsWeb) {
+      await Printing.sharePdf(bytes: bytes, filename: _name);
+    } else {
+      await Printing.layoutPdf(onLayout: (_) => bytes, name: _name);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('PDF preview')),
+      body: widget.previewOverride ??
+          PdfPreview(
+            build: (_) => _pdf,
+            canChangePageFormat: false,
+            canChangeOrientation: false,
+            canDebug: false,
+            allowPrinting: false,
+            allowSharing: false,
+            pdfFileName: _name,
+          ),
+      bottomNavigationBar: SafeArea(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(ForgeSpace.gutter, ForgeSpace.md,
+              ForgeSpace.gutter, ForgeSpace.md),
+          decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: ForgeColors.line))),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 52,
+                      child: ForgeButton(
+                        label: 'Download',
+                        icon: Icons.download_outlined,
+                        style: ForgeButtonStyle.outline,
+                        onPressed: _download,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: SizedBox(
+                      height: 52,
+                      child: ForgeButton(
+                        label: 'Share',
+                        icon: Icons.ios_share,
+                        onPressed: _share,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: ForgeSpace.xs),
+              ForgeButton(
+                label: 'Share as text',
+                style: ForgeButtonStyle.ghost,
+                expand: false,
+                onPressed: () => Share.share(designShareText(widget.report)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
