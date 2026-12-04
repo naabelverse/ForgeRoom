@@ -10,7 +10,7 @@ import 'admin_widgets.dart';
 /// One table column: a header and how to draw / sort a row's cell.
 class AdminColumn<T> {
   const AdminColumn(this.label, this.cell,
-      {this.key, this.sortValue, this.flex = 2, this.width, this.alignEnd = false});
+      {this.key, this.sortValue, this.flex = 2, this.width, this.alignEnd = false, this.center = false});
   final String label;
   final Widget Function(T row) cell;
 
@@ -22,6 +22,9 @@ class AdminColumn<T> {
   /// Fixed width instead of [flex].
   final double? width;
   final bool alignEnd;
+
+  /// Header and cells centred, for short counts.
+  final bool center;
 }
 
 /// Sortable headers, tabular figures, hover tint, the selected row in clay
@@ -81,7 +84,13 @@ class AdminTable<T> extends StatelessWidget {
     final gap = (c.alignEnd || c.width == null) && !identical(c, columns.last) ? 16.0 : 0.0;
     final aligned = Padding(
       padding: EdgeInsets.only(right: gap),
-      child: Align(alignment: c.alignEnd ? Alignment.centerRight : Alignment.centerLeft, child: child),
+      child: Align(
+          alignment: c.alignEnd
+              ? Alignment.centerRight
+              : c.center
+                  ? Alignment.center
+                  : Alignment.centerLeft,
+          child: child),
     );
     return c.width != null ? SizedBox(width: c.width, child: aligned) : Expanded(flex: c.flex, child: aligned);
   }
@@ -414,23 +423,29 @@ class DetailLine extends StatelessWidget {
       );
 }
 
-/// Initials in a clay-tint circle.
-class InitialsAvatar extends StatelessWidget {
-  const InitialsAvatar(this.name, {super.key, this.size = 32});
+/// The user's photo ([url]: Google or uploaded), or their initials in a clay-tint circle.
+class UserAvatar extends StatelessWidget {
+  const UserAvatar(this.name, {super.key, this.url, this.size = 32});
   final String name;
+  final String? url;
   final double size;
 
   @override
   Widget build(BuildContext context) {
     final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
-    final initials = parts.take(2).map((p) => p[0].toUpperCase()).join();
+    final initials = Text(parts.take(2).map((p) => p[0].toUpperCase()).join(),
+        style: ForgeType.ui(fontSize: size * 0.38, fontWeight: FontWeight.w700, color: ForgeColors.clayDeep));
+    final photo = url ?? '';
     return Container(
       width: size,
       height: size,
       alignment: Alignment.center,
+      clipBehavior: Clip.antiAlias,
       decoration: const BoxDecoration(color: ForgeColors.clayTint, shape: BoxShape.circle),
-      child: Text(initials,
-          style: ForgeType.ui(fontSize: size * 0.38, fontWeight: FontWeight.w700, color: ForgeColors.clayDeep)),
+      child: photo.isEmpty
+          ? initials
+          : Image.network(photo,
+              width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, __, ___) => initials),
     );
   }
 }

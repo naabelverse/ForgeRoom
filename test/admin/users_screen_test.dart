@@ -60,7 +60,7 @@ void main() {
           'items': [
             aina(),
             {...aina(), '_id': 'u2', 'name': 'Pro Person', 'proUntil': future},
-            {...aina(), '_id': 'u3', 'name': 'Root', 'role': 'admin'},
+            {...aina(), '_id': 'u3', 'name': 'Root', 'role': 'admin', 'avatarUrl': 'https://x/p.png'},
           ],
           'total': 3,
           'page': 1,
@@ -69,8 +69,9 @@ void main() {
     await pumpAdmin(tester, client, const UsersScreen());
     expect(find.text('Free'), findsOneWidget);
     expect(find.textContaining('Pro until'), findsOneWidget);
-    expect(find.text('Admin'), findsNWidgets(2)); // Plan text + Role chip
-    // The right-aligned Designs column keeps a gap before Joined (was "DESIGNSJOINED").
+    expect(find.text('Admin'), findsNWidgets(2)); // Plan + Role
+    expect(find.byType(Image), findsOneWidget); // only Root has a photo; the rest show initials
+    // The centred Designs column keeps a gap before Joined (was "DESIGNSJOINED").
     expect(tester.getTopLeft(find.text('JOINED')).dx - tester.getTopRight(find.text('DESIGNS')).dx,
         greaterThanOrEqualTo(12));
   });
