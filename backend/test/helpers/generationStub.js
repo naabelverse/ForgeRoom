@@ -1,14 +1,16 @@
 // In-memory stand-in for the Generation model (no Mongo). Supports only the
 // filter shapes the AI routes use: _id, userId, status, steps.* {$lt},
-// createdAt {$gt}, plus plain-equality fields. Not a test file (no .test.js).
+// createdAt {$gt}, kind {$ne}, $or, plus plain-equality fields. Not a test file (no .test.js).
 const get = (row, path) => path.split('.').reduce((o, k) => o?.[k], row);
 
 function matches(row, filter) {
   return Object.entries(filter).every(([k, want]) => {
+    if (k === '$or') return want.some((f) => matches(row, f));
     const have = get(row, k);
     if (want && typeof want === 'object' && !(want instanceof Date)) {
       if ('$lt' in want && !(have < want.$lt)) return false;
       if ('$gt' in want && !(have > want.$gt)) return false;
+      if ('$ne' in want && String(have) === String(want.$ne)) return false;
       return true;
     }
     return String(have) === String(want);
