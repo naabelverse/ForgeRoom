@@ -15,6 +15,7 @@ import 'package:forgeroom/providers/design_flow_provider.dart';
 import 'package:forgeroom/services/auth_service.dart';
 import 'package:forgeroom/services/billing_service.dart';
 import 'package:forgeroom/services/storage_service.dart';
+import 'package:forgeroom/utils/constants.dart';
 
 DesignReport _design({String? id, String? localId}) => DesignReport(
       id: id,
@@ -61,10 +62,11 @@ DesignFlowProvider _flow() => DesignFlowProvider(
 
 void main() {
   dotenv.testLoad();
-  test('fetchOwnImage skips foreign hosts without a request', () async {
+  for (final url in ['https://evil.example/api/images/1', '${AppConstants.apiBaseUrl}@evil.example/api/images/1']) {
+  test('fetchOwnImage skips foreign host $url without a request', () async {
     var hit = false;
     final out = await http.runWithClient(
-        () => StorageService(AuthService()).fetchOwnImage('https://evil.example/api/images/1'),
+        () => StorageService(AuthService()).fetchOwnImage(url),
         () => MockClient((_) async {
               hit = true;
               return http.Response('x', 200);
@@ -72,6 +74,7 @@ void main() {
     expect(out, isNull);
     expect(hit, false);
   });
+  }
 
   testWidgets('a failed Love it reverts the selection', (tester) async {
     await tester.pumpWidget(MaterialApp(

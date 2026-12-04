@@ -43,7 +43,7 @@ class StorageService {
   /// Owner-only fetch of a private image (the room photo). Null when not
   /// available to this user or on any failure.
   Future<Uint8List?> fetchOwnImage(String url) async {
-    if (!url.startsWith(AppConstants.apiBaseUrl)) return null;
+    if (!url.startsWith('${AppConstants.apiBaseUrl}/')) return null;
     try {
       final res = await http.get(Uri.parse('$url/own'),
           headers: _auth.authHeaders(json: false));
