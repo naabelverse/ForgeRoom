@@ -55,7 +55,7 @@ class _Storage extends StorageService {
   }
 
   @override
-  Future<String?> uploadImage(Uint8List bytes, {String contentType = 'image/png'}) async {
+  Future<String?> uploadImage(Uint8List bytes, {String contentType = 'image/png', bool private = false}) async {
     _log.add('upload');
     if (_uploadFails) return null;
     return 'https://x/new.png';

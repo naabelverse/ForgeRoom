@@ -1,4 +1,5 @@
 ﻿import 'package:flutter/material.dart';
+import 'design_rating.dart';
 import 'furniture_product.dart';
 
 class ColorSwatchEntry {
@@ -63,6 +64,7 @@ class DesignReport {
   final DateTime? createdAt;
   final bool isFavourite;
   final int? budgetRm;
+  final DesignRating? rating;
 
   /// Client-only correlation id minted when a design is generated. It is *not*
   /// serialized (the backend assigns its own [id] on save), and exists solely so
@@ -91,6 +93,7 @@ class DesignReport {
     this.createdAt,
     this.isFavourite = false,
     this.budgetRm,
+    this.rating,
     this.localId,
     this.isDemo = false,
   });
@@ -99,6 +102,8 @@ class DesignReport {
     bool? isFavourite,
     String? generatedImageUrl,
     String? localId,
+    String? roomPhotoUrl,
+    DesignRating? rating,
     List<FurnitureProduct>? furniture,
   }) =>
       DesignReport(
@@ -108,7 +113,7 @@ class DesignReport {
         style: style,
         description: description,
         dimensions: dimensions,
-        roomPhotoUrl: roomPhotoUrl,
+        roomPhotoUrl: roomPhotoUrl ?? this.roomPhotoUrl,
         generatedImageUrl: generatedImageUrl ?? this.generatedImageUrl,
         vlmAnalysis: vlmAnalysis,
         layoutRecommendations: layoutRecommendations,
@@ -118,6 +123,7 @@ class DesignReport {
         createdAt: createdAt,
         isFavourite: isFavourite ?? this.isFavourite,
         budgetRm: budgetRm,
+        rating: rating ?? this.rating,
         localId: localId ?? this.localId,
         isDemo: isDemo,
       );
@@ -150,6 +156,9 @@ class DesignReport {
             : null,
         isFavourite: json['isFavourite'] == true,
         budgetRm: (json['budgetRm'] as num?)?.toInt(),
+        rating: json['rating'] is Map
+            ? DesignRating.fromJson(Map<String, dynamic>.from(json['rating']))
+            : null,
       );
 
   Map<String, dynamic> toJson() => {
@@ -168,5 +177,6 @@ class DesignReport {
         'furniture': furniture.map((e) => e.toJson()).toList(),
         'isFavourite': isFavourite,
         'budgetRm': budgetRm,
+        if (rating != null) 'rating': rating!.toJson(),
       };
 }

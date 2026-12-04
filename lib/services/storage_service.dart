@@ -1,6 +1,7 @@
 ﻿import 'dart:convert';
 import 'dart:typed_data';
 import 'package:http/http.dart' as http;
+import '../models/design_rating.dart';
 import '../models/design_report.dart';
 import '../utils/constants.dart';
 import 'auth_service.dart';
@@ -26,17 +27,29 @@ class StorageService {
   /// Uploads raw image bytes to the backend image store and returns the public
   /// URL the file is served from. Returns null on failure (caller stays graceful).
   Future<String?> uploadImage(Uint8List bytes,
-      {String contentType = 'image/png'}) async {
+      {String contentType = 'image/png', bool private = false}) async {
     final headers = _auth.authHeaders(json: false);
     headers['Content-Type'] = contentType;
     final res = await http.post(
-      Uri.parse('${AppConstants.apiBaseUrl}/api/images'),
+      Uri.parse('${AppConstants.apiBaseUrl}/api/images${private ? '?private=1' : ''}'),
       headers: headers,
       body: bytes,
     );
     if (res.statusCode != 201) throw _err(res);
     final body = jsonDecode(res.body) as Map<String, dynamic>;
     return body['url']?.toString();
+  }
+
+  /// Owner-only fetch of a private image (the room photo). Null when not
+  /// available to this user or on any failure.
+  Future<Uint8List?> fetchOwnImage(String url) async {
+    try {
+      final res = await http.get(Uri.parse('$url/own'),
+          headers: _auth.authHeaders(json: false));
+      return res.statusCode == 200 ? res.bodyBytes : null;
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<DesignReport> saveDesign(DesignReport report) async {
@@ -89,6 +102,9 @@ class StorageService {
 
   Future<DesignReport> setRender(String designId, String url) =>
       _patchDesign('$designId/render', {'generatedImageUrl': url});
+
+  Future<DesignReport> rateDesign(String id, DesignRating r) =>
+      _patchDesign('$id/rating', r.toJson());
 
   Future<DesignReport> _patchDesign(String path, Map<String, dynamic> data) async {
     final res = await http.patch(
