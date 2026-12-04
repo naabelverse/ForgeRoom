@@ -25,7 +25,7 @@ void main() {
     await tester.pumpAndSettle();
 
     Future<void> typeOther(String chip, String room) async {
-      await tester.tap(find.text(chip));
+      await tester.tap(find.text(chip).first);
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).last, room);
       await tester.tap(find.text('Done'));
@@ -34,10 +34,10 @@ void main() {
 
     await typeOther('Other', '  Bathroom ');
     expect(flow.roomType, 'Bathroom');
-    expect(find.text('Other'), findsNothing);
+    expect(find.text('Other'), findsOneWidget); // budget's chip remains
 
     await typeOther('Bathroom', 'kitchen');
     expect(flow.roomType, 'Kitchen');
-    expect(find.text('Other'), findsOneWidget);
+    expect(find.text('Other'), findsNWidgets(2));
   });
 }

@@ -141,12 +141,31 @@ class _ReportScreenState extends State<ReportScreen> {
                 ),
                 const SizedBox(height: ForgeSpace.lg),
                 _stats(r),
+                _budgetNote(r),
                 const SizedBox(height: ForgeSpace.xl),
                 _TabBar(
                     selected: _tab, onSelect: (t) => setState(() => _tab = t)),
                 ..._tabContent(r, before),
               ],
             ),
+    );
+  }
+
+  Widget _budgetNote(DesignReport r) {
+    final check = checkBudget(r.budgetRm, r.furniture.map((p) => p.price));
+    if (check == null) return const SizedBox.shrink();
+    final color = check.over ? ForgeColors.clay : ForgeColors.olive;
+    return Padding(
+      key: const Key('budget-note'),
+      padding: const EdgeInsets.only(top: ForgeSpace.sm),
+      child: Row(children: [
+        Icon(check.over ? Icons.error_outline : Icons.check_circle_outline,
+            size: 18, color: color),
+        const SizedBox(width: ForgeSpace.sm),
+        Expanded(
+            child: Text(check.text,
+                style: ForgeType.ui(fontSize: 13.5, color: color))),
+      ]),
     );
   }
 

@@ -13,6 +13,7 @@ import 'package:forgeroom/screens/pdf_preview_screen.dart';
 import 'package:forgeroom/screens/report_screen.dart';
 import 'package:forgeroom/services/auth_service.dart';
 import 'package:forgeroom/utils/price_format.dart';
+import 'package:forgeroom/utils/theme.dart';
 
 void main() {
   dotenv.testLoad();
@@ -143,6 +144,77 @@ void main() {
     final frame = tester.getSize(find.ancestor(of: photo, matching: find.byType(AspectRatio)).first);
     expect(clip.width, closeTo(frame.width / 2, 1)); // split starts at 50%
     await tester.pump(const Duration(seconds: 5)); // let entrance animations finish
+  });
+
+  for (final budget in [2000, null]) {
+    testWidgets('budget note ${budget == null ? "is hidden without" : "shows with"} a budget', (tester) async {
+      tester.view.physicalSize = const Size(390, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final flow = DesignFlowProvider(auth: AuthService())
+        ..viewReport(DesignReport(
+          budgetRm: budget,
+          title: 'T',
+          roomType: 'Bedroom',
+          style: 'Modern',
+          description: '',
+          dimensions: const RoomDimensions(lengthM: 3, widthM: 3, heightM: 2.7),
+          vlmAnalysis: '',
+          layoutRecommendations: const [],
+          colorPalette: const [],
+          decorationIdeas: const [],
+          furniture: const [
+            FurnitureProduct(name: 'Sofa', retailer: 'IKEA', price: 'RM 1,800'),
+            FurnitureProduct(name: 'Lamp', retailer: 'IKEA', price: 'RM 320'),
+          ],
+        ));
+      await tester.pumpWidget(MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: flow),
+          ChangeNotifierProvider(create: (_) => NotificationsProvider()),
+        ],
+        child: const MaterialApp(home: ReportScreen()),
+      ));
+      expect(find.byKey(const Key('budget-note')),
+          budget == null ? findsNothing : findsOneWidget);
+      expect(find.text('RM 120 over your RM 2,000 budget'),
+          budget == null ? findsNothing : findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+    });
+  }
+
+  testWidgets('budget note within budget reads in olive', (tester) async {
+    tester.view.physicalSize = const Size(390, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final flow = DesignFlowProvider(auth: AuthService())
+      ..viewReport(const DesignReport(
+        budgetRm: 2000,
+        title: 'T',
+        roomType: 'Bedroom',
+        style: 'Modern',
+        description: '',
+        dimensions: RoomDimensions(lengthM: 3, widthM: 3, heightM: 2.7),
+        vlmAnalysis: '',
+        layoutRecommendations: [],
+        colorPalette: [],
+        decorationIdeas: [],
+        furniture: [
+          FurnitureProduct(name: 'Sofa', retailer: 'IKEA', price: 'RM1,500'),
+          FurnitureProduct(name: 'Lamp', retailer: 'IKEA', price: 'RM280'),
+        ],
+      ));
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: flow),
+        ChangeNotifierProvider(create: (_) => NotificationsProvider()),
+      ],
+      child: const MaterialApp(home: ReportScreen()),
+    ));
+    final note = find.text('Within your RM 2,000 budget');
+    expect(note, findsOneWidget);
+    expect(tester.widget<Text>(note).style?.color, ForgeColors.olive);
+    await tester.pump(const Duration(seconds: 5));
   });
 
   testWidgets('the Share icon opens the PDF preview', (tester) async {

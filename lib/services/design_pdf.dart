@@ -114,6 +114,7 @@ Future<Uint8List> buildDesignPdf(
       for (final p in r.furniture)
         row(p.name, p.price ?? 'Search on IKEA'),
       if (total != null) row('Est. total', allPriced ? total : '$total+', bold: true),
+      if (r.budgetRm != null) row('Budget', formatRm(r.budgetRm!)),
       pw.NewPage(),
       heading('Layout'),
       for (var i = 0; i < r.layoutRecommendations.length; i++)

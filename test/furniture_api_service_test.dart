@@ -106,4 +106,61 @@ void main() {
         ['NESNA Bedside table', 'KOSINGEN Box', 'BENGTA Block-out curtain, 1 piece', 'Fountain']);
     expect(picked.last.retailerLink, 'https://www.ikea.com/my/en/search/?q=fountain');
   });
+
+  Future<List<String>> pick(List<Map<String, String>> products, List<String> finishes,
+      List<double?> maxPrices) async {
+    final client = MockClient(
+        (req) async => http.Response(jsonEncode({'products': products}), 200));
+    final r = await http.runWithClient(
+        () => FurnitureApiService(AuthService()).searchProducts(
+            List.filled(maxPrices.length, 'sofa'),
+            finishes: finishes, maxPrices: maxPrices),
+        () => client);
+    return r.map((p) => p.name).toList();
+  }
+
+  final sofas = [
+    {'name': 'KIVIK Sofa', 'price': 'RM2,995'},
+    {'name': 'FRIHETEN Sofa', 'price': 'RM1,699'},
+    {'name': 'KLIPPAN Sofa beige', 'price': 'RM899'},
+    {'name': 'GLOSTAD Sofa', 'price': 'RM499'},
+    {'name': 'KIVIK Sofa cover'},
+  ];
+
+  test('maxPrice keeps pieces under the cap, then the finish picks', () async {
+    expect(await pick(sofas, ['beige', '', ''], [1000, 1800, null]),
+        ['KLIPPAN Sofa beige', 'FRIHETEN Sofa', 'KIVIK Sofa']);
+  });
+
+  test('nothing under the cap takes the cheapest type match', () async {
+    expect(await pick(sofas, [], [100]), ['GLOSTAD Sofa']);
+  });
+
+  test('accessories (cover, bedspread) never win as the piece under a cap', () async {
+    final list = [
+      {'name': 'KIVIK Sofa', 'price': 'RM2,995'},
+      {'name': 'KIVIK Sofa cover', 'price': 'RM199'},
+      {'name': 'GLOSTAD Sofa', 'price': 'RM499'},
+    ];
+    expect(await pick(list, [], [250]), ['GLOSTAD Sofa']);
+    expect(await pick(list, [], [null]), ['KIVIK Sofa']);
+  });
+
+  test('a cap with no priced candidate leaves the top type match', () async {
+    expect(
+        await pick([
+          {'name': 'KIVIK Sofa'},
+          {'name': 'GLOSTAD Sofa'},
+        ], [], [300]),
+        ['KIVIK Sofa']);
+  });
+
+  test('unpriced candidates lose to a priced one that fits', () async {
+    expect(
+        await pick([
+          {'name': 'KIVIK Sofa cover'},
+          {'name': 'GLOSTAD Sofa', 'price': 'RM499'},
+        ], [], [600]),
+        ['GLOSTAD Sofa']);
+  });
 }

@@ -39,6 +39,7 @@ const designSchema = new mongoose.Schema(
     colorPalette: [colorPaletteSchema],
     decorationIdeas: [String],
     furniture: [furnitureItemSchema],
+    budgetRm: { type: Number, min: 0 },
     isFavourite: { type: Boolean, default: false },
   },
   { timestamps: true }

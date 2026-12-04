@@ -478,3 +478,12 @@ test('password routes lock an IP out after 10 failed attempts', async () => {
     User.findOne = findOne;
   }
 });
+
+test('Design keeps budgetRm and rejects a negative one', () => {
+  const Design = require('../models/Design');
+  const ok = new Design({ userId: USER_ID, budgetRm: 2000 });
+  assert.equal(ok.budgetRm, 2000);
+  assert.equal(ok.validateSync(), undefined);
+  assert.ok(new Design({ userId: USER_ID, budgetRm: -5 }).validateSync().errors.budgetRm);
+  assert.equal(new Design({ userId: USER_ID }).budgetRm, undefined);
+});

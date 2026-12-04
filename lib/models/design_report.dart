@@ -62,6 +62,7 @@ class DesignReport {
   final List<FurnitureProduct> furniture;
   final DateTime? createdAt;
   final bool isFavourite;
+  final int? budgetRm;
 
   /// Client-only correlation id minted when a design is generated. It is *not*
   /// serialized (the backend assigns its own [id] on save), and exists solely so
@@ -89,6 +90,7 @@ class DesignReport {
     required this.furniture,
     this.createdAt,
     this.isFavourite = false,
+    this.budgetRm,
     this.localId,
     this.isDemo = false,
   });
@@ -115,6 +117,7 @@ class DesignReport {
         furniture: furniture ?? this.furniture,
         createdAt: createdAt,
         isFavourite: isFavourite ?? this.isFavourite,
+        budgetRm: budgetRm,
         localId: localId ?? this.localId,
         isDemo: isDemo,
       );
@@ -146,6 +149,7 @@ class DesignReport {
             ? DateTime.tryParse(json['createdAt'].toString())
             : null,
         isFavourite: json['isFavourite'] == true,
+        budgetRm: (json['budgetRm'] as num?)?.toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -163,5 +167,6 @@ class DesignReport {
         'decorationIdeas': decorationIdeas,
         'furniture': furniture.map((e) => e.toJson()).toList(),
         'isFavourite': isFavourite,
+        'budgetRm': budgetRm,
       };
 }
