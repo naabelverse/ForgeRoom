@@ -1,6 +1,8 @@
 const express = require('express');
 const Design = require('../models/Design');
+const Image = require('../models/Image');
 const { authRequired } = require('../middleware/auth');
+const { parseImageId } = require('../utils/admin');
 
 const router = express.Router();
 router.use(authRequired);
@@ -47,8 +49,10 @@ router.post('/', async (req, res, next) => {
 
 router.delete('/:id', async (req, res, next) => {
   try {
-    const result = await Design.deleteOne({ _id: req.params.id, userId: req.userId });
-    if (result.deletedCount === 0) return res.status(404).json({ error: 'Design not found' });
+    const design = await Design.findOneAndDelete({ _id: req.params.id, userId: req.userId });
+    if (!design) return res.status(404).json({ error: 'Design not found' });
+    const ids = [design.generatedImageUrl, design.roomPhotoUrl].map(parseImageId).filter(Boolean);
+    if (ids.length) await Image.deleteMany({ _id: { $in: ids }, userId: req.userId });
     res.json({ ok: true });
   } catch (err) {
     next(err);

@@ -8,6 +8,8 @@ const imageSchema = new mongoose.Schema(
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     data: { type: Buffer, required: true },
     contentType: { type: String, default: 'image/png' },
+    // Private images (room photos) are served only to their owner via /:id/own.
+    private: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

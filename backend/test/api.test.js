@@ -579,3 +579,74 @@ test('Design keeps budgetRm and rejects a negative one', () => {
   assert.ok(new Design({ userId: USER_ID, budgetRm: -5 }).validateSync().errors.budgetRm);
   assert.equal(new Design({ userId: USER_ID }).budgetRm, undefined);
 });
+
+test('private images: upload flag, public 404, owner-only /own', async () => {
+  const Image = require('../models/Image');
+  const real = { create: Image.create, findById: Image.findById };
+  const PRIV = '64b0000000000000000000a1';
+  const PUB = '64b0000000000000000000a2';
+  const bytes = Buffer.alloc(4, 7); // unpooled, like Mongo's .buffer
+  const store = {
+    [PRIV]: { _id: PRIV, userId: USER_ID, data: bytes, contentType: 'image/png', private: true },
+    [PUB]: { _id: PUB, userId: USER_ID, data: bytes, contentType: 'image/png', private: false },
+  };
+  const created = [];
+  Image.create = async (doc) => { created.push(doc); return { _id: PRIV }; };
+  Image.findById = (id) => ({ lean: async () => store[id] || null });
+  const upload = (qs) =>
+    fetch(`${base}/api/images${qs}`, { method: 'POST', headers: { 'Content-Type': 'image/png', ...auth }, body: bytes });
+  const OTHER_ID = '64b000000000000000000002';
+  const other = { Authorization: `Bearer ${signToken(OTHER_ID)}` };
+  User.findById = async (id) => ({ _id: id, role: 'user', status: 'active' });
+  try {
+    const res = await upload('?private=1');
+    assert.equal(res.status, 201);
+    assert.equal((await res.json()).url.endsWith(`/api/images/${PRIV}`), true);
+    assert.equal(created[0].private, true);
+    await upload('');
+    assert.equal(created[1].private, false);
+
+    assert.equal((await fetch(`${base}/api/images/${PRIV}`)).status, 404);
+    assert.equal((await fetch(`${base}/api/images/${PUB}`)).status, 200);
+    assert.equal((await fetch(`${base}/api/images/${PRIV}/own`)).status, 401);
+    assert.equal((await fetch(`${base}/api/images/${PRIV}/own`, { headers: other })).status, 404);
+    const own = await fetch(`${base}/api/images/${PRIV}/own`, { headers: auth });
+    assert.equal(own.status, 200);
+    assert.deepEqual(Buffer.from(await own.arrayBuffer()), bytes);
+    assert.match(own.headers.get('cache-control'), /private/);
+    assert.equal((await fetch(`${base}/api/images/${PUB}/own`, { headers: auth })).status, 200);
+  } finally {
+    Image.create = real.create;
+    Image.findById = real.findById;
+    User.findById = activeUser;
+  }
+});
+
+test('DELETE design removes its render and room photo images', async () => {
+  const Design = require('../models/Design');
+  const Image = require('../models/Image');
+  const real = { del: Design.findOneAndDelete, many: Image.deleteMany };
+  const D1 = '64b0000000000000000000d2';
+  const D2 = '64b0000000000000000000d3';
+  const R = '64b0000000000000000000b1';
+  const P = '64b0000000000000000000b2';
+  const designs = {
+    [D1]: { generatedImageUrl: `https://api.x/api/images/${R}`, roomPhotoUrl: `https://api.x/api/images/${P}` },
+    [D2]: { generatedImageUrl: 'https://example.com/x.png', roomPhotoUrl: null },
+  };
+  const calls = [];
+  Design.findOneAndDelete = async (q) => (q.userId === USER_ID ? designs[q._id] || null : null);
+  Image.deleteMany = async (q) => { calls.push(q); return {}; };
+  const del = (id) => fetch(`${base}/api/designs/${id}`, { method: 'DELETE', headers: auth });
+  try {
+    assert.equal((await del(D1)).status, 200);
+    assert.deepEqual(calls[0], { _id: { $in: [R, P] }, userId: USER_ID });
+    assert.equal((await del(D2)).status, 200);
+    assert.equal(calls.length, 1);
+    assert.equal((await del('64b0000000000000000000ff')).status, 404);
+    assert.equal(calls.length, 1);
+  } finally {
+    Design.findOneAndDelete = real.del;
+    Image.deleteMany = real.many;
+  }
+});
