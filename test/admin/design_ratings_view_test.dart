@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forgeroom/admin/screens/design_ratings_view.dart';
+import 'package:forgeroom/admin/screens/feedback_screen.dart';
 import 'package:http/testing.dart';
 
 import 'admin_test_utils.dart';
@@ -67,6 +68,19 @@ void main() {
     await tester.tap(find.widgetWithText(ChoiceChip, 'Liked'));
     await tester.pumpAndSettle();
     expect(urls.last.queryParameters['value'], 'up');
+  });
+
+  testWidgets('Feedback: Export CSV only on App ratings; designTab opens Design ratings', (tester) async {
+    final client = MockClient((req) async => jsonResponse(req.url.path.contains('design-ratings')
+        ? body()
+        : {'items': [], 'total': 0, 'page': 1, 'limit': 20}));
+    await pumpAdmin(tester, client, const FeedbackScreen(designTab: true));
+    expect(find.text('Sofa costs too much'), findsOneWidget);
+    expect(find.text('Export CSV'), findsNothing);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'App ratings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Export CSV'), findsOneWidget);
   });
 
   testWidgets('empty state', (tester) async {

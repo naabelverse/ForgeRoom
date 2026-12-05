@@ -73,7 +73,17 @@ class _AdminHomeState extends State<AdminHome> {
   AdminSection _section = AdminSection.overview;
   Map<AdminSection, String> _badges = const {};
 
-  void _go(AdminSection s) => setState(() => _section = s);
+  bool _feedbackDesignTab = false;
+
+  void _go(AdminSection s) => setState(() {
+        _section = s;
+        _feedbackDesignTab = false;
+      });
+
+  void _openDesignRatings() => setState(() {
+        _section = AdminSection.feedback;
+        _feedbackDesignTab = true;
+      });
 
   /// Open feedback and support items as counts on Feedback and Support; a
   /// system alert as "!" on API usage.
@@ -99,11 +109,12 @@ class _AdminHomeState extends State<AdminHome> {
   }
 
   Widget _screen(AdminSection s) => switch (s) {
-        AdminSection.overview => OverviewScreen(onNavigate: _go, onAttention: _setBadges),
+        AdminSection.overview =>
+          OverviewScreen(onNavigate: _go, onAttention: _setBadges, onOpenDesignRatings: _openDesignRatings),
         AdminSection.users => const UsersScreen(),
         AdminSection.designs => const DesignsScreen(),
         AdminSection.announcements => const AnnouncementsScreen(),
-        AdminSection.feedback => const FeedbackScreen(),
+        AdminSection.feedback => FeedbackScreen(designTab: _feedbackDesignTab),
         AdminSection.support => const SupportScreen(),
         AdminSection.usage => const UsageScreen(),
         AdminSection.payments => const PaymentsScreen(),
