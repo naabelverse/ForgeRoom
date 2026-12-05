@@ -35,6 +35,8 @@ DesignReport _design({String? id, String? localId}) => DesignReport(
 var _uploads = <bool>[]; // private flag per upload
 DesignReport? _saved;
 bool _uploadThrows = false;
+bool _saveThrows = false;
+var _deleted = <String>[];
 
 class _Storage extends StorageService {
   _Storage() : super(AuthService());
@@ -47,7 +49,11 @@ class _Storage extends StorageService {
   }
 
   @override
+  Future<void> deleteImage(String url) async => _deleted.add(url);
+
+  @override
   Future<DesignReport> saveDesign(DesignReport report) async {
+    if (_saveThrows) throw Exception('offline');
     _saved = report;
     return _design(id: 'd1').copyWith(roomPhotoUrl: report.roomPhotoUrl);
   }
@@ -93,6 +99,8 @@ void main() {
     _uploads = [];
     _saved = null;
     _uploadThrows = false;
+    _saveThrows = false;
+    _deleted = [];
     SharedPreferences.setMockInitialValues({});
   });
 
@@ -141,12 +149,30 @@ void main() {
     expect(_saved!.roomPhotoUrl, isNull);
   });
 
-  test('a report opened from History is saved without an upload', () async {
+  test('a report opened from History is not saved again', () async {
+    final r = _design(id: 'd1');
     final flow = _flow()
       ..roomPhoto = Uint8List.fromList([0xFF, 0xD8, 0xFF])
-      ..report = _design();
-    await flow.saveCurrentReport();
+      ..report = r;
+    expect(await flow.saveCurrentReport(), same(r));
     expect(_uploads, isEmpty);
+    expect(_saved, isNull);
+  });
+
+  test('a failed save deletes the photo it just uploaded and rethrows', () async {
+    _saveThrows = true;
+    final flow = _flow()
+      ..roomPhoto = Uint8List.fromList([0xFF, 0xD8, 0xFF])
+      ..report = _design(localId: 'l1');
+    await expectLater(flow.saveCurrentReport(), throwsException);
+    expect(_deleted, ['https://x/room.jpg']);
+  });
+
+  test('a failed save without a photo deletes nothing', () async {
+    _saveThrows = true;
+    final flow = _flow()..report = _design(localId: 'l1');
+    await expectLater(flow.saveCurrentReport(), throwsException);
+    expect(_deleted, isEmpty);
   });
 
   test('rateCurrentReport updates report and history, keeps localId', () async {

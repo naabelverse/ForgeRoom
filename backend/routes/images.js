@@ -44,6 +44,17 @@ router.get('/:id/own', authRequired, async (req, res, next) => {
   }
 });
 
+// Owner-only delete, so the app can drop a room photo whose design never saved.
+router.delete('/:id', authRequired, async (req, res, next) => {
+  try {
+    const { deletedCount } = await Image.deleteOne({ _id: req.params.id, userId: req.userId });
+    if (!deletedCount) return res.status(404).json({ error: 'Image not found' });
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // Authenticated upload of raw image bytes. Body is the binary image (see the
 // express.raw mount in server.js). Returns the public URL for the stored image.
 router.post('/', authRequired, async (req, res, next) => {
