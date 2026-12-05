@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -393,6 +394,22 @@ void main() {
       expect(flow.report, isNull); // left like X always did: flow reset
     });
 
+    // Run 11 (farid): Save, then X while the save was still in flight, showed
+    // "isn't in History yet" over a button that then read "Saved to history".
+    testWidgets('X during a save waits for it, then leaves without asking', (tester) async {
+      _saveGate = Completer<void>();
+      addTearDown(() => _saveGate = null);
+      await openPushed(tester, design());
+      await tester.tap(find.text('Save to history'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pump();
+      _saveGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Leave without saving?'), findsNothing);
+      expect(find.text('open'), findsOneWidget);
+    });
+
     testWidgets('a saved design leaves by back without asking', (tester) async {
       await openPushed(tester, design(id: 'd1'));
       await tester.binding.handlePopRoute();
@@ -462,6 +479,7 @@ List<DesignRating> _rated = [];
 Uint8List? _png;
 bool _rateThrows = false;
 int _savedCount = 0;
+Completer<void>? _saveGate;
 
 class _RateStorage extends StorageService {
   _RateStorage(this.base) : super(AuthService());
@@ -476,6 +494,7 @@ class _RateStorage extends StorageService {
   @override
   Future<DesignReport> saveDesign(DesignReport r) async {
     _savedCount++;
+    await _saveGate?.future;
     return DesignReport.fromJson({...r.toJson(), '_id': 'saved-1'});
   }
 

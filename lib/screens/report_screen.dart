@@ -31,6 +31,7 @@ class ReportScreen extends StatefulWidget {
 class _ReportScreenState extends State<ReportScreen> {
   bool _saving = false;
   bool _saved = false;
+  Future<void>? _saveRun;
   String? _saveError;
   _Tab _tab = _Tab.shop;
   bool _notesOpen = false;
@@ -46,7 +47,9 @@ class _ReportScreenState extends State<ReportScreen> {
     }, onError: (_) {});
   }
 
-  Future<void> _save() async {
+  Future<void> _save() => _saveRun ??= _doSave().whenComplete(() => _saveRun = null);
+
+  Future<void> _doSave() async {
     setState(() {
       _saving = true;
       _saveError = null;
@@ -81,6 +84,10 @@ class _ReportScreenState extends State<ReportScreen> {
   /// would be lost (and it already used a design), so ask first.
   Future<void> _leave() async {
     final flow = context.read<DesignFlowProvider>();
+    // Run 11 (farid): X right after Save asked "isn't in History yet" while
+    // the save was still running. Wait for it, then decide.
+    await _saveRun;
+    if (!mounted) return;
     final r = flow.report;
     if (r != null && !_saved && r.id == null) {
       final leave = await showDialog<bool>(
