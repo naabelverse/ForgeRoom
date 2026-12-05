@@ -19,6 +19,7 @@ import 'package:forgeroom/utils/price_format.dart';
 import 'package:forgeroom/utils/theme.dart';
 
 void main() {
+  groupAnalysisChecks();
   dotenv.testLoad();
 
   test('estimated total sums mixed price strings and keeps the currency', () {
@@ -480,4 +481,22 @@ class _RateStorage extends StorageService {
 
   @override
   Future<Uint8List?> fetchOwnImage(String url) async => _png;
+}
+
+// Run 9 (farid): the Notes tab showed the photo analysis as one raw block.
+void groupAnalysisChecks() {
+  test('groupAnalysis groups lines by their label, in order', () {
+    final g = groupAnalysis('Room: Small bedroom.\n'
+        'Fixed features: A door on the right.\n'
+        'Fixed features: White skirting boards.\n'
+        '\n'
+        '- Lighting: One ceiling lamp.\n'
+        'It looks dim.');
+    expect(g.map((e) => e.$1), ['Room', 'Fixed features', 'Lighting']);
+    expect(g[1].$2, ['A door on the right.', 'White skirting boards.']);
+    expect(g[2].$2, ['One ceiling lamp.', 'It looks dim.']);
+    final plain = groupAnalysis('Just one plain sentence.');
+    expect(plain.single.$1, '');
+    expect(plain.single.$2, ['Just one plain sentence.']);
+  });
 }

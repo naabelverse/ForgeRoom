@@ -282,7 +282,6 @@ class _TermsDialogState extends State<_TermsDialog> {
   final _termsKey = GlobalKey();
   final _privacyKey = GlobalKey();
   bool _reachedBottom = false;
-  bool _confirmTicked = false;
 
   @override
   void initState() {
@@ -311,7 +310,9 @@ class _TermsDialogState extends State<_TermsDialog> {
     super.dispose();
   }
 
-  bool get _canAgree => _reachedBottom && _confirmTicked;
+  // Runs 8 and 9: a second "I have read" tick here asked for consent twice
+  // (the form checkbox opens this dialog). Reaching the end is enough.
+  bool get _canAgree => _reachedBottom;
 
   @override
   Widget build(BuildContext context) {
@@ -357,16 +358,15 @@ class _TermsDialogState extends State<_TermsDialog> {
                   AnimatedSwitcher(
                     duration: ForgeMotion.fast,
                     child: _reachedBottom
-                        ? CheckboxListTile(
-                            key: const ValueKey('confirm'),
-                            value: _confirmTicked,
-                            onChanged: (v) => setState(() => _confirmTicked = v ?? false),
-                            controlAffinity: ListTileControlAffinity.leading,
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(
-                              'I have read the Terms of Service and Privacy Policy.',
-                              style: ForgeType.ui(fontSize: 14, height: 1.4, color: ForgeColors.ink),
-                            ),
+                        ? Row(
+                            key: const ValueKey('done'),
+                            children: [
+                              const Icon(Icons.check, size: 18, color: ForgeColors.olive),
+                              const SizedBox(width: ForgeSpace.sm),
+                              Expanded(
+                                child: Text('Tap I agree to accept both.', style: ForgeType.ui(fontSize: 14, color: ForgeColors.ink)),
+                              ),
+                            ],
                           )
                         : Row(
                             key: const ValueKey('hint'),

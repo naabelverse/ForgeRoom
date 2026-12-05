@@ -39,17 +39,17 @@ Future<Uint8List> buildDesignPdf(
   pw.TextStyle sans(double size, {PdfColor color = _ink, bool bold = false}) =>
       pw.TextStyle(
           font: bold ? fonts.sansBold : fonts.sans, fontSize: size, color: color);
-  final serif = pw.TextStyle(font: fonts.serif, fontSize: 24, color: _ink);
+  final serif = pw.TextStyle(font: fonts.serif, fontSize: 28, color: _ink);
   pw.Widget heading(String t) => pw.Padding(
       padding: const pw.EdgeInsets.only(top: 18, bottom: 8),
-      child: pw.Text(t, style: pw.TextStyle(font: fonts.serif, fontSize: 15, color: _ink)));
+      child: pw.Text(t, style: pw.TextStyle(font: fonts.serif, fontSize: 17, color: _ink)));
   pw.Widget row(String a, String b, {bool bold = false}) => pw.Container(
         padding: const pw.EdgeInsets.symmetric(vertical: 6),
         decoration: const pw.BoxDecoration(
             border: pw.Border(bottom: pw.BorderSide(color: _line))),
         child: pw.Row(children: [
-          pw.Expanded(child: pw.Text(a, style: sans(10.5, bold: bold))),
-          pw.Text(b, style: sans(10.5, bold: bold, color: bold ? _ink : _inkSoft)),
+          pw.Expanded(child: pw.Text(a, style: sans(12.5, bold: bold))),
+          pw.Text(b, style: sans(12.5, bold: bold, color: bold ? _ink : _inkSoft)),
         ]),
       );
 
@@ -65,9 +65,9 @@ Future<Uint8List> buildDesignPdf(
       pw.Row(
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
         children: [
-          pw.Text('FORGEROOM', style: sans(10, color: _clay, bold: true)),
+          pw.Text('FORGEROOM', style: sans(12, color: _clay, bold: true)),
           pw.Text(DateFormat('d MMM yyyy').format(now ?? DateTime.now()),
-              style: sans(10, color: _inkSoft)),
+              style: sans(12, color: _inkSoft)),
         ],
       ),
       pw.SizedBox(height: 14),
@@ -79,11 +79,11 @@ Future<Uint8List> buildDesignPdf(
             decoration: pw.BoxDecoration(
                 border: pw.Border.all(color: _clay),
                 borderRadius: pw.BorderRadius.circular(10)),
-            child: pw.Text('Demo', style: sans(9, color: _clay, bold: true)),
+            child: pw.Text('Demo', style: sans(10.5, color: _clay, bold: true)),
           ),
       ]),
       pw.SizedBox(height: 4),
-      pw.Text('${r.roomType} · $d · ${r.style}', style: sans(11, color: _inkSoft)),
+      pw.Text('${r.roomType} · $d · ${r.style}', style: sans(13, color: _inkSoft)),
       if (render != null) ...[
         pw.SizedBox(height: 14),
         pw.Container(
@@ -106,7 +106,7 @@ Future<Uint8List> buildDesignPdf(
                     border: pw.Border.all(color: _line)),
               ),
               pw.SizedBox(width: 6),
-              pw.Text(c.name, style: sans(10)),
+              pw.Text(c.name, style: sans(12)),
             ]),
         ]),
       ],
@@ -121,8 +121,8 @@ Future<Uint8List> buildDesignPdf(
         pw.Padding(
           padding: const pw.EdgeInsets.only(bottom: 6),
           child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-            pw.SizedBox(width: 20, child: pw.Text('${i + 1}.', style: sans(10.5, bold: true))),
-            pw.Expanded(child: pw.Text(r.layoutRecommendations[i], style: sans(10.5))),
+            pw.SizedBox(width: 20, child: pw.Text('${i + 1}.', style: sans(12.5, bold: true))),
+            pw.Expanded(child: pw.Text(r.layoutRecommendations[i], style: sans(12.5))),
           ]),
         ),
       heading('Decoration ideas'),
@@ -130,13 +130,13 @@ Future<Uint8List> buildDesignPdf(
         pw.Padding(
           padding: const pw.EdgeInsets.only(bottom: 6),
           child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-            pw.SizedBox(width: 20, child: pw.Text('•', style: sans(10.5, bold: true))),
-            pw.Expanded(child: pw.Text(t, style: sans(10.5))),
+            pw.SizedBox(width: 20, child: pw.Text('•', style: sans(12.5, bold: true))),
+            pw.Expanded(child: pw.Text(t, style: sans(12.5))),
           ]),
         ),
       pw.SizedBox(height: 24),
       pw.Text('AI can make mistakes. Check the details before you buy.',
-          style: sans(9, color: _inkSoft)),
+          style: sans(10.5, color: _inkSoft)),
     ],
   ));
   return doc.save();
