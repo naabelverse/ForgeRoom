@@ -24,6 +24,19 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   dotenv.testLoad(); // AppConstants reads API_BASE_URL via dotenv
 
+  // Run 7 (farid): leaving a result with back (not X) kept stage == done, so
+  // the next Generate's loading screen saw "done" before the pipeline reset
+  // it and jumped to an empty "No design generated." page.
+  for (final stale in [DesignFlowStage.done, DesignFlowStage.error, DesignFlowStage.quotaExceeded]) {
+    test('a new run leaves a stale $stale before its first await', () async {
+      final p = DesignFlowProvider(auth: AuthService())..stage = stale;
+      final run = http.runWithClient(p.runDesignPipeline,
+          () => MockClient((req) async => billingRoutes(req) ?? http.Response('{}', 503)));
+      expect(p.stage, DesignFlowStage.analyzingImage); // synchronously, before the loading screen builds
+      await run;
+    });
+  }
+
   test('photo is sent to /vlm and a 503 (no AI key) yields a demo report',
       () async {
     Map<String, dynamic>? vlmBody;
