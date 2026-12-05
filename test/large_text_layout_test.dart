@@ -9,6 +9,8 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:forgeroom/models/design_report.dart';
+import 'package:forgeroom/models/furniture_product.dart';
+import 'package:forgeroom/widgets/product_card.dart';
 import 'package:forgeroom/providers/design_flow_provider.dart';
 import 'package:forgeroom/providers/notifications_provider.dart';
 import 'package:forgeroom/screens/pdf_preview_screen.dart';
@@ -51,6 +53,24 @@ void main() {
     await tester.binding.handleSystemMessage({'type': 'fontsChange'});
     await tester.pumpAndSettle();
   }
+
+  // Run 18, aminah 33: "KLEPPSTAD Wardrobe with 2 d..." cut at two lines.
+  testWidgets('a long product name shows whole at font scale 1.3', (tester) async {
+    smallPhoneLargeText(tester);
+    const name = 'KLEPPSTAD Wardrobe with 2 doors, white, 79x176 cm';
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(
+        body: Padding(
+          padding: EdgeInsets.all(16),
+          child: ProductCard(
+              product: FurnitureProduct(name: name, retailer: 'IKEA Malaysia', price: 'RM499')),
+        ),
+      ),
+    ));
+    await useAlbertSans(tester, [name]);
+    expect(tester.renderObject<RenderParagraph>(find.text(name)).didExceedMaxLines, isFalse);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('every generating step fits a small phone at font scale 1.3', (tester) async {
     smallPhoneLargeText(tester);

@@ -55,7 +55,7 @@ class ProductCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(product.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: ForgeType.ui(fontSize: 15, fontWeight: FontWeight.w700, height: 1.3, color: ForgeColors.ink)),
+                  Text(product.name, style: ForgeType.ui(fontSize: 15, fontWeight: FontWeight.w700, height: 1.3, color: ForgeColors.ink)),
                   const SizedBox(height: 2),
                   Text(product.retailer, style: ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft)),
                   if (product.price != null) ...[
