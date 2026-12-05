@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:forgeroom/models/design_report.dart';
 import 'package:forgeroom/providers/design_flow_provider.dart';
 import 'package:forgeroom/providers/notifications_provider.dart';
+import 'package:forgeroom/screens/pdf_preview_screen.dart';
 import 'package:forgeroom/screens/report_screen.dart';
 import 'package:forgeroom/screens/landing_screen.dart';
 import 'package:forgeroom/screens/loading_screen.dart';
@@ -106,6 +107,29 @@ void main() {
     await useAlbertSans(tester, ['Decline']);
     RenderParagraph decline() => tester.renderObject<RenderParagraph>(find.text('Decline'));
     expect(decline().didExceedMaxLines, isFalse, reason: 'Decline is cut off');
+  });
+
+  // Run 12, aminah 40: "Downlo..." in the PDF preview bar.
+  testWidgets('PDF preview shows Download and Share whole at font scale 1.3', (tester) async {
+    smallPhoneLargeText(tester);
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light(),
+      home: const PdfPreviewScreen(
+        previewOverride: SizedBox(),
+        report: DesignReport(
+          title: 'T', roomType: 'Bedroom', style: 'Modern', description: '',
+          dimensions: RoomDimensions(lengthM: 3, widthM: 3, heightM: 2.7),
+          vlmAnalysis: '', layoutRecommendations: [], colorPalette: [],
+          decorationIdeas: [], furniture: []),
+      ),
+    ));
+    await useAlbertSans(tester, ['Download', 'Share']);
+    for (final t in ['Download', 'Share']) {
+      // 10 % spare: the test fit Download by 0.3 dp while the phone cut it.
+      final rp = tester.renderObject<RenderParagraph>(find.text(t));
+      expect(rp.getMaxIntrinsicWidth(double.infinity) * 1.1, lessThanOrEqualTo(rp.constraints.maxWidth),
+          reason: '$t has no room to spare');
+    }
   });
 
   // Run 6, anna 14: the subtitle sat flush against the fixed 16:7 photo card.
