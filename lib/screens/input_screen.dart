@@ -12,6 +12,7 @@ import '../utils/measurement_unit.dart';
 import '../utils/style_catalog.dart';
 import '../utils/theme.dart';
 import '../widgets/editorial_header.dart';
+import '../widgets/forge_bottom_nav.dart';
 import '../widgets/forge_button.dart';
 import '../widgets/measurement_unit_sheet.dart';
 import '../widgets/paywall_sheet.dart';
@@ -19,7 +20,11 @@ import '../widgets/style_picker_sheet.dart';
 import 'loading_screen.dart';
 
 class InputScreen extends StatefulWidget {
-  const InputScreen({super.key});
+  const InputScreen({super.key, this.onClose});
+
+  /// Closes the form; shown as the ✕ in the bottom pill.
+  final VoidCallback? onClose;
+
   @override
   State<InputScreen> createState() => _InputScreenState();
 }
@@ -30,6 +35,11 @@ class _InputScreenState extends State<InputScreen> {
   final _width = TextEditingController();
   final _height = TextEditingController();
   final _picker = ImagePicker();
+  // Required sections, so "N more to add" can scroll to the first one left.
+  final _photoKey = GlobalKey();
+  final _roomKey = GlobalKey();
+  final _styleKey = GlobalKey();
+  final _sizeKey = GlobalKey();
 
   // The unit the dimension fields are displayed and entered in. Loaded from the
   // saved preference; stays the default until that load resolves.
@@ -187,16 +197,21 @@ class _InputScreenState extends State<InputScreen> {
     p.runDesignPipeline();
   }
 
+  void _goTo(GlobalKey key) {
+    final ctx = key.currentContext;
+    if (ctx != null) Scrollable.ensureVisible(ctx, duration: ForgeMotion.page, curve: ForgeMotion.easeOut, alignment: 0.1);
+  }
+
   @override
   Widget build(BuildContext context) {
     final flow = context.watch<DesignFlowProvider>();
     // Photo, room type, style and size are all required so the output fits the
     // real room. [missing] names what's left, in on-screen order.
-    final missing = [
-      if (flow.roomPhoto == null) 'a photo',
-      if (flow.roomType.isEmpty) 'a room type',
-      if (flow.style.isEmpty) 'a style',
-      if ([_length, _width, _height].any((c) => _metresFrom(c.text) == null)) 'the room size',
+    final missing = <(String, GlobalKey)>[
+      if (flow.roomPhoto == null) ('a photo', _photoKey),
+      if (flow.roomType.isEmpty) ('a room type', _roomKey),
+      if (flow.style.isEmpty) ('a style', _styleKey),
+      if ([_length, _width, _height].any((c) => _metresFrom(c.text) == null)) ('the room size', _sizeKey),
     ];
     final canSubmit = missing.isEmpty;
     final quota = flow.billingState == null ? '' : quotaLine(flow.billingState!);
@@ -213,149 +228,149 @@ class _InputScreenState extends State<InputScreen> {
     final otherBudget = customBudget == null ? 'Other' : _rm(customBudget);
     final useMoodSuggestions = moodSuggestions != null && moodSuggestions.isNotEmpty;
     final featuredStyles = useMoodSuggestions ? moodSuggestions.take(6).toList() : StyleCatalog.popular;
-    final styleOptions = flow.style.isNotEmpty && !featuredStyles.contains(flow.style)
-        ? <String>[flow.style, ...featuredStyles]
-        : featuredStyles;
+    final styleOptions = flow.style.isNotEmpty && !featuredStyles.contains(flow.style) ? <String>[flow.style, ...featuredStyles] : featuredStyles;
 
     return Column(
       children: [
         Expanded(
-          child: ListView(
+          // Not a lazy ListView: "N more to add" scrolls to sections that may
+          // be off screen, so every section must be built.
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(ForgeSpace.gutter, ForgeSpace.md, ForgeSpace.gutter, ForgeSpace.xxl),
-            children: [
-              EditorialPageHeader(
-                title: 'Redesign your room',
-                eyebrow: 'Fill in the required sections so the design fits your room.',
-                trailing: flow.billingState != null
-                    ? QuotaPill(flow.billingState!)
-                    : flow.billingFailed
-                        ? QuotaRetryPill(onRetry: flow.refreshBilling)
-                        : null,
-              ),
-              const SizedBox(height: ForgeSpace.xl),
-              _PhotoPicker(
-                bytes: flow.roomPhoto,
-                onCamera: () => _pickImage(ImageSource.camera),
-                onGallery: () => _pickImage(ImageSource.gallery),
-                onClear: flow.roomPhoto == null ? null : () => context.read<DesignFlowProvider>().setPhoto(null),
-              ),
-              const _Section(title: 'Room type', hint: 'Required. Pick the room in your photo.'),
-              _ChoiceWrap(
-                // A typed room replaces "Other" on the last chip; tapping it edits.
-                options: [...AppConstants.roomTypes, otherRoom],
-                selected: flow.roomType,
-                iconFor: (r) => r == otherRoom ? Icons.edit_outlined : _roomIcon(r),
-                onSelect: (r) => r == otherRoom
-                    ? _askOtherRoom(customRoom)
-                    : context.read<DesignFlowProvider>().setRoomType(r),
-              ),
-              _Section(
-                title: 'Style',
-                hint: useMoodSuggestions ? 'Required. Suggested for this mood.' : 'Required. Pick one below or browse the full list.',
-                action: flow.style.isEmpty ? null : 'Clear',
-                onAction: () => context.read<DesignFlowProvider>().setStyle(''),
-              ),
-              _ChoiceWrap(
-                options: styleOptions,
-                selected: flow.style,
-                // Only Modern gets an icon: a clay star marks it as the one
-                // all-round style with no Explore page.
-                iconFor: (s) => s == 'Modern' ? Icons.star_rounded : null,
-                iconColor: ForgeColors.clay,
-                onSelect: (s) => context.read<DesignFlowProvider>().setStyle(s),
-              ),
-              // Plain Modern has no vibe, so it has no Explore page.
-              if (flow.style == 'Modern') ...[
-                const SizedBox(height: ForgeSpace.sm),
-                Text(
-                  'Modern is a broad, everyday look, so it has no page in Explore.',
-                  key: const Key('modern-input-note'),
-                  style: ForgeType.ui(fontSize: 13, height: 1.4, color: ForgeColors.inkSoft),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                EditorialPageHeader(
+                  title: 'Redesign your room',
+                  eyebrow: 'Fill in the required sections so the design fits your room.',
+                  trailing: flow.billingState != null
+                      ? QuotaPill(flow.billingState!)
+                      : flow.billingFailed
+                          ? QuotaRetryPill(onRetry: flow.refreshBilling)
+                          : null,
                 ),
-              ],
-              const SizedBox(height: ForgeSpace.md),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: ForgeButton(
-                  label: 'Browse all styles',
-                  icon: Icons.grid_view_rounded,
-                  style: ForgeButtonStyle.outline,
-                  expand: false,
-                  onPressed: () async {
-                    final picked = await showStylePickerSheet(context, selected: flow.style.isEmpty ? null : flow.style);
-                    if (!context.mounted || picked == null) return;
-                    context.read<DesignFlowProvider>().setStyle(picked);
+                if (quota.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: ForgeSpace.sm),
+                    child: Text(quota,
+                        style: ForgeType.ui(
+                            fontSize: 13.5, fontWeight: FontWeight.w600, color: flow.billingState!.isOut ? ForgeColors.clayDeep : ForgeColors.inkSoft)),
+                  ),
+                const SizedBox(height: ForgeSpace.xl),
+                KeyedSubtree(
+                  key: _photoKey,
+                  child: _PhotoPicker(
+                    bytes: flow.roomPhoto,
+                    onCamera: () => _pickImage(ImageSource.camera),
+                    onGallery: () => _pickImage(ImageSource.gallery),
+                    onClear: flow.roomPhoto == null ? null : () => context.read<DesignFlowProvider>().setPhoto(null),
+                  ),
+                ),
+                KeyedSubtree(key: _roomKey, child: const _Section(title: 'Room type', hint: 'Required. Pick the room in your photo.')),
+                _ChoiceWrap(
+                  // A typed room replaces "Other" on the last chip; tapping it edits.
+                  options: [...AppConstants.roomTypes, otherRoom],
+                  selected: flow.roomType,
+                  iconFor: (r) => r == otherRoom ? Icons.edit_outlined : _roomIcon(r),
+                  onSelect: (r) => r == otherRoom ? _askOtherRoom(customRoom) : context.read<DesignFlowProvider>().setRoomType(r),
+                ),
+                _Section(
+                  key: _styleKey,
+                  title: 'Style',
+                  hint: useMoodSuggestions ? 'Required. Suggested for this mood.' : 'Required. Pick one below or browse the full list.',
+                  action: flow.style.isEmpty ? null : 'Clear',
+                  onAction: () => context.read<DesignFlowProvider>().setStyle(''),
+                ),
+                _ChoiceWrap(
+                  options: styleOptions,
+                  selected: flow.style,
+                  // Only Modern gets an icon: a clay star marks it as the one
+                  // all-round style with no Explore page.
+                  iconFor: (s) => s == 'Modern' ? Icons.star_rounded : null,
+                  iconColor: ForgeColors.clay,
+                  onSelect: (s) => context.read<DesignFlowProvider>().setStyle(s),
+                ),
+                // Plain Modern has no vibe, so it has no Explore page.
+                if (flow.style == 'Modern') ...[
+                  const SizedBox(height: ForgeSpace.sm),
+                  Text(
+                    'Modern is a broad, everyday look, so it has no page in Explore.',
+                    key: const Key('modern-input-note'),
+                    style: ForgeType.ui(fontSize: 13, height: 1.4, color: ForgeColors.inkSoft),
+                  ),
+                ],
+                const SizedBox(height: ForgeSpace.md),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: ForgeButton(
+                    label: 'Browse all styles',
+                    icon: Icons.grid_view_rounded,
+                    style: ForgeButtonStyle.outline,
+                    expand: false,
+                    onPressed: () async {
+                      final picked = await showStylePickerSheet(context, selected: flow.style.isEmpty ? null : flow.style);
+                      if (!context.mounted || picked == null) return;
+                      context.read<DesignFlowProvider>().setStyle(picked);
+                    },
+                  ),
+                ),
+                const _Section(title: 'About the room', hint: 'Light, windows, and which furniture to keep if your photo shows a lot. Optional.'),
+                TextField(
+                  controller: _description,
+                  maxLines: 4,
+                  minLines: 3,
+                  style: ForgeType.ui(fontSize: 16, height: 1.45, color: ForgeColors.ink),
+                  decoration: const InputDecoration(hintText: 'e.g. Bright corner bedroom, window facing west. Keep the wardrobe and bed, replace the rest…'),
+                ),
+                _Section(
+                  key: _sizeKey,
+                  title: 'Size',
+                  hint: 'Required. In ${_unit.label.toLowerCase()}, a rough guess is fine.',
+                  action: 'Change unit',
+                  onAction: () => showMeasurementUnitSheet(context, onChanged: _applyUnit),
+                ),
+                Row(
+                  children: [
+                    Expanded(child: _DimField(controller: _length, label: 'Length', suffix: _unit.code)),
+                    const SizedBox(width: ForgeSpace.sm),
+                    Expanded(child: _DimField(controller: _width, label: 'Width', suffix: _unit.code)),
+                    const SizedBox(width: ForgeSpace.sm),
+                    Expanded(child: _DimField(controller: _height, label: 'Height', suffix: _unit.code)),
+                  ],
+                ),
+                const _Section(title: 'Budget', hint: 'Optional. We\'ll pick IKEA pieces that fit.'),
+                _ChoiceWrap(
+                  options: ['No limit', ..._budgetPresets.map(_rm), otherBudget],
+                  selected: budget == null ? 'No limit' : _rm(budget),
+                  iconFor: (b) => b == otherBudget ? Icons.edit_outlined : null,
+                  onSelect: (b) {
+                    final flow = context.read<DesignFlowProvider>();
+                    if (b == otherBudget) {
+                      _askOtherBudget(customBudget);
+                    } else {
+                      flow.setBudget(b == 'No limit' ? null : _budgetPresets.firstWhere((p) => _rm(p) == b));
+                    }
                   },
                 ),
-              ),
-              const _Section(title: 'About the room', hint: 'Light, windows, and which furniture to keep if your photo shows a lot. Optional.'),
-              TextField(
-                controller: _description,
-                maxLines: 4,
-                minLines: 3,
-                style: ForgeType.ui(fontSize: 16, height: 1.45, color: ForgeColors.ink),
-                decoration: const InputDecoration(hintText: 'e.g. Bright corner bedroom, window facing west. Keep the wardrobe and bed, replace the rest…'),
-              ),
-              _Section(
-                title: 'Size',
-                hint: 'Required. In ${_unit.label.toLowerCase()}, a rough guess is fine.',
-                action: 'Change unit',
-                onAction: () => showMeasurementUnitSheet(context, onChanged: _applyUnit),
-              ),
-              Row(
-                children: [
-                  Expanded(child: _DimField(controller: _length, label: 'Length', suffix: _unit.code)),
-                  const SizedBox(width: ForgeSpace.sm),
-                  Expanded(child: _DimField(controller: _width, label: 'Width', suffix: _unit.code)),
-                  const SizedBox(width: ForgeSpace.sm),
-                  Expanded(child: _DimField(controller: _height, label: 'Height', suffix: _unit.code)),
-                ],
-              ),
-              const _Section(title: 'Budget', hint: 'Optional. We\'ll pick IKEA pieces that fit.'),
-              _ChoiceWrap(
-                options: ['No limit', ..._budgetPresets.map(_rm), otherBudget],
-                selected: budget == null ? 'No limit' : _rm(budget),
-                iconFor: (b) => b == otherBudget ? Icons.edit_outlined : null,
-                onSelect: (b) {
-                  final flow = context.read<DesignFlowProvider>();
-                  if (b == otherBudget) {
-                    _askOtherBudget(customBudget);
-                  } else {
-                    flow.setBudget(b == 'No limit' ? null : _budgetPresets.firstWhere((p) => _rm(p) == b));
-                  }
-                },
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-        // Pinned action: always reachable, says why it's disabled.
-        Container(
-          padding: const EdgeInsets.fromLTRB(ForgeSpace.gutter, ForgeSpace.md, ForgeSpace.gutter, ForgeSpace.md),
-          decoration: const BoxDecoration(
-            color: ForgeColors.chalk,
-            border: Border(top: BorderSide(color: ForgeColors.line)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ForgeButton(label: 'Generate design', icon: Icons.auto_awesome, onPressed: canSubmit ? _submit : null),
-              if (quota.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: ForgeSpace.sm),
-                  child: Text(quota, textAlign: TextAlign.center, style: ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft)),
+        // The nav's place: close, then Generate. Until the form is complete the
+        // button counts what's left and jumps to the first one.
+        ForgeActionNav(
+          onClose: widget.onClose,
+          child: canSubmit
+              ? ForgeButton(label: 'Generate design', icon: Icons.auto_awesome, onPressed: _submit)
+              : Semantics(
+                  hint: 'Still needed: ${missing.map((m) => m.$1).join(', ')}. Tap to go to the first.',
+                  child: ForgeButton(
+                    label: '${missing.length} more to add',
+                    icon: Icons.checklist_rounded,
+                    style: ForgeButtonStyle.outline,
+                    onPressed: () => _goTo(missing.first.$2),
+                  ),
                 ),
-              AnimatedSize(
-                duration: ForgeMotion.fast,
-                curve: ForgeMotion.easeOut,
-                child: canSubmit
-                    ? const SizedBox(width: double.infinity)
-                    : Padding(
-                        padding: const EdgeInsets.only(top: ForgeSpace.sm),
-                        child: Text('Still needed: ${missing.join(', ')}.', textAlign: TextAlign.center, style: ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft)),
-                      ),
-              ),
-            ],
-          ),
         ),
       ],
     );
@@ -386,7 +401,7 @@ String _rm(int n) => 'RM${NumberFormat('#,##0').format(n)}';
 
 /// Section title with a one-line hint and an optional text action.
 class _Section extends StatelessWidget {
-  const _Section({required this.title, required this.hint, this.action, this.onAction});
+  const _Section({super.key, required this.title, required this.hint, this.action, this.onAction});
   final String title;
   final String hint;
   final String? action;
@@ -490,7 +505,8 @@ class _DimField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Merged so screen readers announce the field as "Length", not unnamed.
-    return MergeSemantics(child: Column(
+    return MergeSemantics(
+        child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: Theme.of(context).textTheme.labelMedium),
@@ -584,9 +600,11 @@ class _PhotoPicker extends StatelessWidget {
                     children: [
                       const Icon(Icons.add_a_photo_outlined, size: 28, color: ForgeColors.ink),
                       const SizedBox(height: ForgeSpace.sm),
-                      Text('Add a photo of the room', textAlign: TextAlign.center, style: ForgeType.ui(fontSize: 16, fontWeight: FontWeight.w700, color: ForgeColors.ink)),
+                      Text('Add a photo of the room',
+                          textAlign: TextAlign.center, style: ForgeType.ui(fontSize: 16, fontWeight: FontWeight.w700, color: ForgeColors.ink)),
                       const SizedBox(height: 2),
-                      Text('Required, so the result fits your space.', textAlign: TextAlign.center, style: ForgeType.ui(fontSize: 13.5, color: ForgeColors.inkSoft)),
+                      Text('Required, so the result fits your space.',
+                          textAlign: TextAlign.center, style: ForgeType.ui(fontSize: 13.5, color: ForgeColors.inkSoft)),
                     ],
                   ),
                 ),

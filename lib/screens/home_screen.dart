@@ -110,7 +110,7 @@ class _HomeScreenState extends State<HomeScreen> {
           _setTab(2);
         },
       ),
-      const InputScreen(),
+      InputScreen(onClose: _closeDesign),
       HistoryScreen(onStartDesign: () => _setTab(2), scrollController: _scrollControllers[3]),
       ProfileScreen(scrollController: _scrollControllers[4]),
     ];
@@ -122,7 +122,8 @@ class _HomeScreenState extends State<HomeScreen> {
           child: KeyedSubtree(key: ValueKey(_tab), child: pages[_tab]),
         ),
       ),
-      bottomNavigationBar: ForgeBottomNav(currentIndex: _tab, onTap: _onNavTap),
+      // The design form draws its own pill (close + Generate) in the nav's place.
+      bottomNavigationBar: _tab == 2 ? null : ForgeBottomNav(currentIndex: _tab, onTap: _onNavTap),
     );
   }
 }

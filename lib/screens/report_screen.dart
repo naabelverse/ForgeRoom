@@ -222,6 +222,12 @@ class _ReportScreenState extends State<ReportScreen> {
                 _TabBar(
                     selected: _tab, onSelect: (t) => setState(() => _tab = t)),
                 ..._tabContent(r, before),
+                // Out of the pinned footer so it doesn't push the rating
+                // card under it on small phones with large text.
+                const SizedBox(height: ForgeSpace.xl),
+                Text('AI can make mistakes. Check the details before you buy.',
+                    textAlign: TextAlign.center,
+                    style: ForgeType.ui(fontSize: 12.5, color: ForgeColors.inkSoft)),
               ],
             ),
     ));
@@ -448,10 +454,6 @@ class _ReportScreenState extends State<ReportScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: ForgeSpace.sm),
-            Text('AI can make mistakes. Check the details before you buy.',
-                textAlign: TextAlign.center,
-                style: ForgeType.ui(fontSize: 12, color: ForgeColors.inkSoft)),
           ],
         ),
       ),
