@@ -53,6 +53,14 @@ class StorageService {
     }
   }
 
+  /// Owner-only delete of an uploaded image. Best effort: errors are ignored.
+  Future<void> deleteImage(String url) async {
+    if (!url.startsWith('${AppConstants.apiBaseUrl}/')) return;
+    try {
+      await http.delete(Uri.parse(url), headers: _auth.authHeaders(json: false));
+    } catch (_) {}
+  }
+
   Future<DesignReport> saveDesign(DesignReport report) async {
     final res = await http.post(
       Uri.parse('${AppConstants.apiBaseUrl}/api/designs'),

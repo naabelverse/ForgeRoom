@@ -335,6 +335,8 @@ class _ReportScreenState extends State<ReportScreen> {
   }
 
   Widget _footer(DesignReport r) {
+    // A report with a backend id is already in History.
+    final saved = _saved || r.id != null;
     return SafeArea(
       child: Container(
         padding: const EdgeInsets.fromLTRB(
@@ -367,12 +369,12 @@ class _ReportScreenState extends State<ReportScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: ForgeButton(
-                    label: _saved ? 'Saved to history' : 'Save to history',
-                    icon: _saved
+                    label: saved ? 'Saved to history' : 'Save to history',
+                    icon: saved
                         ? Icons.check_circle_outline
                         : Icons.bookmark_add_outlined,
                     loading: _saving,
-                    onPressed: _saved ? null : _save,
+                    onPressed: saved ? null : _save,
                   ),
                 ),
               ],

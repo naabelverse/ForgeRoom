@@ -331,6 +331,13 @@ void main() {
       expect(find.text("How's this design?"), findsOneWidget);
     });
 
+    for (final id in [null, 'd1']) {
+      testWidgets('footer reads ${id == null ? "Save" : "Saved"} to history when id is $id', (tester) async {
+        await open(tester, design(id: id));
+        expect(find.text(id == null ? 'Save to history' : 'Saved to history'), findsOneWidget);
+      });
+    }
+
     testWidgets('Love it submits a liked rating', (tester) async {
       await open(tester, design(id: 'd1'));
       await tester.tap(find.text('Love it'));

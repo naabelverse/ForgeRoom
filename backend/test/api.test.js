@@ -656,6 +656,30 @@ test('private images: upload flag, public 404, owner-only /own', async () => {
   }
 });
 
+test('DELETE /api/images/:id is owner-only', async () => {
+  const Image = require('../models/Image');
+  const real = Image.deleteOne;
+  const IMG = '64b0000000000000000000c1';
+  const calls = [];
+  Image.deleteOne = async (q) => {
+    calls.push(q);
+    return { deletedCount: q._id === IMG && q.userId === USER_ID ? 1 : 0 };
+  };
+  const OTHER_ID = '64b000000000000000000002';
+  const del = (headers) => fetch(`${base}/api/images/${IMG}`, { method: 'DELETE', headers });
+  User.findById = async (id) => ({ _id: id, role: 'user', status: 'active' });
+  try {
+    assert.equal((await del({})).status, 401);
+    assert.equal(calls.length, 0);
+    assert.equal((await del({ Authorization: `Bearer ${signToken(OTHER_ID)}` })).status, 404);
+    assert.equal((await del(auth)).status, 200);
+    assert.deepEqual(calls.at(-1), { _id: IMG, userId: USER_ID });
+  } finally {
+    Image.deleteOne = real;
+    User.findById = activeUser;
+  }
+});
+
 test('DELETE design removes its render and room photo images', async () => {
   const Design = require('../models/Design');
   const Image = require('../models/Image');

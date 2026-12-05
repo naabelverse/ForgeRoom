@@ -313,6 +313,8 @@ class DesignFlowProvider extends ChangeNotifier {
   Future<DesignReport?> saveCurrentReport() async {
     final r = report;
     if (r == null) return null;
+    // Already saved (opened from History, or saved once): never POST a copy.
+    if (r.id != null) return r;
     var toSave = r;
     // Owner-only copy of the room photo, only for a fresh design (History
     // reports have no localId). Any failure saves without it.
@@ -323,7 +325,15 @@ class DesignFlowProvider extends ChangeNotifier {
         if (url != null) toSave = r.copyWith(roomPhotoUrl: url);
       } catch (_) {}
     }
-    final saved = await storage.saveDesign(toSave);
+    final DesignReport saved;
+    try {
+      saved = await storage.saveDesign(toSave);
+    } catch (_) {
+      // Don't leave the private photo behind when the design didn't save.
+      final url = toSave.roomPhotoUrl;
+      if (url != null && url != r.roomPhotoUrl) await storage.deleteImage(url);
+      rethrow;
+    }
     // Carry the client localId across the backend round-trip (the saved report
     // is rebuilt from the server response, which never sees localId) so the
     // notifications feed can match this save to its unsaved completion row.
