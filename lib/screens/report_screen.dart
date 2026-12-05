@@ -519,8 +519,8 @@ class _BeforeAfterState extends State<_BeforeAfter> {
           onTap: () => setState(() => _showBefore = before),
           child: AnimatedContainer(
             duration: ForgeMotion.fast,
-            height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            height: 48, // run 16 (aminah): 36 dp was under the tap target
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             alignment: Alignment.center,
             decoration: BoxDecoration(
                 color: selected ? ForgeColors.forgeCream : Colors.transparent,
