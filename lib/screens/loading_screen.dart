@@ -118,9 +118,9 @@ class _LoadingScreenState extends State<LoadingScreen> {
                     liveRegion: true,
                     label: 'Designing your room. Step ${i + 1} of 4, ${_stages[i].$2}. ${_stages[i].$3}',
                     excludeSemantics: true,
-                    child: SizedBox(
-                      height: 140,
-                      width: double.infinity,
+                    // A floor, not a fixed height: large text (font scale 1.3+) needs more room.
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 140, minWidth: double.infinity),
                       child: AnimatedSwitcher(
                         duration: swap,
                         switchInCurve: ForgeMotion.easeOut,
@@ -135,6 +135,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
                         ),
                         child: Column(
                           key: ValueKey(i),
+                          mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text('Step ${i + 1} of 4', style: ForgeType.ui(fontSize: 13, fontWeight: FontWeight.w700, color: ForgeColors.inkSoft)),

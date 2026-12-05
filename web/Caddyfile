@@ -14,7 +14,8 @@
 
 :{$PORT:80} {
 	header {
-		Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: https: *; style-src 'self' 'unsafe-inline' https: *; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https: *; font-src 'self' data: https: *; connect-src 'self' data: blob: https: *; media-src 'self' blob: https: *; worker-src 'self' blob:; object-src 'none'; frame-src 'self' https: *;"
+		# 'unsafe-eval': the printing package's PdfPreview calls window.eval on web; without it the PDF preview shows "Unable to display the document".
+		Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: https: *; style-src 'self' 'unsafe-inline' https: *; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https: *; font-src 'self' data: https: *; connect-src 'self' data: blob: https: *; media-src 'self' blob: https: *; worker-src 'self' blob:; object-src 'none'; frame-src 'self' https: *;"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		X-Content-Type-Options "nosniff"
 	}

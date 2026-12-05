@@ -175,13 +175,39 @@ class PasswordToggle extends StatelessWidget {
 }
 
 /// Inline error under a form: tinted, with an icon so colour is not the only
-/// signal, announced to screen readers.
-class ErrorNote extends StatelessWidget {
+/// signal, announced to screen readers. It scrolls itself into view when it
+/// appears or changes: on a long form it would otherwise show below the fold.
+class ErrorNote extends StatefulWidget {
   const ErrorNote(this.message, {super.key});
   final String message;
 
   @override
+  State<ErrorNote> createState() => _ErrorNoteState();
+}
+
+class _ErrorNoteState extends State<ErrorNote> {
+  @override
+  void initState() {
+    super.initState();
+    _reveal();
+  }
+
+  @override
+  void didUpdateWidget(ErrorNote old) {
+    super.didUpdateWidget(old);
+    if (old.message != widget.message) _reveal();
+  }
+
+  void _reveal() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        Scrollable.ensureVisible(context,
+            alignment: 0.5,
+            duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 250));
+      });
+
+  @override
   Widget build(BuildContext context) {
+    final message = widget.message;
     return Semantics(
       liveRegion: true,
       child: Container(
