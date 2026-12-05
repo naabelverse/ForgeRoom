@@ -17,45 +17,34 @@ class LandingScreen extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Scaffold(
       body: SafeArea(
-        // Fills the screen when it fits; scrolls on a short screen or with
-        // large text, so the buttons stay reachable.
-        child: CustomScrollView(
-          slivers: [
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(ForgeSpace.gutter, ForgeSpace.lg, ForgeSpace.gutter, ForgeSpace.lg),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text('ForgeRoom',
-                        style: ForgeType.display(
-                            fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: ForgeColors.ink)),
-                    const SizedBox(height: ForgeSpace.xl),
-                    Text('Photograph a room.\nShop the redesign.', style: text.displayMedium),
-                    const SizedBox(height: ForgeSpace.md),
-                    Text(
-                      'ForgeRoom reads your photo, suggests a style that suits it, and lists real IKEA pieces to make it happen.',
-                      style: text.bodyLarge?.copyWith(color: ForgeColors.inkSoft),
-                    ),
-                    const SizedBox(height: ForgeSpace.xl),
-                    Expanded(child: ForgeAnimations.fadeInUp(const _SampleCard())),
-                    const SizedBox(height: ForgeSpace.xl),
-                    ForgeButton(
-                      label: 'Create an account',
-                      onPressed: () => Navigator.push(context, ForgeAnimations.fadeThrough(const RegisterScreen())),
-                    ),
-                    const SizedBox(height: ForgeSpace.sm),
-                    ForgeButton(
-                      label: 'Log in',
-                      style: ForgeButtonStyle.outline,
-                      onPressed: () => Navigator.push(context, ForgeAnimations.fadeThrough(const LoginScreen())),
-                    ),
-                  ],
-                ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(ForgeSpace.gutter, ForgeSpace.lg, ForgeSpace.gutter, ForgeSpace.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('ForgeRoom', style: ForgeType.display(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: -0.4, color: ForgeColors.ink)),
+              const SizedBox(height: ForgeSpace.xl),
+              Text('Photograph a room.\nShop the redesign.', style: text.displayMedium),
+              const SizedBox(height: ForgeSpace.md),
+              Text(
+                'ForgeRoom reads your photo, suggests a style that suits it, and lists real IKEA pieces to make it happen.',
+                style: text.bodyLarge?.copyWith(color: ForgeColors.inkSoft),
               ),
-            ),
-          ],
+              const SizedBox(height: ForgeSpace.xl),
+              Expanded(child: ForgeAnimations.fadeInUp(const _SampleCard())),
+              const SizedBox(height: ForgeSpace.xl),
+              ForgeButton(
+                label: 'Create an account',
+                onPressed: () => Navigator.push(context, ForgeAnimations.fadeThrough(const RegisterScreen())),
+              ),
+              const SizedBox(height: ForgeSpace.sm),
+              ForgeButton(
+                label: 'Log in',
+                style: ForgeButtonStyle.outline,
+                onPressed: () => Navigator.push(context, ForgeAnimations.fadeThrough(const LoginScreen())),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -123,8 +112,7 @@ class _SampleCard extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Text('Mid-Century Modern',
-                      style: ForgeType.ui(fontSize: 15, fontWeight: FontWeight.w700, color: ForgeColors.ink)),
+                  child: Text('Mid-Century Modern', style: ForgeType.ui(fontSize: 15, fontWeight: FontWeight.w700, color: ForgeColors.ink)),
                 ),
                 Text('5 colours from this room', style: ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft)),
               ],
