@@ -40,7 +40,7 @@ class QuotaPill extends StatelessWidget {
     return Semantics(
       container: true, // its own node, not merged into the page header
       button: true,
-      label: '${b.remaining} ${b.isPro ? 'Pro' : 'free'} designs left. See plans',
+      label: '${b.remaining} ${b.isPro ? 'Pro' : 'free'} design${b.remaining == 1 ? '' : 's'} left. See plans',
       excludeSemantics: true, // drops the InkWell's tap action, so give it here
       onTap: () => showPaywall(context, b),
       child: InkWell(

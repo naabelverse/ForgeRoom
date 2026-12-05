@@ -268,7 +268,7 @@ class GoogleButton extends StatelessWidget {
             errorBuilder: (_, __, ___) => const Icon(Icons.g_mobiledata, size: 22),
           ),
           const SizedBox(width: ForgeSpace.md - 2),
-          const Text('Continue with Google'),
+          const Flexible(child: Text('Continue with Google', textAlign: TextAlign.center)),
         ],
       ),
     );
@@ -312,7 +312,7 @@ class AuthSwitchLink extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Text(prompt, style: ForgeType.ui(fontSize: 14.5, color: ForgeColors.inkSoft)),
+        Flexible(child: Text(prompt, style: ForgeType.ui(fontSize: 14.5, color: ForgeColors.inkSoft))),
         TextButton(onPressed: onTap, child: Text(action)),
       ],
     );

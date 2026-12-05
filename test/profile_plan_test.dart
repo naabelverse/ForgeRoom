@@ -123,6 +123,19 @@ void main() {
     }, () => mock(pro));
   });
 
+  // Tester finding: the ticket looked like a card but did nothing when tapped.
+  for (final (name, plan) in [('free', _free), ('pro', _pro)]) {
+    testWidgets('tapping the $name ticket opens the plans sheet', (tester) async {
+      final billing = {...plan, 'canBuy': false};
+      await http.runWithClient(() async {
+        await open(tester, billing);
+        await tester.tap(find.byType(PassTicket));
+        await tester.pumpAndSettle();
+        expect(find.byType(BottomSheet), findsOneWidget);
+      }, () => mock(billing));
+    });
+  }
+
   testWidgets('admin sees only the plan name', (tester) async {
     final admin = {..._free, 'plan': 'admin', 'quota': null, 'used': null, 'remaining': null};
     await http.runWithClient(() async {

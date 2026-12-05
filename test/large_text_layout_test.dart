@@ -2,6 +2,8 @@
 // overflow at font scale 1.3 on a small phone, and a sign-up error shown
 // below the fold.
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,6 +11,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:forgeroom/providers/design_flow_provider.dart';
 import 'package:forgeroom/screens/landing_screen.dart';
 import 'package:forgeroom/screens/loading_screen.dart';
+import 'package:forgeroom/screens/register_screen.dart';
+import 'package:forgeroom/providers/auth_notifier.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:forgeroom/services/auth_service.dart';
 import 'package:forgeroom/utils/theme.dart';
 import 'package:forgeroom/widgets/auth_widgets.dart';
@@ -66,6 +71,30 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byType(Image), findsOneWidget);
     expect(tester.getBottomRight(find.text('Log in')).dy, lessThanOrEqualTo(780));
+  });
+
+  testWidgets('terms dialog shows Decline whole at font scale 1.3', (tester) async {
+    dotenv.testLoad();
+    smallPhoneLargeText(tester);
+    await tester.pumpWidget(ChangeNotifierProvider(
+      create: (_) => AuthNotifier(AuthService()),
+      child: MaterialApp(theme: AppTheme.light(), home: const RegisterScreen()),
+    ));
+    final box = find.byType(Checkbox).first;
+    await tester.ensureVisible(box);
+    await tester.tap(box);
+    await tester.pumpAndSettle();
+    // The test font draws square glyphs, about twice as wide as Albert Sans;
+    // load the real face (Bold, a little wider than the button's weight)
+    // under the button's family so the width is the phone's.
+    RenderParagraph decline() => tester.renderObject<RenderParagraph>(find.text('Decline'));
+    final family = decline().text.style!.fontFamily!;
+    await tester.runAsync(() => (FontLoader(family)
+          ..addFont(rootBundle.load('assets/fonts/AlbertSans-Bold.ttf')))
+        .load());
+    await tester.binding.handleSystemMessage({'type': 'fontsChange'});
+    await tester.pumpAndSettle();
+    expect(decline().didExceedMaxLines, isFalse, reason: 'Decline is cut off');
   });
 
   testWidgets('an error note below the fold scrolls itself into view', (tester) async {
