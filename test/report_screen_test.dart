@@ -111,7 +111,7 @@ void main() {
     });
   }
 
-  testWidgets('before photo covers only its side of the split', (tester) async {
+  testWidgets('Before shows the whole photo, not a split', (tester) async {
     tester.view.physicalSize = const Size(390, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -145,9 +145,11 @@ void main() {
     ));
 
     final photo = find.byWidgetPredicate((w) => w is Image && w.image is MemoryImage);
-    final clip = tester.getSize(find.ancestor(of: photo, matching: find.byType(ClipRect)).first);
+    expect(photo, findsNothing); // opens on the whole render
+    await tester.tap(find.text('Before'));
+    await tester.pump(const Duration(milliseconds: 300));
     final frame = tester.getSize(find.ancestor(of: photo, matching: find.byType(AspectRatio)).first);
-    expect(clip.width, closeTo(frame.width / 2, 1)); // split starts at 50%
+    expect(tester.getSize(photo).width, closeTo(frame.width, 1));
     await tester.pump(const Duration(seconds: 5)); // let entrance animations finish
   });
 
@@ -502,11 +504,19 @@ void main() {
       expect(find.text('Thanks for your rating.'), findsNothing);
     });
 
-    testWidgets('a saved design shows its stored room photo in Before/After', (tester) async {
+    // Run 15 (farid 20 vs 30): the 50 % slider hid the bed in the render's
+    // left half. The user picked B: the whole render first, a Before/After switch.
+    testWidgets('Before/After opens on the whole render; Before shows the stored photo', (tester) async {
       await open(tester, design(id: 'd1', photo: 'https://x/room.jpg'));
-      expect(find.byWidgetPredicate((w) => w is Image && w.image is MemoryImage),
-          findsWidgets);
-      expect(find.text('Before'), findsOneWidget);
+      final photo = find.byWidgetPredicate((w) => w is Image && w.image is MemoryImage);
+      expect(photo, findsNothing);
+      expect(find.byType(Slider), findsNothing);
+      await tester.tap(find.text('Before'));
+      await tester.pumpAndSettle();
+      expect(photo, findsOneWidget);
+      await tester.tap(find.text('After'));
+      await tester.pumpAndSettle();
+      expect(photo, findsNothing);
     });
 
     testWidgets('a failed photo fetch shows the render only', (tester) async {

@@ -476,8 +476,9 @@ class _ReportScreenState extends State<ReportScreen> {
   }
 }
 
-/// The render, with the original photo laid over its left part when there is
-/// one: drag (or tap) to move the split.
+/// The render, whole; when there is an original photo, a Before/After switch
+/// shows one or the other. Run 15 (farid 20 vs 30): a 50 % slider hid the
+/// render's left half, so the user picked this over a slider.
 class _BeforeAfter extends StatefulWidget {
   const _BeforeAfter(
       {required this.afterUrl,
@@ -492,7 +493,7 @@ class _BeforeAfter extends StatefulWidget {
 }
 
 class _BeforeAfterState extends State<_BeforeAfter> {
-  double _split = 0.5;
+  bool _showBefore = false;
   // The render matches the photo's aspect, so frame both at it and the whole room shows.
   double _aspect = 350 / 320;
 
@@ -508,7 +509,30 @@ class _BeforeAfterState extends State<_BeforeAfter> {
     }
   }
 
-  void _set(double v) => setState(() => _split = v.clamp(0.0, 1.0));
+  Widget _segment(String label, bool selected, bool before) => Semantics(
+        button: true,
+        selected: selected,
+        excludeSemantics: true,
+        label: label,
+        onTap: () => setState(() => _showBefore = before),
+        child: GestureDetector(
+          onTap: () => setState(() => _showBefore = before),
+          child: AnimatedContainer(
+            duration: ForgeMotion.fast,
+            height: 36,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+                color: selected ? ForgeColors.forgeCream : Colors.transparent,
+                borderRadius: BorderRadius.circular(999)),
+            child: Text(label,
+                style: ForgeType.ui(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: selected ? ForgeColors.ink : ForgeColors.forgeCream)),
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -530,90 +554,27 @@ class _BeforeAfterState extends State<_BeforeAfter> {
         aspectRatio: _aspect,
         child: before == null
             ? after
-            : LayoutBuilder(builder: (context, box) {
-                final w = box.maxWidth, h = box.maxHeight, x = _split * w;
-                return Semantics(
-                  slider: true,
-                  label: 'Compare before and after',
-                  value: '${(_split * 100).round()}% before',
-                  increasedValue:
-                      '${((_split + 0.1).clamp(0.0, 1.0) * 100).round()}% before',
-                  decreasedValue:
-                      '${((_split - 0.1).clamp(0.0, 1.0) * 100).round()}% before',
-                  onIncrease: () => _set(_split + 0.1),
-                  onDecrease: () => _set(_split - 0.1),
-                  child: GestureDetector(
-                    onHorizontalDragUpdate: (d) => _set(d.localPosition.dx / w),
-                    onTapDown: (d) => _set(d.localPosition.dx / w),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        after,
-                        // Outer Align loosens StackFit.expand's tight size; without
-                        // it widthFactor is ignored and the photo hides the render.
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: ClipRect(
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              widthFactor: _split,
-                              child: SizedBox(
-                                  width: w,
-                                  height: h,
-                                  child: Image.memory(before, fit: BoxFit.cover)),
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                            left: x - 1,
-                            top: 0,
-                            bottom: 0,
-                            width: 2,
-                            child: const ColoredBox(
-                                color: ForgeColors.forgeCream)),
-                        Positioned(
-                          left: x - 20,
-                          top: h / 2 - 20,
-                          child: Container(
-                            width: 40,
-                            height: 40,
-                            decoration: const BoxDecoration(
-                                color: ForgeColors.forgeCream,
-                                shape: BoxShape.circle),
-                            child: const Icon(Icons.swap_horiz,
-                                size: 22, color: ForgeColors.ink),
-                          ),
-                        ),
-                        const Positioned(
-                            top: 12, left: 12, child: _PhotoLabel('Before')),
-                        const Positioned(
-                            top: 12, right: 12, child: _PhotoLabel('After')),
-                      ],
+            : Stack(
+                fit: StackFit.expand,
+                children: [
+                  _showBefore ? Image.memory(before, fit: BoxFit.cover) : after,
+                  Positioned(
+                    top: 10,
+                    right: 10,
+                    child: Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                          color: ForgeColors.ink.withValues(alpha: 0.78),
+                          borderRadius: BorderRadius.circular(999)),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        _segment('Before', _showBefore, true),
+                        _segment('After', !_showBefore, false),
+                      ]),
                     ),
                   ),
-                );
-              }),
+                ],
+              ),
       ),
-    );
-  }
-}
-
-class _PhotoLabel extends StatelessWidget {
-  const _PhotoLabel(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-          color: ForgeColors.ink.withValues(alpha: 0.78),
-          borderRadius: BorderRadius.circular(999)),
-      child: Text(text,
-          style: ForgeType.ui(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: ForgeColors.forgeCream)),
     );
   }
 }
