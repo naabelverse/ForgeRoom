@@ -37,6 +37,55 @@ class ForgeBottomNav extends StatelessWidget {
   }
 }
 
+/// The nav pill while the design form is open: a close button, then the form's
+/// main action. Takes the nav's place so the form keeps one bottom bar.
+class ForgeActionNav extends StatelessWidget {
+  const ForgeActionNav({super.key, this.onClose, required this.child});
+  final VoidCallback? onClose;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 68),
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(color: ForgeColors.ink, borderRadius: BorderRadius.circular(34)),
+          child: Row(
+            children: [
+              if (onClose != null) ...[
+                Semantics(
+                  button: true,
+                  label: 'Close design',
+                  excludeSemantics: true,
+                  child: Pressable(
+                    scale: 0.94,
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      onClose!();
+                    },
+                    child: Container(
+                      width: 56,
+                      height: 56,
+                      decoration: const BoxDecoration(color: ForgeColors.forgeCharcoal, shape: BoxShape.circle),
+                      child: const Icon(Icons.close_rounded, color: ForgeColors.forgeCream, size: 26),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+              Expanded(child: child),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _NavItem extends StatelessWidget {
   const _NavItem({
     required this.icon,

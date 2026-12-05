@@ -8,7 +8,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:forgeroom/models/design_report.dart';
 import 'package:forgeroom/providers/design_flow_provider.dart';
+import 'package:forgeroom/providers/notifications_provider.dart';
+import 'package:forgeroom/screens/report_screen.dart';
 import 'package:forgeroom/screens/landing_screen.dart';
 import 'package:forgeroom/screens/loading_screen.dart';
 import 'package:forgeroom/screens/register_screen.dart';
@@ -125,6 +128,78 @@ void main() {
     // Inset from every edge, not flush against it (it read as spilling out).
     expect(sub.left - card.left, greaterThanOrEqualTo(12), reason: 'subtitle touches the card edge');
     expect(card.bottom - sub.bottom, greaterThanOrEqualTo(12), reason: 'subtitle touches the card bottom');
+  });
+
+  // Run 10, aminah 12, 21, 27: the Generate bar (button, quota, "Still needed")
+  // plus the nav left about 350 of 568 dp for the form.
+  Future<void> pumpForm(WidgetTester tester, {VoidCallback? onClose}) async {
+    dotenv.testLoad();
+    smallPhoneLargeText(tester);
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(ChangeNotifierProvider.value(
+      value: DesignFlowProvider(auth: AuthService()),
+      child: MaterialApp(theme: AppTheme.light(), home: Scaffold(body: SafeArea(child: InputScreen(onClose: onClose ?? () {})))),
+    ));
+    await tester.pumpAndSettle();
+    tester.takeException(); // the test font's square glyphs overflow rows a phone fits
+  }
+
+  testWidgets('create form keeps most of a small phone at font scale 1.3', (tester) async {
+    await pumpForm(tester);
+    await useAlbertSans(tester, ['4 more to add']);
+    expect(find.textContaining('Still needed'), findsNothing);
+    final form = tester.getRect(find.byType(SingleChildScrollView));
+    expect(form.height, greaterThanOrEqualTo(460), reason: 'the bottom bar takes too much of the screen');
+  });
+
+  testWidgets('"N more to add" scrolls to the first missing section; X closes', (tester) async {
+    var closed = false;
+    await pumpForm(tester, onClose: () => closed = true);
+    await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -3000));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.text('Add a photo of the room')).bottom, lessThan(0));
+    await tester.tap(find.text('4 more to add'));
+    await tester.pumpAndSettle();
+    final photo = tester.getRect(find.text('Add a photo of the room'));
+    final form = tester.getRect(find.byType(SingleChildScrollView));
+    expect(photo.top, greaterThanOrEqualTo(form.top));
+    expect(photo.bottom, lessThanOrEqualTo(form.bottom));
+    await tester.tap(find.bySemanticsLabel('Close design'));
+    expect(closed, isTrue);
+  });
+
+  // Run 10, aminah 33, 34: "AI can make mistakes" in the pinned footer pushed
+  // the rating buttons half under it.
+  testWidgets('result footer holds only the buttons at font scale 1.3', (tester) async {
+    smallPhoneLargeText(tester);
+    const r = DesignReport(
+      localId: 'l1',
+      generatedImageUrl: 'https://example.com/r.png',
+      title: 'Bright Scandi Bedroom with Study Nook',
+      roomType: 'Bedroom',
+      style: 'Scandinavian',
+      description: '',
+      dimensions: RoomDimensions(lengthM: 3.5, widthM: 3, heightM: 2.5),
+      vlmAnalysis: '',
+      layoutRecommendations: [],
+      colorPalette: [],
+      decorationIdeas: [],
+      furniture: [],
+    );
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: DesignFlowProvider(auth: AuthService())..viewReport(r)),
+        ChangeNotifierProvider(create: (_) => NotificationsProvider()),
+      ],
+      child: MaterialApp(theme: AppTheme.light(), home: const ReportScreen()),
+    ));
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    tester.takeException();
+    await useAlbertSans(tester, ['Save to history']);
+    final footer = tester.getRect(find.ancestor(of: find.text('Save to history'), matching: find.byType(SafeArea)).first);
+    // Buttons only: 16 + 54 + 16 dp. With the AI line it was about 135 dp.
+    expect(footer.height, lessThanOrEqualTo(90), reason: 'footer pushes the rating card under it');
+    expect(find.descendant(of: find.byType(SafeArea).last, matching: find.textContaining('AI can make mistakes')), findsNothing);
   });
 
   testWidgets('an error note below the fold scrolls itself into view', (tester) async {
