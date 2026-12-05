@@ -199,11 +199,13 @@ class DesignFlowProvider extends ChangeNotifier {
   Future<void> runDesignPipeline() async {
     error = null;
     report = null;
+    // Before the first await: the loading screen builds next frame, and a
+    // done/error/quota stage left by the last run would route it straight on.
+    stage = DesignFlowStage.analyzingImage;
+    notifyListeners();
 
     try {
       auth.generationId = await billing.startGeneration();
-      stage = DesignFlowStage.analyzingImage;
-      notifyListeners();
 
       String vlmAnalysis;
       if (roomPhoto != null) {
