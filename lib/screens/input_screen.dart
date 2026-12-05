@@ -568,17 +568,22 @@ class _PhotoPicker extends StatelessWidget {
         children: [
           AspectRatio(
             aspectRatio: 16 / 7,
-            child: DecoratedBox(
-              decoration: BoxDecoration(color: ForgeColors.chalk, borderRadius: BorderRadius.circular(ForgeRadius.control)),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.add_a_photo_outlined, size: 28, color: ForgeColors.ink),
-                  const SizedBox(height: ForgeSpace.sm),
-                  Text('Add a photo of the room', style: ForgeType.ui(fontSize: 16, fontWeight: FontWeight.w700, color: ForgeColors.ink)),
-                  const SizedBox(height: 2),
-                  Text('Required, so the result fits your space.', style: ForgeType.ui(fontSize: 13.5, color: ForgeColors.inkSoft)),
-                ],
+            child: Material(
+              color: ForgeColors.chalk,
+              borderRadius: BorderRadius.circular(ForgeRadius.control),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: onGallery, // the card looks tappable; Gallery is the common pick
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.add_a_photo_outlined, size: 28, color: ForgeColors.ink),
+                    const SizedBox(height: ForgeSpace.sm),
+                    Text('Add a photo of the room', style: ForgeType.ui(fontSize: 16, fontWeight: FontWeight.w700, color: ForgeColors.ink)),
+                    const SizedBox(height: 2),
+                    Text('Required, so the result fits your space.', style: ForgeType.ui(fontSize: 13.5, color: ForgeColors.inkSoft)),
+                  ],
+                ),
               ),
             ),
           ),

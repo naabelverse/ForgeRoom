@@ -2786,7 +2786,13 @@ class _PlanSectionState extends State<_PlanSection> {
       padding: const EdgeInsets.only(bottom: 14),
       child: _MenuSection(
         title: 'Plan',
-        header: ticket,
+        header: ticket == null
+            ? null
+            : Semantics(
+                button: true,
+                label: 'See plans',
+                child: GestureDetector(onTap: () => showPaywall(context, b), child: ticket),
+              ),
         items: [
           if (ticket == null)
           Container(

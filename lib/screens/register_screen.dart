@@ -387,7 +387,6 @@ class _TermsDialogState extends State<_TermsDialog> {
                       ),
                       const SizedBox(width: ForgeSpace.md),
                       Expanded(
-                        flex: 2,
                         child: ForgeButton(label: 'I agree', onPressed: _canAgree ? () => Navigator.of(context).pop(true) : null),
                       ),
                     ],

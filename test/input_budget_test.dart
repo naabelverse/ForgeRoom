@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -58,5 +59,24 @@ void main() {
     await tap('No limit');
     expect(flow.budgetRm, isNull);
     expect(flow.hasUnsavedInput, isFalse);
+  });
+
+  // Tester finding: the empty photo card looked tappable but did nothing.
+  testWidgets('tapping the empty photo card opens the gallery', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final calls = <MethodCall>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/image_picker'), (c) async {
+      calls.add(c);
+      return null;
+    });
+    await tester.pumpWidget(ChangeNotifierProvider.value(
+      value: DesignFlowProvider(auth: AuthService()),
+      child: const MaterialApp(home: Scaffold(body: InputScreen())),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add a photo of the room'));
+    await tester.pumpAndSettle();
+    expect(calls.single.arguments['source'], 1); // ImageSource.gallery
   });
 }

@@ -116,7 +116,7 @@ void main() {
     expect(find.text('1 left'), findsOneWidget);
     expect(find.text('Uses your last free design this month'), findsOneWidget);
     final sem = tester.ensureSemantics();
-    expect(tester.getSemantics(find.byType(QuotaPill)), isSemantics(label: '1 free designs left. See plans', isButton: true, hasTapAction: true));
+    expect(tester.getSemantics(find.byType(QuotaPill)), isSemantics(label: '1 free design left. See plans', isButton: true, hasTapAction: true));
     sem.dispose();
     await tester.tap(find.text('1 left'));
     await tester.pumpAndSettle();
