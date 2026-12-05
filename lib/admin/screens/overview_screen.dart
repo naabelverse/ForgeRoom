@@ -188,7 +188,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
               ]),
               const SizedBox(height: 8),
               BarList([for (final e in ratingReasons.entries) (e.value, (reasons[e.key] as num?) ?? 0)],
-                  labelWidth: 130),
+                  labelWidth: 200),
               const SizedBox(height: 12),
               PillButton(
                   label: 'View all',
