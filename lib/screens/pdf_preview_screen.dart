@@ -95,7 +95,9 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
             children: [
               Row(
                 children: [
+                  // Run 12 (aminah, x1.3): halves cut "Download" to "Downlo...".
                   Expanded(
+                    flex: 6,
                     child: SizedBox(
                       height: 52,
                       child: ForgeButton(
@@ -108,6 +110,7 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(
+                    flex: 5,
                     child: SizedBox(
                       height: 52,
                       child: ForgeButton(
