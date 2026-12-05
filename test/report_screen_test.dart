@@ -249,7 +249,7 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
   });
 
-  testWidgets('the Share icon opens the PDF preview', (tester) async {
+  testWidgets('Share opens the share sheet; PDF plan opens the PDF preview', (tester) async {
     tester.view.physicalSize = const Size(390, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -274,9 +274,15 @@ void main() {
       child: const MaterialApp(home: ReportScreen()),
     ));
     await tester.tap(find.byTooltip('Share design'));
+    await tester.pumpAndSettle();
+    // No render url: the sheet says so and Share image stays off.
+    expect(find.text('Share your design'), findsOneWidget);
+    expect(find.text("The image isn't available right now."), findsOneWidget);
+    await tester.tap(find.text('PDF plan'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(PdfPreviewScreen), findsOneWidget);
+    expect(find.text('Share your design'), findsNothing);
   });
 
   group('rating and stored room photo', () {
