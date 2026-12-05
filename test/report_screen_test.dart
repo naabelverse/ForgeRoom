@@ -324,10 +324,25 @@ void main() {
 
     setUp(() {
       _rated = rated..clear();
+      _savedCount = 0;
       _png = png;
     });
 
-    testWidgets('rating card is hidden until the design is saved', (tester) async {
+    // Runs 8 and 9 (farid): the rating was only reachable after Save.
+    testWidgets('rating a fresh design saves it first, then rates it', (tester) async {
+      await open(tester, design().copyWith(localId: 'l1'));
+      expect(find.text("How's this design?"), findsOneWidget);
+      expect(find.text('Rating saves it to History.'), findsOneWidget);
+      await tester.tap(find.text('Love it'));
+      await tester.pumpAndSettle();
+      expect(_savedCount, 1);
+      expect(rated.single.liked, isTrue);
+      expect(find.text('Thanks for your rating.'), findsOneWidget);
+      expect(find.text('Saved to history'), findsOneWidget);
+      expect(find.text('Rating saves it to History.'), findsNothing);
+    });
+
+    testWidgets('a report with neither id nor localId shows no rating', (tester) async {
       await open(tester, design());
       expect(find.text("How's this design?"), findsNothing);
     });
@@ -445,6 +460,7 @@ void main() {
 List<DesignRating> _rated = [];
 Uint8List? _png;
 bool _rateThrows = false;
+int _savedCount = 0;
 
 class _RateStorage extends StorageService {
   _RateStorage(this.base) : super(AuthService());
@@ -453,7 +469,13 @@ class _RateStorage extends StorageService {
   Future<DesignReport> rateDesign(String id, DesignRating r) async {
     if (_rateThrows) throw Exception('boom');
     _rated.add(r);
-    return base.copyWith(rating: r);
+    return DesignReport.fromJson({...base.toJson(), '_id': id}).copyWith(rating: r);
+  }
+
+  @override
+  Future<DesignReport> saveDesign(DesignReport r) async {
+    _savedCount++;
+    return DesignReport.fromJson({...r.toJson(), '_id': 'saved-1'});
   }
 
   @override

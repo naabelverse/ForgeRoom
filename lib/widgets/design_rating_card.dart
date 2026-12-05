@@ -5,8 +5,10 @@ import '../utils/theme.dart';
 
 /// "How's this design?" card: Love it submits at once, Not quite asks why first.
 class DesignRatingCard extends StatefulWidget {
-  const DesignRatingCard({super.key, required this.rating, required this.onSubmit});
+  const DesignRatingCard({super.key, required this.rating, required this.onSubmit, this.note});
   final DesignRating? rating;
+  /// Small line under the title, e.g. that rating also saves the design.
+  final String? note;
   final Future<void> Function(DesignRating) onSubmit;
 
   @override
@@ -105,6 +107,10 @@ class _DesignRatingCardState extends State<DesignRatingCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text("How's this design?", style: text.titleMedium),
+          if (widget.note != null) ...[
+            const SizedBox(height: 2),
+            Text(widget.note!, style: ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft)),
+          ],
           const SizedBox(height: ForgeSpace.md),
           Row(children: [
             _pill('Love it', _liked == true, _love),

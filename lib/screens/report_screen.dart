@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../models/design_rating.dart';
 import '../models/design_report.dart';
 import '../providers/design_flow_provider.dart';
 import '../providers/notifications_provider.dart';
@@ -62,6 +63,17 @@ class _ReportScreenState extends State<ReportScreen> {
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  /// Runs 8 and 9 (farid): people look for the rating on the fresh result. A
+  /// rating needs a saved design, so rating an unsaved one saves it first.
+  Future<void> _rate(DesignRating rating) async {
+    final flow = context.read<DesignFlowProvider>();
+    if (flow.report?.id == null) {
+      await _save();
+      if (!_saved) throw StateError('design not saved');
+    }
+    await flow.rateCurrentReport(rating);
   }
 
   /// Back and X both come here. A fresh design that is not in History yet
@@ -170,11 +182,13 @@ class _ReportScreenState extends State<ReportScreen> {
                   ),
                   const SizedBox(height: ForgeSpace.lg),
                 ],
-                if (r.id != null) ...[
+                if (r.id != null || r.localId != null) ...[
                   DesignRatingCard(
-                    key: ValueKey(r.id),
+                    // localId survives the save, so the card keeps its state.
+                    key: ValueKey(r.localId ?? r.id),
                     rating: r.rating,
-                    onSubmit: flow.rateCurrentReport,
+                    note: _saved || r.id != null ? null : 'Rating saves it to History.',
+                    onSubmit: _rate,
                   ),
                   const SizedBox(height: ForgeSpace.xl),
                 ] else if (r.generatedImageUrl?.isNotEmpty ?? false)
