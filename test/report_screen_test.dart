@@ -511,6 +511,11 @@ void main() {
       final photo = find.byWidgetPredicate((w) => w is Image && w.image is MemoryImage);
       expect(photo, findsNothing);
       expect(find.byType(Slider), findsNothing);
+      // Run 16 (aminah 43): the segments were 36 dp, under the 48 dp target.
+      for (final t in ['Before', 'After']) {
+        final seg = find.ancestor(of: find.text(t), matching: find.byType(AnimatedContainer)).first;
+        expect(tester.getSize(seg).height, greaterThanOrEqualTo(48), reason: '$t tap target');
+      }
       await tester.tap(find.text('Before'));
       await tester.pumpAndSettle();
       expect(photo, findsOneWidget);
