@@ -110,7 +110,14 @@ class _HomeScreenState extends State<HomeScreen> {
           _setTab(2);
         },
       ),
-      InputScreen(onClose: _closeDesign),
+      // Leaving a result goes Home; switching tab drops the form's fields.
+      InputScreen(
+        onClose: _closeDesign,
+        onResultLeft: () {
+          context.read<DesignFlowProvider>().reset();
+          _setTab(0);
+        },
+      ),
       HistoryScreen(onStartDesign: () => _setTab(2), scrollController: _scrollControllers[3]),
       ProfileScreen(scrollController: _scrollControllers[4]),
     ];

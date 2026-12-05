@@ -23,7 +23,11 @@ import 'shopping_list_screen.dart';
 enum _Tab { shop, layout, colours, notes }
 
 class ReportScreen extends StatefulWidget {
-  const ReportScreen({super.key});
+  const ReportScreen({super.key, this.onLeft});
+
+  /// Called once this screen has closed (any way out). The design form passes
+  /// it to send people Home with a cleared form (run 12).
+  final VoidCallback? onLeft;
   @override
   State<ReportScreen> createState() => _ReportScreenState();
 }
@@ -132,7 +136,11 @@ class _ReportScreenState extends State<ReportScreen> {
       // An unsaved fresh design asks before back takes it away; see _leave.
       canPop: r == null || _saved || r.id != null,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _leave();
+        if (didPop) {
+          widget.onLeft?.call();
+        } else {
+          _leave();
+        }
       },
       child: Scaffold(
       appBar: AppBar(

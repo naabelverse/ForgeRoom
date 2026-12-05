@@ -355,7 +355,7 @@ void main() {
     });
 
     // Run 7 (farid): back from an unsaved result lost the design, still counted.
-    Future<DesignFlowProvider> openPushed(WidgetTester tester, DesignReport r) async {
+    Future<DesignFlowProvider> openPushed(WidgetTester tester, DesignReport r, {VoidCallback? onLeft}) async {
       tester.view.physicalSize = const Size(390, 1600);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -367,7 +367,7 @@ void main() {
         ],
         child: MaterialApp(
           home: Builder(builder: (c) => TextButton(
-              onPressed: () => Navigator.push(c, MaterialPageRoute(builder: (_) => const ReportScreen())),
+              onPressed: () => Navigator.push(c, MaterialPageRoute(builder: (_) => ReportScreen(onLeft: onLeft))),
               child: const Text('open'))),
         ),
       ));
@@ -408,6 +408,30 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Leave without saving?'), findsNothing);
       expect(find.text('open'), findsOneWidget);
+    });
+
+    // Run 12 (aminah, farid): leaving a result dropped people on a half-filled
+    // form. The user chose: go to Home with the form cleared, so every way out
+    // of the result reports it.
+    testWidgets('onLeft fires on Leave, on back from a saved design, not on Stay', (tester) async {
+      var left = 0;
+      await openPushed(tester, design(), onLeft: () => left++);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Stay'));
+      await tester.pumpAndSettle();
+      expect(left, 0);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Leave'));
+      await tester.pumpAndSettle();
+      expect(left, 1);
+
+      await openPushed(tester, design(id: 'd1'), onLeft: () => left++);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('open'), findsOneWidget);
+      expect(left, 2);
     });
 
     testWidgets('a saved design leaves by back without asking', (tester) async {
