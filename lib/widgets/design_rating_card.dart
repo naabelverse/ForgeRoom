@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../models/design_rating.dart';
 import '../utils/theme.dart';
 
-/// "How's this design?" card: Love it submits at once, Not quite asks why first.
+/// "How's this design?" card: both answers submit at once; Not quite then
+/// asks why, and Send updates the rating with the reasons.
 class DesignRatingCard extends StatefulWidget {
   const DesignRatingCard({super.key, required this.rating, required this.onSubmit, this.note});
   final DesignRating? rating;
@@ -52,6 +53,15 @@ class _DesignRatingCardState extends State<DesignRatingCard> {
     final prev = _liked;
     setState(() => _liked = true);
     _submit(const DesignRating(liked: true), revertTo: prev);
+  }
+
+  /// Run 13 (farid): saves the rating at once, like Love it, so "Rating saves
+  /// it to History." holds for both. Send then adds the reasons.
+  void _notQuite() {
+    if (_liked == false) return;
+    final prev = _liked;
+    setState(() => _liked = false);
+    _submit(const DesignRating(liked: false), revertTo: prev);
   }
 
   void _send() => _submit(DesignRating(
@@ -115,10 +125,7 @@ class _DesignRatingCardState extends State<DesignRatingCard> {
           Row(children: [
             _pill('Love it', _liked == true, _love),
             const SizedBox(width: ForgeSpace.sm),
-            _pill('Not quite', _liked == false, () => setState(() {
-                  _liked = false;
-                  _thanks = false;
-                })),
+            _pill('Not quite', _liked == false, _notQuite),
           ]),
           if (_liked == false) ...[
             const SizedBox(height: ForgeSpace.md),
