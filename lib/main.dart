@@ -15,10 +15,14 @@ import 'utils/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  try {
-    await dotenv.load(fileName: '.env');
-  } catch (_) {
-    // .env optional in dev
+  // Release builds pass API_BASE_URL with --dart-define, and the web server hides
+  // dotfiles, so loading .env there only cost a 404 (agent testers, runs 8 and 9).
+  if (const String.fromEnvironment('API_BASE_URL').isEmpty) {
+    try {
+      await dotenv.load(fileName: '.env');
+    } catch (_) {
+      // .env optional in dev
+    }
   }
 
   // Preload the splash fonts so they render on the first frame with correct
