@@ -56,7 +56,11 @@ class Billing {
         quota: j['quota'] as int?,
         used: j['used'] as int?,
         remaining: j['remaining'] as int?,
-        resetsAt: _date(j['resetsAt']),
+        // The free month resets at midnight KL (UTC+8). Keep that wall-clock
+        // date (as a UTC DateTime) so every time zone shows "1 Jan".
+        resetsAt: j['resetsAt'] == null
+            ? null
+            : DateTime.parse(j['resetsAt'] as String).toUtc().add(const Duration(hours: 8)),
         proUntil: _date(j['proUntil']),
         price: j['price'].toString(),
         paymentsEnabled: j['paymentsEnabled'] == true,

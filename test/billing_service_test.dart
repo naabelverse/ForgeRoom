@@ -13,6 +13,16 @@ void main() {
   dotenv.testLoad();
   final svc = BillingService(AuthService());
 
+  // Tester finding (run 6): the free reset is midnight KL on the 1st
+  // (16:00Z the day before), so a phone outside UTC+8 showed "Resets 31 Dec".
+  test('resetsAt is the KL calendar date, whatever the phone time zone', () {
+    final b = Billing.fromJson({
+      'plan': 'free', 'quota': 2, 'used': 0, 'remaining': 2,
+      'resetsAt': '2026-12-31T16:00:00.000Z', 'price': '9.90',
+    });
+    expect(b.resetsAt, DateTime.utc(2027, 1, 1));
+  });
+
   test('startGeneration returns the id on 201', () async {
     final id = await http.runWithClient(
         svc.startGeneration,
