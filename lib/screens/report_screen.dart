@@ -33,6 +33,7 @@ class _ReportScreenState extends State<ReportScreen> {
   bool _saved = false;
   String? _saveError;
   _Tab _tab = _Tab.shop;
+  bool _notesOpen = false;
   // The stored room photo of a saved design, fetched once per report id.
   String? _photoFor;
   Uint8List? _storedPhoto;
@@ -344,35 +345,57 @@ class _ReportScreenState extends State<ReportScreen> {
           ],
           if (r.vlmAnalysis.isNotEmpty) ...[
             const _Title('What ForgeRoom saw'),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (before != null) ...[
-                  Column(
-                    children: [
-                      ClipRRect(
-                        borderRadius:
-                            BorderRadius.circular(ForgeRadius.control),
-                        child: Image.memory(before,
-                            width: 76,
-                            height: 76,
-                            fit: BoxFit.cover,
-                            semanticLabel: 'Your original room photo'),
-                      ),
-                      const SizedBox(height: 6),
-                      Text('Your photo',
-                          style: ForgeType.ui(
-                              fontSize: 12, color: ForgeColors.inkSoft)),
-                    ],
-                  ),
-                  const SizedBox(width: 14),
+            // Runs 9 (farid): one long block beside a thumbnail read as a raw
+            // dump with an empty left strip. Photo on its own row, the text
+            // grouped by its "Label:" prefixes, the rest behind Show all.
+            if (before != null) ...[
+              Row(children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(ForgeRadius.control),
+                  child: Image.memory(before,
+                      width: 56,
+                      height: 56,
+                      fit: BoxFit.cover,
+                      semanticLabel: 'Your original room photo'),
+                ),
+                const SizedBox(width: 12),
+                Text('From your photo',
+                    style: ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft)),
+              ]),
+              const SizedBox(height: ForgeSpace.md),
+            ],
+            ...() {
+              final groups = groupAnalysis(r.vlmAnalysis);
+              final shown = _notesOpen ? groups : groups.take(2);
+              return [
+                for (final (label, lines) in shown) ...[
+                  if (label.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8, bottom: 4),
+                      child: Text(label,
+                          style: ForgeType.ui(fontSize: 15, fontWeight: FontWeight.w600)),
+                    ),
+                  for (final l in lines)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('•  ', style: text.bodyLarge?.copyWith(color: ForgeColors.inkSoft)),
+                        Expanded(
+                            child: Text(l,
+                                style: text.bodyLarge?.copyWith(color: ForgeColors.inkSoft))),
+                      ]),
+                    ),
                 ],
-                Expanded(
-                    child: Text(r.vlmAnalysis,
-                        style: text.bodyLarge
-                            ?.copyWith(color: ForgeColors.inkSoft))),
-              ],
-            ),
+                if (groups.length > 2)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      onPressed: () => setState(() => _notesOpen = !_notesOpen),
+                      child: Text(_notesOpen ? 'Show less' : 'Show all (${groups.length} sections)'),
+                    ),
+                  ),
+              ];
+            }(),
           ],
           if (r.decorationIdeas.isEmpty && r.vlmAnalysis.isEmpty) ...[
             const SizedBox(height: ForgeSpace.xl),
@@ -705,6 +728,29 @@ class _TabBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Splits the photo analysis into (label, lines) groups, in order. Lines like
+/// "Fixed features: White skirting boards…" share the group "Fixed features";
+/// a line with no label joins the group before it (or a group with no label).
+@visibleForTesting
+List<(String, List<String>)> groupAnalysis(String text) {
+  final label = RegExp(r'^([A-Z][A-Za-z ,&/()-]{1,40}):\s*(.*)$');
+  final groups = <(String, List<String>)>[];
+  for (final raw in text.split('\n')) {
+    final line = raw.trim().replaceFirst(RegExp(r'^[-*•]\s*'), '');
+    if (line.isEmpty) continue;
+    final m = label.firstMatch(line);
+    final name = m?.group(1)?.trim();
+    final body = m == null ? line : m.group(2)!.trim();
+    if (name != null && (groups.isEmpty || groups.last.$1 != name)) {
+      groups.add((name, []));
+    } else if (groups.isEmpty) {
+      groups.add(('', []));
+    }
+    if (body.isNotEmpty) groups.last.$2.add(body);
+  }
+  return groups.where((g) => g.$2.isNotEmpty).toList();
 }
 
 class _Title extends StatelessWidget {
