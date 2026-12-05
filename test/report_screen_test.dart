@@ -344,6 +344,22 @@ void main() {
       expect(find.text('Rating saves it to History.'), findsNothing);
     });
 
+    // Run 13 (farid 36, 37): "Rating saves it to History." was only true for
+    // Love it; Not quite waited for Send, so leaving still asked to save.
+    testWidgets('Not quite on a fresh design saves and rates at once; Send adds reasons', (tester) async {
+      await open(tester, design().copyWith(localId: 'l1'));
+      await tester.tap(find.text('Not quite'));
+      await tester.pumpAndSettle();
+      expect(_savedCount, 1);
+      expect(rated.single.liked, isFalse);
+      expect(find.text('Saved to history'), findsOneWidget);
+      await tester.tap(find.text('Over my budget'));
+      await tester.tap(find.text('Send'));
+      await tester.pumpAndSettle();
+      expect(_savedCount, 1);
+      expect(rated.last.reasons, isNotEmpty);
+    });
+
     testWidgets('a report with neither id nor localId shows no rating', (tester) async {
       await open(tester, design());
       expect(find.text("How's this design?"), findsNothing);
@@ -468,9 +484,12 @@ void main() {
       await tester.ensureVisible(find.text('Send'));
       await tester.tap(find.text('Send'));
       await tester.pumpAndSettle(const Duration(seconds: 1));
-      expect(rated.single.liked, false);
-      expect(rated.single.reasons, ['over_budget']);
-      expect(rated.single.comment, 'too pricey');
+      // The tap rates at once (run 13); Send updates it with the reasons.
+      expect(rated.length, 2);
+      expect(rated.first.reasons, isEmpty);
+      expect(rated.last.liked, false);
+      expect(rated.last.reasons, ['over_budget']);
+      expect(rated.last.comment, 'too pricey');
     });
 
     testWidgets('a failed save shows the error and keeps the selection', (tester) async {
