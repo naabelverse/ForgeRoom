@@ -79,4 +79,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(calls.single.arguments['source'], 1); // ImageSource.gallery
   });
+
+  // Tester finding (run 8, farid) and live check: screen readers heard the
+  // size fields with no name.
+  testWidgets('size fields are named for screen readers', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final handle = tester.ensureSemantics();
+    tester.view.physicalSize = const Size(1000, 3200); // the list builds lazily
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(ChangeNotifierProvider.value(
+      value: DesignFlowProvider(auth: AuthService()),
+      child: const MaterialApp(home: Scaffold(body: InputScreen())),
+    ));
+    await tester.pumpAndSettle();
+    for (final name in ['Length', 'Width', 'Height']) {
+      await tester.ensureVisible(find.text(name));
+      await tester.pumpAndSettle();
+      final field = find.descendant(
+          of: find.ancestor(of: find.text(name), matching: find.byType(Column)).first,
+          matching: find.byType(TextField));
+      expect(tester.getSemantics(field),
+          isSemantics(label: name, isTextField: true));
+    }
+    handle.dispose();
+  });
 }

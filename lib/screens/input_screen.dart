@@ -489,7 +489,8 @@ class _DimField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
+    // Merged so screen readers announce the field as "Length", not unnamed.
+    return MergeSemantics(child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: Theme.of(context).textTheme.labelMedium),
@@ -506,7 +507,7 @@ class _DimField extends StatelessWidget {
           ),
         ),
       ],
-    );
+    ));
   }
 }
 
