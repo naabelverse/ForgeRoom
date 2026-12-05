@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forgeroom/admin/screens/overview_screen.dart';
+import 'package:forgeroom/admin/widgets/admin_widgets.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -126,6 +127,20 @@ void main() {
     final fx = statsFixture()..['designRatings'] = {'up': 0, 'down': 0, 'reasons': {}};
     await pumpAdmin(tester, MockClient((req) async => jsonResponse(fx)), overview());
     expect(find.text('No design ratings yet.'), findsOneWidget);
+  });
+
+  testWidgets('design ratings View all opens the Design ratings tab', (tester) async {
+    final fx = statsFixture()
+      ..['designRatings'] = {'up': 1, 'down': 0, 'reasons': {}};
+    var opened = 0;
+    await pumpAdmin(
+        tester,
+        MockClient((req) async => jsonResponse(fx)),
+        OverviewScreen(onNavigate: (_) {}, onOpenDesignRatings: () => opened++, now: DateTime(2026, 11, 29)));
+    final viewAll = find.widgetWithText(PillButton, 'View all');
+    await tester.ensureVisible(viewAll.last);
+    await tester.tap(viewAll.last);
+    expect(opened, 1);
   });
 
   testWidgets('attention tabs filter by kind', (tester) async {

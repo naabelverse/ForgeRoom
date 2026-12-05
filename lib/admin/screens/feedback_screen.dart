@@ -16,7 +16,10 @@ String stars(Object? rating) {
 /// Feedback: rating distribution, star and reviewed filters, and a detail
 /// panel to mark an entry reviewed.
 class FeedbackScreen extends StatefulWidget {
-  const FeedbackScreen({super.key});
+  const FeedbackScreen({super.key, this.designTab = false});
+
+  /// Opens on the Design ratings tab instead of App ratings.
+  final bool designTab;
 
   @override
   State<FeedbackScreen> createState() => _FeedbackScreenState();
@@ -38,6 +41,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> with PagedList<Feedback
   @override
   void initState() {
     super.initState();
+    _designTab = widget.designTab;
     reload();
   }
 
@@ -62,7 +66,9 @@ class _FeedbackScreenState extends State<FeedbackScreen> with PagedList<Feedback
     final stats = (listBody['stats'] as Map?) ?? const {};
     final dist = (stats['distribution'] as List? ?? const [0, 0, 0, 0, 0]).cast<num>();
     return AdminPage(children: [
-      const AdminPageHeader(eyebrow: 'Manage', title: 'Feedback', actions: [ExportButton('feedback')]),
+      // The CSV export covers app ratings only.
+      AdminPageHeader(
+          eyebrow: 'Manage', title: 'Feedback', actions: [if (!_designTab) const ExportButton('feedback')]),
       FilterBar(children: [
         for (final (isDesign, label) in const [(false, 'App ratings'), (true, 'Design ratings')])
           ChoiceChip(
