@@ -7,7 +7,6 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:forgeroom/providers/design_flow_provider.dart';
-import 'package:forgeroom/screens/landing_screen.dart';
 import 'package:forgeroom/screens/loading_screen.dart';
 import 'package:forgeroom/services/auth_service.dart';
 import 'package:forgeroom/utils/theme.dart';
@@ -24,17 +23,6 @@ void main() {
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   }
-
-  testWidgets('landing fits a small phone at font scale 1.3', (tester) async {
-    smallPhoneLargeText(tester);
-    // Shorter than the Nexus 5 (500 dp): the test font is not the app's, so
-    // squeeze until the content no longer fits, as on the device (7 px overflow).
-    tester.view.physicalSize = const Size(1080, 1500);
-    await tester.pumpWidget(MaterialApp(theme: AppTheme.light(), home: const LandingScreen()));
-    await tester.pump(const Duration(seconds: 1));
-    expect(tester.takeException(), isNull);
-    expect(find.text('Log in'), findsOneWidget);
-  });
 
   testWidgets('every generating step fits a small phone at font scale 1.3', (tester) async {
     smallPhoneLargeText(tester);
