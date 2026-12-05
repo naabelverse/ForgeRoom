@@ -566,23 +566,28 @@ class _PhotoPicker extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AspectRatio(
-            aspectRatio: 16 / 7,
+          // A minimum height, not a fixed 16:7: at large text the copy wraps
+          // and needs to grow the card.
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 122),
             child: Material(
               color: ForgeColors.chalk,
               borderRadius: BorderRadius.circular(ForgeRadius.control),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: onGallery, // the card looks tappable; Gallery is the common pick
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(Icons.add_a_photo_outlined, size: 28, color: ForgeColors.ink),
-                    const SizedBox(height: ForgeSpace.sm),
-                    Text('Add a photo of the room', style: ForgeType.ui(fontSize: 16, fontWeight: FontWeight.w700, color: ForgeColors.ink)),
-                    const SizedBox(height: 2),
-                    Text('Required, so the result fits your space.', style: ForgeType.ui(fontSize: 13.5, color: ForgeColors.inkSoft)),
-                  ],
+                child: Padding(
+                  padding: const EdgeInsets.all(ForgeSpace.md),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.add_a_photo_outlined, size: 28, color: ForgeColors.ink),
+                      const SizedBox(height: ForgeSpace.sm),
+                      Text('Add a photo of the room', textAlign: TextAlign.center, style: ForgeType.ui(fontSize: 16, fontWeight: FontWeight.w700, color: ForgeColors.ink)),
+                      const SizedBox(height: 2),
+                      Text('Required, so the result fits your space.', textAlign: TextAlign.center, style: ForgeType.ui(fontSize: 13.5, color: ForgeColors.inkSoft)),
+                    ],
+                  ),
                 ),
               ),
             ),
