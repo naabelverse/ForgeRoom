@@ -16,7 +16,10 @@ import 'report_screen.dart';
 /// itself: photo → plan → furniture → render. A four-part bar shows overall
 /// progress, the current step gets a small looping illustration.
 class LoadingScreen extends StatefulWidget {
-  const LoadingScreen({super.key});
+  const LoadingScreen({super.key, this.onResultLeft});
+
+  /// Handed to the result screen as its onLeft.
+  final VoidCallback? onResultLeft;
 
   @override
   State<LoadingScreen> createState() => _LoadingScreenState();
@@ -49,7 +52,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
                 // Raise the "design ready" notification (OS + in-app) before
                 // routing on to the report.
                 context.read<NotificationsProvider>().onDesignComplete(flow.report);
-                Navigator.pushReplacement(context, ForgeAnimations.fadeThrough(const ReportScreen()));
+                Navigator.pushReplacement(context, ForgeAnimations.fadeThrough(ReportScreen(onLeft: widget.onResultLeft)));
               });
             }
 
