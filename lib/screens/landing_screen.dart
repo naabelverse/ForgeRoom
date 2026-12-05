@@ -30,9 +30,20 @@ class LandingScreen extends StatelessWidget {
                 'ForgeRoom reads your photo, suggests a style that suits it, and lists real IKEA pieces to make it happen.',
                 style: text.bodyLarge?.copyWith(color: ForgeColors.inkSoft),
               ),
-              const SizedBox(height: ForgeSpace.xl),
-              Expanded(child: ForgeAnimations.fadeInUp(const _SampleCard())),
-              const SizedBox(height: ForgeSpace.xl),
+              // The card takes the room left over; on a small phone with large
+              // text there is too little for a useful photo, so it and its
+              // spacing step aside and the buttons stay on screen.
+              // ponytail: text + buttons alone taller than the screen (font ≥ ~1.6 on 568 dp) still overflow; make the column scroll then.
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, box) => box.maxHeight < 200
+                      ? const SizedBox.shrink()
+                      : Padding(
+                          padding: const EdgeInsets.symmetric(vertical: ForgeSpace.xl),
+                          child: ForgeAnimations.fadeInUp(const _SampleCard()),
+                        ),
+                ),
+              ),
               ForgeButton(
                 label: 'Create an account',
                 onPressed: () => Navigator.push(context, ForgeAnimations.fadeThrough(const RegisterScreen())),

@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:forgeroom/providers/design_flow_provider.dart';
+import 'package:forgeroom/screens/landing_screen.dart';
 import 'package:forgeroom/screens/loading_screen.dart';
 import 'package:forgeroom/services/auth_service.dart';
 import 'package:forgeroom/utils/theme.dart';
@@ -15,10 +16,12 @@ import 'package:forgeroom/widgets/auth_widgets.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  // Nexus 5 with status and nav bars: 360x592 dp, text at 130 %.
+  // Nexus 5 window above the nav bar: 360x592 dp, of which the status bar
+  // takes 24 dp (568 dp left inside SafeArea), text at 130 %.
   void smallPhoneLargeText(WidgetTester tester) {
     tester.view.physicalSize = const Size(1080, 1776);
     tester.view.devicePixelRatio = 3;
+    tester.view.padding = const FakeViewPadding(top: 72);
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
@@ -43,6 +46,26 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(tester.takeException(), isNull, reason: '$stage overflowed');
     }
+  });
+
+  testWidgets('landing fits a small phone at font scale 1.3, buttons on screen', (tester) async {
+    smallPhoneLargeText(tester);
+    await tester.pumpWidget(MaterialApp(theme: AppTheme.light(), home: const LandingScreen()));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: 'landing overflowed');
+    expect(tester.getBottomRight(find.text('Log in')).dy, lessThanOrEqualTo(592));
+  });
+
+  testWidgets('landing keeps the photo and both buttons on a normal phone', (tester) async {
+    // Galaxy S24 in Chrome: 360x780 dp, text at 100 %.
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(theme: AppTheme.light(), home: const LandingScreen()));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.byType(Image), findsOneWidget);
+    expect(tester.getBottomRight(find.text('Log in')).dy, lessThanOrEqualTo(780));
   });
 
   testWidgets('an error note below the fold scrolls itself into view', (tester) async {
