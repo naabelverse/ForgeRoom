@@ -337,6 +337,54 @@ void main() {
       expect(find.text("How's this design?"), findsOneWidget);
     });
 
+    // Run 7 (farid): back from an unsaved result lost the design, still counted.
+    Future<DesignFlowProvider> openPushed(WidgetTester tester, DesignReport r) async {
+      tester.view.physicalSize = const Size(390, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final flow = DesignFlowProvider(auth: AuthService(), storage: _RateStorage(r))..viewReport(r);
+      await tester.pumpWidget(MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: flow),
+          ChangeNotifierProvider(create: (_) => NotificationsProvider()),
+        ],
+        child: MaterialApp(
+          home: Builder(builder: (c) => TextButton(
+              onPressed: () => Navigator.push(c, MaterialPageRoute(builder: (_) => const ReportScreen())),
+              child: const Text('open'))),
+        ),
+      ));
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+      return flow;
+    }
+
+    testWidgets('leaving an unsaved design asks first, by back or by X', (tester) async {
+      final flow = await openPushed(tester, design());
+      await tester.binding.handlePopRoute(); // system / browser back
+      await tester.pumpAndSettle();
+      expect(find.text('Leave without saving?'), findsOneWidget);
+      await tester.tap(find.text('Stay'));
+      await tester.pumpAndSettle();
+      expect(find.text('Save to history'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Leave'));
+      await tester.pumpAndSettle();
+      expect(find.text('Save to history'), findsNothing);
+      expect(find.text('open'), findsOneWidget);
+      expect(flow.report, isNull); // left like X always did: flow reset
+    });
+
+    testWidgets('a saved design leaves by back without asking', (tester) async {
+      await openPushed(tester, design(id: 'd1'));
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Leave without saving?'), findsNothing);
+      expect(find.text('open'), findsOneWidget);
+    });
+
     for (final id in [null, 'd1']) {
       testWidgets('footer reads ${id == null ? "Save" : "Saved"} to history when id is $id', (tester) async {
         await open(tester, design(id: id));

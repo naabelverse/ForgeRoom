@@ -64,6 +64,37 @@ class _ReportScreenState extends State<ReportScreen> {
     }
   }
 
+  /// Back and X both come here. A fresh design that is not in History yet
+  /// would be lost (and it already used a design), so ask first.
+  Future<void> _leave() async {
+    final flow = context.read<DesignFlowProvider>();
+    final r = flow.report;
+    if (r != null && !_saved && r.id == null) {
+      final leave = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Leave without saving?'),
+          content: const Text("This design isn't in History yet. If you leave, it's gone, and it still counts as one of your designs."),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              style: TextButton.styleFrom(foregroundColor: ForgeColors.ink),
+              child: const Text('Stay'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              style: TextButton.styleFrom(foregroundColor: ForgeColors.danger),
+              child: const Text('Leave'),
+            ),
+          ],
+        ),
+      );
+      if (leave != true || !mounted) return;
+    }
+    flow.reset();
+    Navigator.pop(context);
+  }
+
   @override
   Widget build(BuildContext context) {
     final flow = context.watch<DesignFlowProvider>();
@@ -77,16 +108,19 @@ class _ReportScreenState extends State<ReportScreen> {
         : r.localId != null
             ? flow.roomPhoto
             : (_photoFor == r.id ? _storedPhoto : null);
-    return Scaffold(
+    return PopScope(
+      // An unsaved fresh design asks before back takes it away; see _leave.
+      canPop: r == null || _saved || r.id != null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _leave();
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: const Text('Your design'),
         leading: IconButton(
           tooltip: 'Close',
           icon: const Icon(Icons.close),
-          onPressed: () {
-            flow.reset();
-            Navigator.pop(context);
-          },
+          onPressed: _leave,
         ),
       ),
       bottomNavigationBar: r == null ? null : _footer(r, before),
@@ -175,7 +209,7 @@ class _ReportScreenState extends State<ReportScreen> {
                 ..._tabContent(r, before),
               ],
             ),
-    );
+    ));
   }
 
   Widget _budgetNote(DesignReport r) {
