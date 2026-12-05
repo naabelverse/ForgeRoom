@@ -146,6 +146,8 @@ void main() {
 
     final photo = find.byWidgetPredicate((w) => w is Image && w.image is MemoryImage);
     expect(photo, findsNothing); // opens on the whole render
+    // X (run 17): the render is still loading here; say so, not bare palette stripes.
+    expect(find.text('Loading picture…'), findsOneWidget);
     await tester.tap(find.text('Before'));
     await tester.pump(const Duration(milliseconds: 300));
     final frame = tester.getSize(find.ancestor(of: photo, matching: find.byType(AspectRatio)).first);

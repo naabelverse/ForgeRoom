@@ -540,11 +540,37 @@ class _BeforeAfterState extends State<_BeforeAfter> {
       imageUrl: widget.afterUrl,
       fit: BoxFit.cover,
       fadeInDuration: ForgeMotion.base,
-      placeholder: (_, __) => ChipStrip(
-          colors: widget.placeholder,
-          height: double.infinity,
-          gap: 0,
-          radius: 0),
+      // X (run 17): bare stripes read as the finished render; dim them and say it's loading.
+      placeholder: (_, __) => Stack(fit: StackFit.expand, children: [
+        Opacity(
+          opacity: 0.55,
+          child: ChipStrip(
+              colors: widget.placeholder,
+              height: double.infinity,
+              gap: 0,
+              radius: 0),
+        ),
+        Center(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+                color: ForgeColors.ink.withValues(alpha: 0.78),
+                borderRadius: BorderRadius.circular(999)),
+            child: const Row(mainAxisSize: MainAxisSize.min, children: [
+              // ponytail: static icon, not a spinner: an endless spinner never settles
+              // the 23 widget tests that pumpAndSettle with an image that never loads.
+              Icon(Icons.hourglass_top_rounded,
+                  size: 16, color: ForgeColors.forgeCream),
+              SizedBox(width: 8),
+              Text('Loading picture…',
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: ForgeColors.forgeCream)),
+            ]),
+          ),
+        ),
+      ]),
       errorWidget: (_, __, ___) => const SizedBox.shrink(),
     );
     final before = widget.before;
