@@ -193,7 +193,7 @@ class _GroupCard extends StatelessWidget {
               const SizedBox(width: ForgeSpace.md),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(p.product.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: ForgeType.ui(fontSize: 14.5, fontWeight: FontWeight.w600, color: ForgeColors.ink)),
+                  Text(p.product.name, style: ForgeType.ui(fontSize: 14.5, fontWeight: FontWeight.w600, color: ForgeColors.ink)),
                   Text(p.product.price ?? 'Search on IKEA', style: small),
                 ]),
               ),
