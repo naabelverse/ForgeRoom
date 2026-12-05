@@ -15,8 +15,8 @@ import '../widgets/design_rating_card.dart';
 import '../widgets/design_section.dart';
 import '../widgets/forge_button.dart';
 import '../widgets/product_card.dart';
+import '../widgets/share_design_sheet.dart';
 import '../widgets/swap_sheet.dart';
-import 'pdf_preview_screen.dart';
 import 'shopping_list_screen.dart';
 
 enum _Tab { shop, layout, colours, notes }
@@ -89,7 +89,7 @@ class _ReportScreenState extends State<ReportScreen> {
           },
         ),
       ),
-      bottomNavigationBar: r == null ? null : _footer(r),
+      bottomNavigationBar: r == null ? null : _footer(r, before),
       body: r == null
           ? Center(
               child: Text('No design generated.',
@@ -334,7 +334,7 @@ class _ReportScreenState extends State<ReportScreen> {
     }
   }
 
-  Widget _footer(DesignReport r) {
+  Widget _footer(DesignReport r, Uint8List? before) {
     // A report with a backend id is already in History.
     final saved = _saved || r.id != null;
     return SafeArea(
@@ -356,10 +356,8 @@ class _ReportScreenState extends State<ReportScreen> {
               children: [
                 IconButton.outlined(
                   tooltip: 'Share design',
-                  onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => PdfPreviewScreen(report: r))),
+                  onPressed: () => showShareDesignSheet(context,
+                      report: r, before: before),
                   icon: const Icon(Icons.ios_share, size: 20),
                   style: IconButton.styleFrom(
                     fixedSize: const Size(54, 54),
