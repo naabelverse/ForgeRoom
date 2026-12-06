@@ -328,12 +328,18 @@ class _InputScreenState extends State<InputScreen> {
                   ),
                 ),
                 const _Section(title: 'About the room', hint: 'Light, windows, and which furniture to keep if your photo shows a lot. Optional.'),
-                TextField(
-                  controller: _description,
-                  maxLines: 4,
-                  minLines: 3,
-                  style: ForgeType.ui(fontSize: 16, height: 1.45, color: ForgeColors.ink),
-                  decoration: const InputDecoration(hintText: 'e.g. Bright corner bedroom, window facing west. Keep the wardrobe and bed, replace the rest…'),
+                // Run 25: screen readers named this box by its example text only.
+                MergeSemantics(
+                  child: Semantics(
+                    label: 'About the room',
+                    child: TextField(
+                      controller: _description,
+                      maxLines: 4,
+                      minLines: 3,
+                      style: ForgeType.ui(fontSize: 16, height: 1.45, color: ForgeColors.ink),
+                      decoration: const InputDecoration(hintText: 'e.g. Bright corner bedroom, window facing west. Keep the wardrobe and bed, replace the rest…'),
+                    ),
+                  ),
                 ),
                 _Section(
                   key: _sizeKey,
