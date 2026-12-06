@@ -394,7 +394,8 @@ class _InputScreenState extends State<InputScreen> {
               : Semantics(
                   hint: 'Still needed: ${missing.map((m) => m.$1).join(', ')}. Tap to go to the first.',
                   child: ForgeButton(
-                    label: '${missing.length} more to add',
+                    // Run 29 (farid): name what's left, not just count it.
+                    label: 'Add ${missing.first.$1}${missing.length > 1 ? ' (+${missing.length - 1})' : ''}',
                     icon: Icons.checklist_rounded,
                     style: ForgeButtonStyle.outline,
                     onPressed: () => _goTo(missing.first.$2),

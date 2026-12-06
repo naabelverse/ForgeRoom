@@ -228,7 +228,9 @@ class _ReportScreenState extends State<ReportScreen> {
                     // localId survives the save, so the card keeps its state.
                     key: ValueKey(r.localId ?? r.id),
                     rating: r.rating,
-                    note: _saved || r.id != null ? null : 'Rating saves it to History.',
+                    // Run 29 (farid): the note swaps text instead of vanishing, so
+                    // Love it doesn't shrink the card ~20 px.
+                    note: r.localId == null ? null : r.id != null ? 'Saved in History.' : 'Rating saves it to History.',
                     onSubmit: _rate,
                   ),
                   const SizedBox(height: ForgeSpace.xl),

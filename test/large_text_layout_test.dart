@@ -190,19 +190,19 @@ void main() {
 
   testWidgets('create form keeps most of a small phone at font scale 1.3', (tester) async {
     await pumpForm(tester);
-    await useAlbertSans(tester, ['4 more to add']);
+    await useAlbertSans(tester, ['Add a photo (+3)']);
     expect(find.textContaining('Still needed'), findsNothing);
     final form = tester.getRect(find.byType(SingleChildScrollView));
     expect(form.height, greaterThanOrEqualTo(460), reason: 'the bottom bar takes too much of the screen');
   });
 
-  testWidgets('"N more to add" scrolls to the first missing section; X closes', (tester) async {
+  testWidgets('"Add a photo (+N)" scrolls to the first missing section; X closes', (tester) async {
     var closed = false;
     await pumpForm(tester, onClose: () => closed = true);
     await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -3000));
     await tester.pumpAndSettle();
     expect(tester.getRect(find.text('Add a photo of the room')).bottom, lessThan(0));
-    await tester.tap(find.text('4 more to add'));
+    await tester.tap(find.text('Add a photo (+3)'));
     await tester.pumpAndSettle();
     final photo = tester.getRect(find.text('Add a photo of the room'));
     final form = tester.getRect(find.byType(SingleChildScrollView));
