@@ -684,6 +684,9 @@ class _BeforeAfterState extends State<_BeforeAfter> {
 
 /// Overlapping palette dots, as on Home. Shows at most 5; [total] is the whole
 /// palette, so the label matches the Colours tab and the PDF (run 23).
+/// A thin outline round each palette dot, so pale colours still show.
+final _dotRing = [BoxShadow(color: ForgeColors.ink.withValues(alpha: 0.22), spreadRadius: 1)];
+
 class _PaletteDots extends StatelessWidget {
   const _PaletteDots({required this.colors, required this.total});
   final List<Color> colors;
@@ -708,7 +711,9 @@ class _PaletteDots extends StatelessWidget {
                   decoration: BoxDecoration(
                       color: c,
                       shape: BoxShape.circle,
-                      border: Border.all(color: ForgeColors.chalk, width: 2)),
+                      border: Border.all(color: ForgeColors.chalk, width: 2),
+                      // Run 24: a light colour (#F1E8D8) vanished into the linen ground.
+                      boxShadow: _dotRing),
                 ),
               ),
           ],

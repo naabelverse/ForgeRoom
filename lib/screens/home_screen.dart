@@ -318,7 +318,7 @@ class _StartPanel extends StatelessWidget {
                               child: Container(
                                 width: 20,
                                 height: 20,
-                                decoration: BoxDecoration(color: c, shape: BoxShape.circle, border: Border.all(color: ForgeColors.paper, width: 2)),
+                                decoration: BoxDecoration(color: c, shape: BoxShape.circle, border: Border.all(color: ForgeColors.paper, width: 2), boxShadow: [BoxShadow(color: ForgeColors.ink.withValues(alpha: 0.22), spreadRadius: 1)]),
                               ),
                             ),
                           ),
