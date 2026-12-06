@@ -106,6 +106,9 @@
     }
   </style>
   <script>
+    // PDF preview: the printing package loads pdf.js 3.2.146 from unpkg.com by
+    // default, ~4 s on a cold load (run 28). Serve our own copy (web/pdfjs).
+    window.dartPdfJsBaseUrl = 'pdfjs/';
     // Admin console (admin.forgeroom.naabel.com) shows "ADMIN CONSOLE".
     if (location.hostname.indexOf('admin.') === 0) {
       document.documentElement.classList.add('admin');

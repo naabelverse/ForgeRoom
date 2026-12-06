@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -124,5 +125,20 @@ void main() {
         .map((d) => d.color)
         .toList();
     expect(dotColours, [for (final c in seven.colorPalette) c.color]);
+  });
+
+  // Runs 10-15: a bare spinner for several seconds read as "stuck".
+  testWidgets('while the render loads the sheet says so', (tester) async {
+    tester.view.physicalSize = const Size(390, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+          body: ShareDesignSheet(
+              report: report, render: Completer<Uint8List?>().future)),
+    ));
+    await tester.pump();
+    expect(find.text('Loading picture…'), findsOneWidget);
+    expect(shareImageEnabled(tester), isFalse);
   });
 }

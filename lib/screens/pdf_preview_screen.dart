@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:http/http.dart' as http;
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
@@ -14,6 +15,19 @@ import '../widgets/forge_button.dart';
 /// answer, a timeout or any other failure: the PDF is then made without it.
 Future<Uint8List?> fetchRender(String? url, {http.Client? client}) async {
   if (url == null || url.isEmpty) return null;
+  // Runs 10-15: the Share sheet and the PDF each downloaded the ~2 MB render
+  // again. On phones read the copy CachedNetworkImage already saved for the
+  // result screen (same cache); the web has the browser's HTTP cache.
+  if (client == null && !kIsWeb) {
+    try {
+      final file = await DefaultCacheManager()
+          .getSingleFile(url)
+          .timeout(const Duration(seconds: 15));
+      return await file.readAsBytes();
+    } catch (_) {
+      return null;
+    }
+  }
   final c = client ?? http.Client();
   try {
     final res = await c.get(Uri.parse(url)).timeout(const Duration(seconds: 15));
@@ -83,6 +97,14 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
             allowPrinting: false,
             allowSharing: false,
             pdfFileName: _name,
+            // Runs 10-15: a bare spinner for ~8 s read as "stuck".
+            loadingWidget: Column(mainAxisSize: MainAxisSize.min, children: [
+              const CircularProgressIndicator(
+                  strokeWidth: 2, color: ForgeColors.clay),
+              const SizedBox(height: ForgeSpace.sm),
+              Text('Making your PDF…',
+                  style: ForgeType.ui(fontSize: 14, color: ForgeColors.inkSoft)),
+            ]),
           ),
       bottomNavigationBar: SafeArea(
         child: Container(
