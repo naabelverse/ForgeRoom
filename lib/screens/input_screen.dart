@@ -21,10 +21,15 @@ import '../widgets/style_picker_sheet.dart';
 import 'loading_screen.dart';
 
 class InputScreen extends StatefulWidget {
-  const InputScreen({super.key, this.onClose, this.onResultLeft});
+  const InputScreen({super.key, this.onClose, this.onResultLeft, this.keyboardOpen = false});
 
   /// Closes the form; shown as the ✕ in the bottom pill.
   final VoidCallback? onClose;
+
+  /// The keyboard is up: the bottom pill steps aside so the form keeps the
+  /// room (run 29 aminah 24, mockup AM-A). Passed from above the Scaffold,
+  /// whose body never sees the keyboard's inset.
+  final bool keyboardOpen;
 
   /// Called when the result of a design started here is closed.
   final VoidCallback? onResultLeft;
@@ -379,6 +384,7 @@ class _InputScreenState extends State<InputScreen> {
         // button counts what's left and jumps to the first one. Out of designs,
         // it leads to the plans instead (run 18 farid 43; run 22: a separate
         // See plans row arrived with billing and moved the form).
+        if (!widget.keyboardOpen)
         ForgeActionNav(
           onClose: widget.onClose,
           child: (flow.billingState?.isOut ?? false)

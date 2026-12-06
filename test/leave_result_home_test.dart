@@ -76,4 +76,35 @@ void main() {
     expect(find.text(note), findsNothing, reason: 'old description kept');
     expect(find.text('3'), findsNothing, reason: 'old size kept');
   });
+
+  // Run 29 aminah 24 (AM): the pill rode up with the number keyboard and hid
+  // Budget. Mockup A: it steps aside while the keyboard is up.
+  testWidgets('the form pill hides while the keyboard is up', (tester) async {
+    dotenv.testLoad();
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(1080, 1920);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider<DesignFlowProvider>.value(value: _InstantFlow()),
+        ChangeNotifierProvider(create: (_) => NotificationsProvider()),
+        ChangeNotifierProvider(create: (_) => AuthNotifier(AuthService())),
+      ],
+      child: const MaterialApp(home: HomeScreen()),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Start new design'));
+    await tester.pumpAndSettle();
+    final pill = find.bySemanticsLabel('Close design');
+    expect(pill, findsOneWidget);
+
+    tester.view.viewInsets = const FakeViewPadding(bottom: 780); // 260 dp keyboard
+    await tester.pumpAndSettle();
+    expect(pill, findsNothing, reason: 'pill still over the form with the keyboard up');
+
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(pill, findsOneWidget, reason: 'pill back once the keyboard is down');
+  });
 }
