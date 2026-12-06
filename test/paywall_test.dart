@@ -209,4 +209,31 @@ void main() {
     expect(find.byType(QuotaRetryPill), findsNothing);
     expect(find.text('2 left'), findsOneWidget);
   });
+
+  // Run 20, farid 09-11, 36, 37: the quota line appearing once billing loaded,
+  // and the photo card growing once a photo was picked, moved the Gallery button
+  // and the room types under a fast tap.
+  testWidgets('create form does not move when billing loads or a photo is added', (tester) async {
+    // Not a failed load: the wider retry pill may rewrap the title once.
+    for (final served in [_free(2), _free(1)]) {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(600, 3200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final flow = DesignFlowProvider(auth: AuthService(), billing: _FakeBilling(served));
+      await tester.pumpWidget(ChangeNotifierProvider.value(
+        key: ValueKey(served.remaining),
+        value: flow,
+        child: const MaterialApp(home: Scaffold(body: InputScreen())),
+      ));
+      double roomTop() => tester.getRect(find.text('Room type')).top;
+      final loading = roomTop();
+      await tester.pumpAndSettle();
+      expect(roomTop(), loading, reason: 'billing ${served.remaining} moved the form');
+      flow.setPhoto(base64Decode(_png));
+      await tester.pumpAndSettle();
+      expect(roomTop(), loading, reason: 'the photo moved the form');
+    }
+  });
 }
