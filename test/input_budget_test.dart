@@ -103,6 +103,12 @@ void main() {
       expect(tester.getSemantics(field),
           isSemantics(label: name, isTextField: true));
     }
+    // Run 25: the description box was named only by its example text.
+    final about = find.byWidgetPredicate((w) => w is TextField && w.maxLines == 4);
+    await tester.ensureVisible(about);
+    await tester.pumpAndSettle();
+    final label = tester.getSemantics(about).label;
+    expect(label, startsWith('About the room'));
     handle.dispose();
   });
 }
