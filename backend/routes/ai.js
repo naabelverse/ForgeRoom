@@ -44,8 +44,13 @@ const STEP_ORDER = {
   vlm: { status: 'reserved', 'steps.llm': 0, kind: { $ne: 'rerender' } },
   llm: { status: 'reserved', kind: { $ne: 'rerender' } },
   ikea: { status: 'counted', kind: { $ne: 'rerender' } },
-  // A rerender ticket is reserved until its one image call settles it.
-  image: { $or: [{ status: 'counted', kind: { $ne: 'rerender' } }, { status: 'reserved', kind: 'rerender' }] },
+  // A rerender ticket is reserved until its one image call settles it. A design
+  // ticket gets one image call, plus one retry if that call failed (run 24, AE).
+  image: { $or: [
+    { status: 'counted', 'steps.image': 0, kind: { $ne: 'rerender' } },
+    { status: 'released', 'steps.image': { $gt: 0 }, kind: { $ne: 'rerender' } },
+    { status: 'reserved', kind: 'rerender' },
+  ] },
 };
 const VLM_ONLY = { 'steps.llm': 0 };
 const TICKET_ERROR = {
@@ -84,6 +89,20 @@ function ticket(kind) {
 async function setTicket(req, fields, extra) {
   try {
     await Generation.updateOne({ _id: req.generation._id, status: 'reserved', ...extra }, fields);
+  } catch (e) {
+    console.error('[ticket] update failed:', e.message);
+  }
+}
+
+// A design's picture failing gives the design back; a retry that works counts
+// it again. Logged, never fatal, like setTicket.
+// ponytail: the re-count skips the quota check, so a user who spent the freed
+// slot meanwhile ends one over; check the quota here if that is ever abused.
+async function settleDesignRender(req, ok) {
+  try {
+    await Generation.updateOne(
+      { _id: req.generation._id, status: ok ? 'released' : 'counted' },
+      { status: ok ? 'counted' : 'released' });
   } catch (e) {
     console.error('[ticket] update failed:', e.message);
   }
@@ -232,10 +251,10 @@ router.post('/image', ticket('image'), async (req, res, next) => {
   const opts = { model: IMAGE_MODEL, prompt, size: 'auto', quality: 'medium', n: 1 };
   let t0 = Date.now();
   const log = (status) => logUsage({ kind: 'image', userId: req.userId, ok: is2xx(status), status, ms: Date.now() - t0 });
-  // Rerender tickets are counted only on a 200 and released otherwise (design tickets are untouched).
+  // Rerender tickets are counted only on a 200 and released otherwise; design tickets likewise (settleDesignRender).
   const settle = (status) => req.generation.kind === 'rerender'
     ? setTicket(req, { status: status === 200 ? 'counted' : 'released' })
-    : undefined;
+    : settleDesignRender(req, status === 200);
   try {
     if (!key || (typeof image !== 'string' && !refs.length)) {
       const status = await relay(res, key, 'https://api.openai.com/v1/images/generations', {

@@ -6,7 +6,7 @@ const PRO_QUOTA = 25;
 const PRICE = '9.90';
 const PASS_MS = 30 * 86400000;
 const TICKET_MS = 15 * 60000;
-const STEP_LIMITS = { vlm: 1, llm: 1, ikea: 4, image: 1 };
+const STEP_LIMITS = { vlm: 1, llm: 1, ikea: 4, image: 2 };
 
 // The KL calendar month containing `now`: the free quota window.
 const freeWindow = (now) => monthRange(klMonth(now));

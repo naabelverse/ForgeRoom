@@ -180,6 +180,7 @@ class DesignFlowProvider extends ChangeNotifier {
       mood.isNotEmpty;
 
   void reset() {
+    _clearRenderRetry();
     roomPhoto = null;
     description = '';
     lengthM = 4;
@@ -196,9 +197,52 @@ class DesignFlowProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Run 24 (AE): a failed picture gives the design back and allows one retry.
+  Future<Uint8List?> Function()? _renderAgain;
+  String? _renderGenId;
+  /// The picture failed and the design was given back (until a retry works).
+  bool renderRefunded = false;
+  bool get canRetryRender => _renderAgain != null;
+
+  void _clearRenderRetry() {
+    _renderAgain = null;
+    _renderGenId = null;
+    renderRefunded = false;
+  }
+
+  /// Retries the failed picture of the design just made. True once it shows.
+  Future<bool> retryRender() async {
+    final again = _renderAgain;
+    final r = report;
+    if (again == null || r == null) return false;
+    _renderAgain = null; // one retry: the ticket allows no more
+    auth.generationId = _renderGenId;
+    try {
+      final bytes = await again();
+      if (bytes == null) return false;
+      renderRefunded = false; // the server counted it again
+      final url = await storage.uploadImage(bytes);
+      if (url == null) return false;
+      final id = r.id;
+      final next = id == null
+          ? r.copyWith(generatedImageUrl: url)
+          : (await storage.setRender(id, url)).copyWith(localId: r.localId);
+      if (id != null) history = history.map((h) => h.id == id ? next : h).toList();
+      report = next;
+      return true;
+    } catch (_) {
+      return false;
+    } finally {
+      auth.generationId = null;
+      notifyListeners();
+      unawaited(refreshBilling());
+    }
+  }
+
   Future<void> runDesignPipeline() async {
     error = null;
     report = null;
+    _clearRenderRetry();
     // Before the first await: the loading screen builds next frame, and a
     // done/error/quota stage left by the last run would route it straight on.
     stage = DesignFlowStage.analyzingImage;
@@ -244,8 +288,7 @@ class DesignFlowProvider extends ChangeNotifier {
       notifyListeners();
 
       String? generatedImageUrl;
-      try {
-        final bytes = await imageGen.generateRoomImage(
+      Future<Uint8List?> render() => imageGen.generateRoomImage(
           style: style,
           roomType: roomType,
           description: description,
@@ -264,7 +307,14 @@ class DesignFlowProvider extends ChangeNotifier {
           // the room is always cleared, whatever the plan returned.
           keep: description.trim().isEmpty ? const [] : draft.keepItems,
         );
-        if (bytes != null) {
+      try {
+        final bytes = await render();
+        if (bytes == null) {
+          // The server gave the design back; one retry on this ticket (AE).
+          _renderAgain = render;
+          _renderGenId = auth.generationId;
+          renderRefunded = true;
+        } else {
           generatedImageUrl = await storage.uploadImage(bytes);
         }
       } catch (_) {

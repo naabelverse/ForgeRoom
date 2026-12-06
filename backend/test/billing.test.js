@@ -328,3 +328,27 @@ test('a rerender image upstream failure releases the ticket', () => withOpenAI(5
   assert.equal((await rerenderImage(id)).status, 500);
   assert.equal(stub.rows.get(id).status, 'released');
 }));
+
+// ---- design tickets: a failed picture gives the design back, one retry (run 24, AE) ----
+test('a design picture failure releases the ticket; a retry that works counts it again', () => withOpenAI(500, async () => {
+  const id = stub.add({ status: 'counted', steps: { vlm: 1, llm: 1, ikea: 1, image: 0 } });
+  assert.equal((await rerenderImage(id)).status, 500);
+  assert.equal(stub.rows.get(id).status, 'released');
+  await withOpenAI(200, async () => {
+    assert.equal((await rerenderImage(id)).status, 200);
+    assert.equal(stub.rows.get(id).status, 'counted');
+    assert.equal((await rerenderImage(id)).status, 403); // two image calls at most
+  });
+}));
+
+test('a design picture that works first time allows no second picture', () => withOpenAI(200, async () => {
+  const id = stub.add({ status: 'counted', steps: { vlm: 1, llm: 1, ikea: 1, image: 0 } });
+  assert.equal((await rerenderImage(id)).status, 200);
+  assert.equal(stub.rows.get(id).status, 'counted');
+  assert.equal((await rerenderImage(id)).status, 403);
+}));
+
+test('a design released before any picture (vlm or llm failed) cannot call image', () => withOpenAI(200, async () => {
+  const id = stub.add({ status: 'released', steps: { vlm: 1, llm: 0, ikea: 0, image: 0 } });
+  assert.equal((await rerenderImage(id)).status, 403);
+}));
