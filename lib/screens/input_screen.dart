@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
+import '../models/billing.dart';
 import '../providers/design_flow_provider.dart';
 import '../utils/constants.dart';
 import '../utils/forge_animations.dart';
@@ -250,15 +251,29 @@ class _InputScreenState extends State<InputScreen> {
                       ? QuotaPill(flow.billingState!)
                       : flow.billingFailed
                           ? QuotaRetryPill(onRetry: flow.refreshBilling)
-                          : null,
+                          // While billing loads, hold the free plan's pill space so the title
+                          // does not rewrap when it arrives (run 20). ponytail: Pro counts and
+                          // the retry pill are other widths; they may rewrap once.
+                          : Visibility(
+                              visible: false,
+                              maintainSize: true,
+                              maintainAnimation: true,
+                              maintainState: true,
+                              child: QuotaPill(Billing(plan: 'free', quota: 2, used: 0, remaining: 2, price: '', paymentsEnabled: false, canBuy: false)),
+                            ),
                 ),
-                if (quota.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: ForgeSpace.sm),
-                    child: Text(quota,
+                // Always one line tall, even while billing loads or when empty:
+                // the line appearing late moved the form under a tap (run 20).
+                // ponytail: a 2-line quota (Pro out, or wrapped at large text) still moves it once.
+                Padding(
+                  padding: const EdgeInsets.only(top: ForgeSpace.sm),
+                  child: ExcludeSemantics(
+                    excluding: quota.isEmpty,
+                    child: Text(quota.isEmpty ? ' ' : quota,
                         style: ForgeType.ui(
-                            fontSize: 13.5, fontWeight: FontWeight.w600, color: flow.billingState!.isOut ? ForgeColors.clayDeep : ForgeColors.inkSoft)),
+                            fontSize: 13.5, fontWeight: FontWeight.w600, color: (flow.billingState?.isOut ?? false) ? ForgeColors.clayDeep : ForgeColors.inkSoft)),
                   ),
+                ),
                 // Run 18, farid 43: the line said why, but only the pill (not
                 // obviously tappable) led on to Pro.
                 if (flow.billingState?.isOut ?? false)
@@ -271,7 +286,7 @@ class _InputScreenState extends State<InputScreen> {
                       child: const Text('See plans'),
                     ),
                   ),
-                const SizedBox(height: ForgeSpace.xl),
+                const SizedBox(height: ForgeSpace.lg),
                 KeyedSubtree(
                   key: _photoKey,
                   child: _PhotoPicker(
@@ -588,48 +603,42 @@ class _PhotoPicker extends StatelessWidget {
       );
     }
 
-    return Container(
-      padding: const EdgeInsets.all(ForgeSpace.lg),
-      decoration: BoxDecoration(
-        color: ForgeColors.paper,
-        borderRadius: BorderRadius.circular(ForgeRadius.card),
-        border: Border.all(color: ForgeColors.line),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // A minimum height, not a fixed 16:7: at large text the copy wraps
-          // and needs to grow the card.
-          ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 122),
-            child: Material(
-              color: ForgeColors.chalk,
-              borderRadius: BorderRadius.circular(ForgeRadius.control),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: onGallery, // the card looks tappable; Gallery is the common pick
-                child: Padding(
-                  padding: const EdgeInsets.all(ForgeSpace.md),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.add_a_photo_outlined, size: 28, color: ForgeColors.ink),
-                      const SizedBox(height: ForgeSpace.sm),
-                      Text('Add a photo of the room',
-                          textAlign: TextAlign.center, style: ForgeType.ui(fontSize: 16, fontWeight: FontWeight.w700, color: ForgeColors.ink)),
-                      const SizedBox(height: 2),
-                      Text('Required, so the result fits your space.',
-                          textAlign: TextAlign.center, style: ForgeType.ui(fontSize: 13.5, color: ForgeColors.inkSoft)),
-                    ],
-                  ),
+    // Same 4:3 box as the picked photo, so adding one does not push the
+    // room types down under a tap (run 20, farid 36, 37).
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AspectRatio(
+          aspectRatio: 4 / 3,
+          child: Material(
+            color: ForgeColors.chalk,
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(ForgeRadius.card), side: const BorderSide(color: ForgeColors.line)),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onGallery, // the card looks tappable; Gallery is the common pick
+              child: Padding(
+                padding: const EdgeInsets.all(ForgeSpace.md),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.add_a_photo_outlined, size: 28, color: ForgeColors.ink),
+                    const SizedBox(height: ForgeSpace.sm),
+                    Text('Add a photo of the room',
+                        textAlign: TextAlign.center,
+                        style: ForgeType.ui(fontSize: 16, fontWeight: FontWeight.w700, color: ForgeColors.ink)),
+                    const SizedBox(height: 2),
+                    Text('Required, so the result fits your space.',
+                        textAlign: TextAlign.center, style: ForgeType.ui(fontSize: 13.5, color: ForgeColors.inkSoft)),
+                  ],
                 ),
               ),
             ),
           ),
-          const SizedBox(height: ForgeSpace.md),
-          actions,
-        ],
-      ),
+        ),
+        const SizedBox(height: ForgeSpace.sm),
+        actions,
+      ],
     );
   }
 }
