@@ -80,6 +80,38 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  // Run 23, aminah 38 vs 44: the header said "Palette: 5 colours" (it shows at
+  // most 5 dots) while the Colours tab and the PDF listed all 6.
+  testWidgets('header palette label counts every colour, not just the dots', (tester) async {
+    final sem = tester.ensureSemantics();
+    tester.view.physicalSize = const Size(390, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final flow = DesignFlowProvider(auth: AuthService())
+      ..viewReport(DesignReport(
+        title: 'T',
+        roomType: 'Bedroom',
+        style: 'Modern',
+        description: '',
+        dimensions: const RoomDimensions(lengthM: 3, widthM: 3, heightM: 2.7),
+        vlmAnalysis: '',
+        layoutRecommendations: const [],
+        colorPalette: [for (var i = 0; i < 6; i++) ColorSwatchEntry(name: 'C$i', hex: '#A84E2A')],
+        decorationIdeas: const [],
+        furniture: const [],
+      ));
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: flow),
+        ChangeNotifierProvider(create: (_) => NotificationsProvider()),
+      ],
+      child: const MaterialApp(home: ReportScreen()),
+    ));
+    // The label merges with the title and style line, so match within it.
+    expect(find.bySemanticsLabel(RegExp('Palette: 6 colours')), findsOneWidget);
+    sem.dispose();
+  });
+
   for (final id in [null, 'abc']) {
     testWidgets('Shop tab link to all my shopping ${id == null ? "is hidden" : "shows"} when id is $id', (tester) async {
       tester.view.physicalSize = const Size(390, 1600);

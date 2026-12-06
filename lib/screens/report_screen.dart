@@ -224,6 +224,7 @@ class _ReportScreenState extends State<ReportScreen> {
                     ),
                     if (r.colorPalette.isNotEmpty)
                       _PaletteDots(
+                          total: r.colorPalette.length,
                           colors: r.colorPalette
                               .take(5)
                               .map((c) => c.color)
@@ -605,16 +606,18 @@ class _BeforeAfterState extends State<_BeforeAfter> {
   }
 }
 
-/// Overlapping palette dots, as on Home.
+/// Overlapping palette dots, as on Home. Shows at most 5; [total] is the whole
+/// palette, so the label matches the Colours tab and the PDF (run 23).
 class _PaletteDots extends StatelessWidget {
-  const _PaletteDots({required this.colors});
+  const _PaletteDots({required this.colors, required this.total});
   final List<Color> colors;
+  final int total;
 
   @override
   Widget build(BuildContext context) {
     const size = 24.0, step = 17.0;
     return Semantics(
-      label: 'Palette: ${colors.length} colours',
+      label: 'Palette: $total colour${total == 1 ? '' : 's'}',
       child: SizedBox(
         width: size + (colors.length - 1) * step,
         height: size,
