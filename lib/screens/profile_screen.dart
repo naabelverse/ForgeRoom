@@ -130,7 +130,6 @@ class ProfileScreen extends StatelessWidget {
               delay: const Duration(milliseconds: 80),
               _ProfileCard(
                 name: user?.name ?? 'Guest',
-                email: user?.email ?? '',
                 avatarUrl: user?.avatarUrl,
                 onEdit: () => _editProfile(
                   context,
@@ -225,6 +224,17 @@ class ProfileScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
+            // Run 27 (mockup C + b): the header shows the name only; the
+            // e-mail sits here, breaking only after '@' on narrow screens.
+            if ((user?.email ?? '').isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+                child: Text(
+                  'Signed in as ${user!.email.replaceFirst('@', '@​')}',
+                  style: ForgeType.ui(
+                      fontSize: 13, color: ForgeColors.inkSoft),
+                ),
+              ),
             ForgeAnimations.fadeInUp(
               delay: const Duration(milliseconds: 380),
               _MenuSection(
@@ -336,12 +346,10 @@ class ProfileScreen extends StatelessWidget {
 class _ProfileCard extends StatelessWidget {
   const _ProfileCard({
     required this.name,
-    required this.email,
     required this.onEdit,
     this.avatarUrl,
   });
   final String name;
-  final String email;
   final VoidCallback onEdit;
   final String? avatarUrl;
 
@@ -383,27 +391,13 @@ class _ProfileCard extends StatelessWidget {
                   children: [
                     Text(
                       name,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: ForgeType.display(
                         color: ForgeColors.forgeBlack,
                         fontSize: 19,
                         fontWeight: FontWeight.w600,
                         letterSpacing: -0.3,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    // Full email — no ellipsis. Wraps to a second line when the
-                    // card is too narrow to show it on one, so long addresses
-                    // stay completely readable.
-                    Text(
-                      email.isEmpty ? 'No email' : email,
-                      maxLines: 2,
-                      softWrap: true,
-                      style: ForgeType.ui(
-                        color: ForgeColors.forgeSlate,
-                        fontSize: 12.5,
-                        height: 1.3,
                       ),
                     ),
                   ],

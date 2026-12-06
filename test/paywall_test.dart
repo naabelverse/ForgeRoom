@@ -235,4 +235,27 @@ void main() {
       expect(roomTop(), loading, reason: 'the photo moved the form');
     }
   });
+  testWidgets('picking a style does not move the form; Clear still works (run 27)', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(360, 3200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final flow = DesignFlowProvider(auth: AuthService(), billing: _FakeBilling(_free(2)));
+    await tester.pumpWidget(ChangeNotifierProvider.value(
+      value: flow,
+      child: const MaterialApp(home: Scaffold(body: InputScreen())),
+    ));
+    await tester.pumpAndSettle();
+    double aboutTop() => tester.getRect(find.text('About the room')).top;
+    final before = aboutTop();
+    await tester.tap(find.text('Scandinavian'));
+    await tester.pumpAndSettle();
+    expect(flow.style, 'Scandinavian');
+    expect(aboutTop(), before, reason: "'Clear' appearing moved the form");
+    await tester.tap(find.text('Clear'));
+    await tester.pumpAndSettle();
+    expect(flow.style, isEmpty);
+    expect(aboutTop(), before);
+  });
 }

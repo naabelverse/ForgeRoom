@@ -277,7 +277,7 @@ class _FilterChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 44,
+      height: 48,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: options.length,
@@ -292,7 +292,7 @@ class _FilterChips extends StatelessWidget {
               borderRadius: BorderRadius.circular(ForgeRadius.control),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 160),
-                constraints: const BoxConstraints(minHeight: 44),
+                constraints: const BoxConstraints(minHeight: 48),
                 padding:
                     const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                 alignment: Alignment.center,
@@ -578,7 +578,7 @@ class _HistoryCard extends StatelessWidget {
                         children: [
                           Text(
                             report.title,
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: ForgeType.display(
                               color: ForgeColors.forgeBlack,
@@ -698,8 +698,8 @@ class _ActionButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(11),
         onTap: onTap,
         child: Container(
-          width: 44,
-          height: 44,
+          width: 48,
+          height: 48,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(11),

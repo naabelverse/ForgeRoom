@@ -47,7 +47,7 @@ class QuotaPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         onTap: () => showPaywall(context, b),
         child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
+          constraints: const BoxConstraints(minHeight: 48),
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
             color: ForgeColors.paper,
@@ -96,7 +96,7 @@ class QuotaRetryPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         onTap: onRetry,
         child: Container(
-          constraints: const BoxConstraints(minHeight: 44),
+          constraints: const BoxConstraints(minHeight: 48),
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
             color: ForgeColors.paper,
