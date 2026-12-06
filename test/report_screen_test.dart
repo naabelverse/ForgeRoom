@@ -19,6 +19,28 @@ import 'package:forgeroom/services/storage_service.dart';
 import 'package:forgeroom/utils/price_format.dart';
 import 'package:forgeroom/utils/theme.dart';
 
+/// A fresh design whose picture failed (AE); [retryWorks] decides the one retry.
+class _FailedRender extends DesignFlowProvider {
+  _FailedRender(this.retryWorks) : super(auth: AuthService());
+  final bool retryWorks;
+  bool _can = true;
+  bool _refunded = true;
+  @override
+  bool get canRetryRender => _can;
+  @override
+  bool get renderRefunded => _refunded;
+  @override
+  Future<bool> retryRender() async {
+    _can = false;
+    if (retryWorks) {
+      _refunded = false;
+      report = report!.copyWith(generatedImageUrl: 'https://x/r.png');
+    }
+    notifyListeners();
+    return retryWorks;
+  }
+}
+
 void main() {
   groupAnalysisChecks();
   dotenv.testLoad();
@@ -610,4 +632,47 @@ void groupAnalysisChecks() {
     expect(plain.single.$1, '');
     expect(plain.single.$2, ['Just one plain sentence.']);
   });
+
+  // Run 24 (AE): the picture failed. The result says so and offers one retry.
+  for (final works in [true, false]) {
+    testWidgets('failed picture: card, one Try again (${works ? 'works' : 'fails again'})', (tester) async {
+      tester.view.physicalSize = const Size(390, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final flow = _FailedRender(works)
+        ..viewReport(const DesignReport(
+          localId: '1',
+          title: 'T',
+          roomType: 'Bedroom',
+          style: 'Modern',
+          description: '',
+          dimensions: RoomDimensions(lengthM: 4, widthM: 3, heightM: 2.8),
+          vlmAnalysis: '',
+          layoutRecommendations: [],
+          colorPalette: [],
+          decorationIdeas: [],
+          furniture: [],
+        ));
+      await tester.pumpWidget(MultiProvider(
+        providers: [
+          ChangeNotifierProvider<DesignFlowProvider>.value(value: flow),
+          ChangeNotifierProvider(create: (_) => NotificationsProvider()),
+        ],
+        child: const MaterialApp(home: ReportScreen()),
+      ));
+      await tester.pump();
+      expect(find.text("The room picture didn't load"), findsOneWidget);
+      expect(find.text('No design used yet. It counts once the picture works.'), findsOneWidget);
+      await tester.tap(find.text('Try again'));
+      await tester.pump();
+      expect(find.text('Try again'), findsNothing);
+      if (works) {
+        expect(find.textContaining("didn't load"), findsNothing);
+        await tester.pump(const Duration(seconds: 1)); // the picture's fade-in
+      } else {
+        expect(find.text("The picture still didn't load"), findsOneWidget);
+        expect(find.text("This design won't count. Your plan and furniture are below."), findsOneWidget);
+      }
+    });
+  }
 }

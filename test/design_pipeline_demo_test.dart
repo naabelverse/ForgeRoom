@@ -7,6 +7,13 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:forgeroom/providers/design_flow_provider.dart';
 import 'package:forgeroom/services/auth_service.dart';
+import 'package:forgeroom/services/storage_service.dart';
+
+class _Upload extends StorageService {
+  _Upload() : super(AuthService());
+  @override
+  Future<String?> uploadImage(Uint8List bytes, {String contentType = 'image/png', bool private = false}) async => 'https://x/r.png';
+}
 
 const _free =
     '{"plan":"free","quota":3,"used":1,"remaining":2,"resetsAt":null,"proUntil":null,"price":"RM9.90","paymentsEnabled":true,"canBuy":true}';
@@ -146,5 +153,35 @@ void main() {
     expect(p.stage, DesignFlowStage.error);
     expect(p.error, contains('close and reopen'));
     expect(p.error, isNot(contains('{')));
+  });
+
+  // Run 24 (AE): OpenAI refused the picture. The result says so, the design is
+  // given back (server side), and one retry on the same ticket may fix it.
+  test('a failed picture allows one retry on the same ticket', () async {
+    var imageCalls = 0;
+    final ids = <String?>[];
+    final backend = MockClient((req) async {
+      final b = billingRoutes(req);
+      if (b != null) return b;
+      if (req.url.path == '/api/ai/image') {
+        ids.add(req.headers['X-Generation-Id']);
+        return ++imageCalls == 1
+            ? http.Response('{"error":{"code":"insufficient_quota"}}', 429)
+            : http.Response(jsonEncode({'data': [{'b64_json': base64Encode([1, 2, 3])}]}), 200);
+      }
+      return http.Response('{}', 503);
+    });
+    final p = DesignFlowProvider(auth: AuthService(), storage: _Upload());
+    await http.runWithClient(p.runDesignPipeline, () => backend);
+    expect(p.stage, DesignFlowStage.done);
+    expect(p.report!.generatedImageUrl, isNull);
+    expect(p.canRetryRender, isTrue);
+    expect(p.renderRefunded, isTrue);
+
+    expect(await http.runWithClient(p.retryRender, () => backend), isTrue);
+    expect(p.report!.generatedImageUrl, 'https://x/r.png');
+    expect(p.renderRefunded, isFalse);
+    expect(p.canRetryRender, isFalse); // one retry only
+    expect(ids, ['g1', 'g1']);
   });
 }

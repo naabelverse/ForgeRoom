@@ -42,6 +42,19 @@ class _ReportScreenState extends State<ReportScreen> {
   // The stored room photo of a saved design, fetched once per report id.
   String? _photoFor;
   Uint8List? _storedPhoto;
+  // AE (run 24): the picture failed; Try again runs once.
+  bool _retrying = false;
+  bool _retried = false;
+
+  Future<void> _retryRender() async {
+    setState(() => _retrying = true);
+    await context.read<DesignFlowProvider>().retryRender();
+    if (!mounted) return;
+    setState(() {
+      _retrying = false;
+      _retried = true;
+    });
+  }
 
   void _loadStoredPhoto(DesignFlowProvider flow, DesignReport r) {
     if (r.id == null || r.localId != null || _photoFor == r.id) return;
@@ -98,7 +111,9 @@ class _ReportScreenState extends State<ReportScreen> {
         context: context,
         builder: (ctx) => AlertDialog(
           title: const Text('Leave without saving?'),
-          content: const Text("This design isn't in History yet. If you leave, it's gone, and it still counts as one of your designs."),
+          content: Text(flow.renderRefunded
+              ? "This design isn't in History yet. If you leave, it's gone."
+              : "This design isn't in History yet. If you leave, it's gone, and it still counts as one of your designs."),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -195,6 +210,16 @@ class _ReportScreenState extends State<ReportScreen> {
                       placeholder:
                           r.colorPalette.take(5).map((c) => c.color).toList(),
                     ),
+                  ),
+                  const SizedBox(height: ForgeSpace.lg),
+                ],
+                if (!(r.generatedImageUrl?.isNotEmpty ?? false) &&
+                    (flow.canRetryRender || _retrying || _retried)) ...[
+                  _RenderFailedCard(
+                    retried: _retried,
+                    refunded: flow.renderRefunded,
+                    busy: _retrying,
+                    onRetry: flow.canRetryRender ? _retryRender : null,
                   ),
                   const SizedBox(height: ForgeSpace.lg),
                 ],
@@ -473,6 +498,57 @@ class _ReportScreenState extends State<ReportScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Run 24 (AE): the picture failed. Says so, and whether the design counts;
+/// offers one retry.
+class _RenderFailedCard extends StatelessWidget {
+  const _RenderFailedCard(
+      {required this.retried, required this.refunded, required this.busy, this.onRetry});
+  final bool retried;
+  final bool refunded;
+  final bool busy;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final body = !retried
+        ? 'No design used yet. It counts once the picture works.'
+        : refunded
+            ? "This design won't count. Your plan and furniture are below."
+            : 'Your plan and furniture are below.';
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(ForgeSpace.lg),
+      decoration: BoxDecoration(
+        color: ForgeColors.forgeCream,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: ForgeColors.line),
+      ),
+      child: Column(children: [
+        const Icon(Icons.hide_image_outlined, size: 30, color: ForgeColors.clay),
+        const SizedBox(height: ForgeSpace.sm),
+        Text(retried ? "The picture still didn't load" : "The room picture didn't load",
+            textAlign: TextAlign.center,
+            style: ForgeType.ui(fontSize: 18, fontWeight: FontWeight.w700, color: ForgeColors.ink)),
+        const SizedBox(height: 4),
+        Text(body,
+            textAlign: TextAlign.center,
+            style: ForgeType.ui(fontSize: 15, height: 1.4, color: ForgeColors.inkSoft)),
+        if (onRetry != null || busy) ...[
+          const SizedBox(height: ForgeSpace.md),
+          OutlinedButton.icon(
+            onPressed: busy ? null : onRetry,
+            icon: busy
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.refresh),
+            label: Text(busy ? 'Drawing your room…' : 'Try again'),
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+          ),
+        ],
+      ]),
     );
   }
 }
