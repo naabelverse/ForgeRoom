@@ -18,6 +18,7 @@ import 'package:forgeroom/services/auth_service.dart';
 import 'package:forgeroom/services/storage_service.dart';
 import 'package:forgeroom/utils/price_format.dart';
 import 'package:forgeroom/utils/theme.dart';
+import 'package:forgeroom/widgets/color_swatch.dart';
 
 /// A fresh design whose picture failed (AE); [retryWorks] decides the one retry.
 class _FailedRender extends DesignFlowProvider {
@@ -672,6 +673,32 @@ void groupAnalysisChecks() {
       } else {
         expect(find.text("The picture still didn't load"), findsOneWidget);
         expect(find.text("This design won't count. Your plan and furniture are below."), findsOneWidget);
+      }
+    });
+  }
+
+  // Run 24 (aminah, Nexus 5, text ×1.3): hex codes wrapped five to a row.
+  for (final scale in [1.0, 1.3]) {
+    testWidgets('palette hex codes stay on one line at text ×$scale', (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      const palette = [
+        ColorSwatchEntry(name: 'Warm linen', hex: '#F1E8D8'),
+        ColorSwatchEntry(name: 'Oak', hex: '#B08D5E'),
+        ColorSwatchEntry(name: 'Sage', hex: '#9CAF88'),
+        ColorSwatchEntry(name: 'Clay', hex: '#A84E2A'),
+        ColorSwatchEntry(name: 'Charcoal', hex: '#3B3B3B'),
+      ];
+      await tester.pumpWidget(MaterialApp(
+        home: MediaQuery(
+          data: MediaQueryData(size: const Size(360, 640), textScaler: TextScaler.linear(scale)),
+          child: const Scaffold(body: Padding(padding: EdgeInsets.all(20), child: ColorPaletteStrip(palette: palette))),
+        ),
+      ));
+      final line = 12 * scale * 1.6;
+      for (final c in palette) {
+        expect(tester.getSize(find.text(c.hex)).height, lessThan(line), reason: c.hex);
       }
     });
   }

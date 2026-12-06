@@ -59,24 +59,39 @@ class DesignThumb extends StatelessWidget {
   }
 }
 
-/// The report's palette: tall chips five to a row, each with name and hex.
+/// The report's palette: tall chips up to five to a row, each with name and hex.
+/// Fewer to a row when a hex code would not fit on one line (run 24, text ×1.3).
 class ColorPaletteStrip extends StatelessWidget {
   const ColorPaletteStrip({super.key, required this.palette});
   final List<ColorSwatchEntry> palette;
 
-  static const _perRow = 5;
+  static final _hexStyle = ForgeType.ui(fontSize: 12, color: ForgeColors.inkSoft, fontFeatures: ForgeType.tabular);
 
   @override
   Widget build(BuildContext context) {
+    final hex = TextPainter(
+      text: TextSpan(text: '#DDDDDD', style: _hexStyle),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final minChip = hex.width + 2;
+    hex.dispose();
+    return LayoutBuilder(builder: (context, box) {
+      final perRow = ((box.maxWidth + 10) / (minChip + 10)).floor().clamp(1, 5);
+      return _rows(perRow);
+    });
+  }
+
+  Widget _rows(int perRow) {
     return Column(
       children: [
-        for (var start = 0; start < palette.length; start += _perRow)
+        for (var start = 0; start < palette.length; start += perRow)
           Padding(
             padding: EdgeInsets.only(top: start == 0 ? 0 : ForgeSpace.md),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (var i = start; i < start + _perRow; i++) ...[
+                for (var i = start; i < start + perRow; i++) ...[
                   if (i > start) const SizedBox(width: 10),
                   Expanded(child: i < palette.length ? _chip(palette[i]) : const SizedBox.shrink()),
                 ],
@@ -100,7 +115,7 @@ class ColorPaletteStrip extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(c.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: ForgeType.ui(fontSize: 13, fontWeight: FontWeight.w600, height: 1.25, color: ForgeColors.ink)),
-          SelectableText(c.hex.toUpperCase(), style: ForgeType.ui(fontSize: 12, color: ForgeColors.inkSoft, fontFeatures: ForgeType.tabular)),
+          SelectableText(c.hex.toUpperCase(), style: _hexStyle),
         ],
       );
 }
