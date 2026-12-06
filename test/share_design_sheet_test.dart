@@ -64,4 +64,65 @@ void main() {
     expect(find.text('Made with ForgeRoom'), findsOneWidget);
     expect(shareImageEnabled(tester), isTrue);
   });
+
+  testWidgets('the Close button closes the sheet (run 27)', (tester) async {
+    tester.view.physicalSize = const Size(390, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (context) => TextButton(
+          onPressed: () => showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            builder: (_) =>
+                ShareDesignSheet(report: report, render: Future.value(png)),
+          ),
+          child: const Text('open'),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Share your design'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('Share your design'), findsNothing);
+  });
+
+  testWidgets('the card draws a dot for every palette colour (run 27)',
+      (tester) async {
+    const hexes = ['#36393D', '#1C1C1E', '#E8DCC3', '#B8AC9B', '#A67B5B', '#A9ADB1', '#9B3B2E'];
+    final seven = DesignReport(
+      title: report.title,
+      roomType: report.roomType,
+      style: report.style,
+      description: '',
+      dimensions: report.dimensions,
+      vlmAnalysis: '',
+      layoutRecommendations: const [],
+      colorPalette: [for (final h in hexes) ColorSwatchEntry(name: h, hex: h)],
+      decorationIdeas: const [],
+      furniture: const [],
+    );
+    tester.view.physicalSize = const Size(390, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.runAsync(() async {
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: ShareDesignSheet(report: seven, render: Future.value(png))),
+      ));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await tester.pumpAndSettle();
+    final dotColours = tester
+        .widgetList<Container>(find.byType(Container))
+        .map((c) => c.decoration)
+        .whereType<BoxDecoration>()
+        .where((d) => d.shape == BoxShape.circle)
+        .map((d) => d.color)
+        .toList();
+    expect(dotColours, [for (final c in seven.colorPalette) c.color]);
+  });
 }
