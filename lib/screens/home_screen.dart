@@ -113,6 +113,7 @@ class _HomeScreenState extends State<HomeScreen> {
       // Leaving a result goes Home; switching tab drops the form's fields.
       InputScreen(
         onClose: _closeDesign,
+        keyboardOpen: MediaQuery.viewInsetsOf(context).bottom > 0,
         onResultLeft: () {
           context.read<DesignFlowProvider>().reset();
           _setTab(0);
