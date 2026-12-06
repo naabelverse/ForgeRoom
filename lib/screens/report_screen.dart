@@ -250,8 +250,8 @@ class _ReportScreenState extends State<ReportScreen> {
                     if (r.colorPalette.isNotEmpty)
                       _PaletteDots(
                           total: r.colorPalette.length,
+                          // Run 26: every colour gets a dot, as the label counts them all.
                           colors: r.colorPalette
-                              .take(5)
                               .map((c) => c.color)
                               .toList()),
                   ],
