@@ -7,6 +7,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
+import 'package:forgeroom/widgets/design_rating_card.dart';
 import 'package:forgeroom/models/design_rating.dart';
 import 'package:forgeroom/models/design_report.dart';
 import 'package:forgeroom/models/furniture_product.dart';
@@ -400,6 +401,7 @@ void main() {
       await open(tester, design().copyWith(localId: 'l1'));
       expect(find.text("How's this design?"), findsOneWidget);
       expect(find.text('Rating saves it to History.'), findsOneWidget);
+      final before = tester.getSize(find.byType(DesignRatingCard)).height;
       await tester.tap(find.text('Love it'));
       await tester.pumpAndSettle();
       expect(_savedCount, 1);
@@ -407,6 +409,9 @@ void main() {
       expect(find.text('Thanks for your rating.'), findsOneWidget);
       expect(find.text('Saved to history'), findsOneWidget);
       expect(find.text('Rating saves it to History.'), findsNothing);
+      expect(find.text('Saved in History.'), findsOneWidget);
+      // Run 29 (farid): the card used to shrink ~20 px here.
+      expect(tester.getSize(find.byType(DesignRatingCard)).height, greaterThanOrEqualTo(before));
     });
 
     // Run 13 (farid 36, 37): "Rating saves it to History." was only true for
@@ -433,6 +438,7 @@ void main() {
     testWidgets('rating card shows for a saved design', (tester) async {
       await open(tester, design(id: 'd1'));
       expect(find.text("How's this design?"), findsOneWidget);
+      expect(find.text('Saved in History.'), findsNothing);
     });
 
     // Run 7 (farid): back from an unsaved result lost the design, still counted.

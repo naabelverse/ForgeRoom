@@ -131,7 +131,7 @@ void main() {
     final flow = await pumpInput(tester, _free(0), served: _free(0));
     expect(find.text('No free designs left. Resets 1 Jan.'), findsOneWidget);
     expect(find.text('0 left'), findsOneWidget);
-    expect(find.text('4 more to add'), findsNothing);
+    expect(find.text('Add a photo (+3)'), findsNothing);
     await fillForm(tester, flow);
     expect(find.text('Generate design'), findsNothing);
     expect(find.text('See plans'), findsOneWidget);
@@ -144,7 +144,7 @@ void main() {
   testWidgets('with designs left there is no See plans button', (tester) async {
     await pumpInput(tester, _free(1), served: _free(1));
     expect(find.text('See plans'), findsNothing);
-    expect(find.text('4 more to add'), findsOneWidget);
+    expect(find.text('Add a photo (+3)'), findsOneWidget);
   });
 
   testWidgets('billing failed to load: no line, Generate enabled', (tester) async {
