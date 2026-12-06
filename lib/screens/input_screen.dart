@@ -187,11 +187,6 @@ class _InputScreenState extends State<InputScreen> {
 
   void _submit() {
     final p = context.read<DesignFlowProvider>();
-    final b = p.billingState;
-    if (b != null && b.isOut) {
-      showPaywall(context, b);
-      return;
-    }
     p.setDescription(_description.text.trim());
     // Fields are entered in the user's chosen unit; convert back to the metres
     // the design flow and AI prompt work in.
@@ -274,18 +269,6 @@ class _InputScreenState extends State<InputScreen> {
                             fontSize: 13.5, fontWeight: FontWeight.w600, color: (flow.billingState?.isOut ?? false) ? ForgeColors.clayDeep : ForgeColors.inkSoft)),
                   ),
                 ),
-                // Run 18, farid 43: the line said why, but only the pill (not
-                // obviously tappable) led on to Pro.
-                if (flow.billingState?.isOut ?? false)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(
-                      onPressed: () => showPaywall(context, flow.billingState!),
-                      style: TextButton.styleFrom(
-                          padding: EdgeInsets.zero, minimumSize: const Size(48, 48), alignment: Alignment.centerLeft),
-                      child: const Text('See plans'),
-                    ),
-                  ),
                 const SizedBox(height: ForgeSpace.lg),
                 KeyedSubtree(
                   key: _photoKey,
@@ -387,10 +370,14 @@ class _InputScreenState extends State<InputScreen> {
           ),
         ),
         // The nav's place: close, then Generate. Until the form is complete the
-        // button counts what's left and jumps to the first one.
+        // button counts what's left and jumps to the first one. Out of designs,
+        // it leads to the plans instead (run 18 farid 43; run 22: a separate
+        // See plans row arrived with billing and moved the form).
         ForgeActionNav(
           onClose: widget.onClose,
-          child: canSubmit
+          child: (flow.billingState?.isOut ?? false)
+              ? ForgeButton(label: 'See plans', icon: Icons.workspace_premium_outlined, onPressed: () => showPaywall(context, flow.billingState!))
+              : canSubmit
               ? ForgeButton(label: 'Generate design', icon: Icons.auto_awesome, onPressed: _submit)
               : Semantics(
                   hint: 'Still needed: ${missing.map((m) => m.$1).join(', ')}. Tap to go to the first.',

@@ -125,28 +125,26 @@ void main() {
     expect(find.text('PRO PASS'), findsOneWidget);
   });
 
-  testWidgets('Generate at 0 opens the paywall and does not navigate', (tester) async {
+  // Run 22, farid 43 (mockup B): at 0 left the bar's button is See plans,
+  // even with the form complete, and opens the plans sheet without navigating.
+  testWidgets('at 0 left the bar button is See plans and opens the plans sheet', (tester) async {
     final flow = await pumpInput(tester, _free(0), served: _free(0));
     expect(find.text('No free designs left. Resets 1 Jan.'), findsOneWidget);
     expect(find.text('0 left'), findsOneWidget);
+    expect(find.text('4 more to add'), findsNothing);
     await fillForm(tester, flow);
-    await tester.tap(find.text('Generate design'));
+    expect(find.text('Generate design'), findsNothing);
+    expect(find.text('See plans'), findsOneWidget);
+    await tester.tap(find.text('See plans'));
     await tester.pumpAndSettle();
     expect(find.text('Out of free designs until 1 Jan'), findsOneWidget);
     expect(find.byType(InputScreen), findsOneWidget);
   });
 
-  // Run 18, farid 43: at 0 left the form said why but gave no way to Pro.
-  testWidgets('at 0 left a See plans link opens the plans sheet', (tester) async {
-    await pumpInput(tester, _free(0), served: _free(0));
-    await tester.tap(find.text('See plans'));
-    await tester.pumpAndSettle();
-    expect(find.text('Out of free designs until 1 Jan'), findsOneWidget);
-  });
-
-  testWidgets('with designs left there is no See plans link', (tester) async {
+  testWidgets('with designs left there is no See plans button', (tester) async {
     await pumpInput(tester, _free(1), served: _free(1));
     expect(find.text('See plans'), findsNothing);
+    expect(find.text('4 more to add'), findsOneWidget);
   });
 
   testWidgets('billing failed to load: no line, Generate enabled', (tester) async {
@@ -212,10 +210,11 @@ void main() {
 
   // Run 20, farid 09-11, 36, 37: the quota line appearing once billing loaded,
   // and the photo card growing once a photo was picked, moved the Gallery button
-  // and the room types under a fast tap.
+  // and the room types under a fast tap. Run 22, farid 43: so did the See plans
+  // row at 0 left.
   testWidgets('create form does not move when billing loads or a photo is added', (tester) async {
     // Not a failed load: the wider retry pill may rewrap the title once.
-    for (final served in [_free(2), _free(1)]) {
+    for (final served in [_free(2), _free(1), _free(0)]) {
       SharedPreferences.setMockInitialValues({});
       tester.view.physicalSize = const Size(600, 3200);
       tester.view.devicePixelRatio = 1.0;
