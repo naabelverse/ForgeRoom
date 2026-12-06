@@ -136,6 +136,19 @@ void main() {
     expect(find.byType(InputScreen), findsOneWidget);
   });
 
+  // Run 18, farid 43: at 0 left the form said why but gave no way to Pro.
+  testWidgets('at 0 left a See plans link opens the plans sheet', (tester) async {
+    await pumpInput(tester, _free(0), served: _free(0));
+    await tester.tap(find.text('See plans'));
+    await tester.pumpAndSettle();
+    expect(find.text('Out of free designs until 1 Jan'), findsOneWidget);
+  });
+
+  testWidgets('with designs left there is no See plans link', (tester) async {
+    await pumpInput(tester, _free(1), served: _free(1));
+    expect(find.text('See plans'), findsNothing);
+  });
+
   testWidgets('billing failed to load: no line, Generate enabled', (tester) async {
     final flow = await pumpInput(tester, null);
     await fillForm(tester, flow);

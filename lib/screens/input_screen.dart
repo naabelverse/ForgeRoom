@@ -259,6 +259,18 @@ class _InputScreenState extends State<InputScreen> {
                         style: ForgeType.ui(
                             fontSize: 13.5, fontWeight: FontWeight.w600, color: flow.billingState!.isOut ? ForgeColors.clayDeep : ForgeColors.inkSoft)),
                   ),
+                // Run 18, farid 43: the line said why, but only the pill (not
+                // obviously tappable) led on to Pro.
+                if (flow.billingState?.isOut ?? false)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      onPressed: () => showPaywall(context, flow.billingState!),
+                      style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero, minimumSize: const Size(48, 48), alignment: Alignment.centerLeft),
+                      child: const Text('See plans'),
+                    ),
+                  ),
                 const SizedBox(height: ForgeSpace.xl),
                 KeyedSubtree(
                   key: _photoKey,
