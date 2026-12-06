@@ -242,7 +242,13 @@ class _TermsCheckbox extends StatelessWidget {
         SizedBox(
           width: 24,
           height: 24,
-          child: Checkbox(value: checked, onChanged: onChanged, materialTapTargetSize: MaterialTapTargetSize.padded),
+          // Run 26, farid 04: the checkbox had no name for screen readers.
+          child: MergeSemantics(
+            child: Semantics(
+              label: 'I agree to the Terms of Service and Privacy Policy',
+              child: Checkbox(value: checked, onChanged: onChanged, materialTapTargetSize: MaterialTapTargetSize.padded),
+            ),
+          ),
         ),
         const SizedBox(width: ForgeSpace.md),
         Expanded(

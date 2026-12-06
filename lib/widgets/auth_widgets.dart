@@ -130,13 +130,15 @@ class AuthField extends StatelessWidget {
           height: 24,
           child: Row(
             children: [
-              Expanded(child: Text(label, style: Theme.of(context).textTheme.labelMedium)),
+              // The field below carries this name; read it once, not twice.
+              Expanded(child: ExcludeSemantics(child: Text(label, style: Theme.of(context).textTheme.labelMedium))),
               if (labelAction != null) labelAction!,
             ],
           ),
         ),
         const SizedBox(height: ForgeSpace.sm - 2),
-        TextFormField(
+        // Run 26, farid 04: the label above isn't tied to the field, so name it.
+        MergeSemantics(child: Semantics(label: label, child: TextFormField(
           controller: controller,
           obscureText: obscure,
           keyboardType: keyboardType,
@@ -152,7 +154,7 @@ class AuthField extends StatelessWidget {
             prefixIcon: prefixIcon == null ? null : Icon(prefixIcon, size: 20),
             suffixIcon: suffix,
           ),
-        ),
+        ))),
       ],
     );
   }

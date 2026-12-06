@@ -132,6 +132,12 @@ void main() {
     ));
     // The label merges with the title and style line, so match within it.
     expect(find.bySemanticsLabel(RegExp('Palette: 6 colours')), findsOneWidget);
+    // Run 26, aminah 38: the header drew only 5 of the 6 dots.
+    final dots = find.byWidgetPredicate((w) => w is Container &&
+        w.decoration is BoxDecoration &&
+        (w.decoration! as BoxDecoration).shape == BoxShape.circle &&
+        (w.decoration! as BoxDecoration).color == const Color(0xFFA84E2A));
+    expect(dots, findsNWidgets(6));
     sem.dispose();
   });
 

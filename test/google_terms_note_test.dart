@@ -23,6 +23,18 @@ Future<void> pumpScreen(WidgetTester tester, Widget screen) async {
 void main() {
   dotenv.testLoad();
 
+  // Run 26, farid 04: the password fields and the terms checkbox had no name.
+  testWidgets('sign-up fields and the terms checkbox are named for screen readers', (tester) async {
+    final sem = tester.ensureSemantics();
+    await pumpScreen(tester, const RegisterScreen());
+    for (final name in ['Full name', 'Email', 'Password', 'Confirm password']) {
+      expect(find.bySemanticsLabel(RegExp('^$name')), findsOneWidget, reason: name);
+    }
+    expect(tester.getSemantics(find.byType(Checkbox)),
+        isSemantics(label: 'I agree to the Terms of Service and Privacy Policy', hasCheckedState: true));
+    sem.dispose();
+  });
+
   testWidgets('Google terms note opens the legal viewer on the privacy link', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: Center(child: GoogleTermsNote()))));
 
