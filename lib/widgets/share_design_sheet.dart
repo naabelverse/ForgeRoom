@@ -119,8 +119,21 @@ class _ShareDesignSheetState extends State<ShareDesignSheet> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Share your design',
-                    style: ForgeType.display(fontSize: 22)),
+                // Run 27: at font x1.3 the sheet fills the screen, so there
+                // is no scrim to tap and the drag handle is TalkBack-only.
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text('Share your design',
+                          style: ForgeType.display(fontSize: 22)),
+                    ),
+                    IconButton(
+                      tooltip: 'Close',
+                      icon: const Icon(Icons.close),
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: ForgeSpace.md),
                 if (render != null)
                   // Rounded only on screen: the shared PNG is square-cornered,
@@ -209,7 +222,7 @@ class _ShareCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final before = this.before;
-    final palette = report.colorPalette.take(5).map((c) => c.color).toList();
+    final palette = report.colorPalette.map((c) => c.color).toList();
     return ColoredBox(
       color: ForgeColors.chalk,
       child: Column(
@@ -250,17 +263,34 @@ class _ShareCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                for (final (i, c) in palette.indexed)
-                  Transform.translate(
-                    offset: Offset(6.0 * (palette.length - 1 - i), 0),
-                    child: Container(
-                      width: 20,
-                      height: 20,
-                      decoration: BoxDecoration(
-                          color: c,
-                          shape: BoxShape.circle,
-                          border:
-                              Border.all(color: ForgeColors.chalk, width: 2)),
+                // Every colour gets a dot, ringed like the result header's, so
+                // a pale one (run 27: #EFE4CE) does not vanish into the card.
+                if (palette.isNotEmpty)
+                  SizedBox(
+                    width: 20 + 14.0 * (palette.length - 1),
+                    height: 20,
+                    child: Stack(
+                      children: [
+                        for (final (i, c) in palette.indexed)
+                          Positioned(
+                            left: 14.0 * i,
+                            child: Container(
+                              width: 20,
+                              height: 20,
+                              decoration: BoxDecoration(
+                                  color: c,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                      color: ForgeColors.chalk, width: 2),
+                                  boxShadow: [
+                                    BoxShadow(
+                                        color: ForgeColors.ink
+                                            .withValues(alpha: 0.22),
+                                        spreadRadius: 1)
+                                  ]),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
               ],
