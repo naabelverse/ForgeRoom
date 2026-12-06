@@ -582,7 +582,7 @@ class _PhotoPicker extends StatelessWidget {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(ForgeRadius.card),
-                child: AspectRatio(aspectRatio: 4 / 3, child: Image.memory(bytes!, fit: BoxFit.cover)),
+                child: AspectRatio(aspectRatio: 16 / 9, child: Image.memory(bytes!, fit: BoxFit.cover)),
               ),
               if (onClear != null)
                 Positioned(
@@ -603,13 +603,13 @@ class _PhotoPicker extends StatelessWidget {
       );
     }
 
-    // Same 4:3 box as the picked photo, so adding one does not push the
+    // Same 16:9 box as the picked photo, so adding one does not push the
     // room types down under a tap (run 20, farid 36, 37).
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AspectRatio(
-          aspectRatio: 4 / 3,
+          aspectRatio: 16 / 9,
           child: Material(
             color: ForgeColors.chalk,
             shape: RoundedRectangleBorder(
