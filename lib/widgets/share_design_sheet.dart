@@ -160,8 +160,15 @@ class _ShareDesignSheetState extends State<ShareDesignSheet> {
                         color: ForgeColors.chalk,
                         borderRadius: BorderRadius.circular(ForgeRadius.card)),
                     child: loading
-                        ? const CircularProgressIndicator(
-                            strokeWidth: 2, color: ForgeColors.clay)
+                        // Runs 10-15: a bare spinner read as "stuck".
+                        ? Column(mainAxisSize: MainAxisSize.min, children: [
+                            const CircularProgressIndicator(
+                                strokeWidth: 2, color: ForgeColors.clay),
+                            const SizedBox(height: ForgeSpace.sm),
+                            Text('Loading picture…',
+                                style: ForgeType.ui(
+                                    fontSize: 14, color: ForgeColors.inkSoft)),
+                          ])
                         : Text("The image isn't available right now.",
                             style: ForgeType.ui(
                                 fontSize: 14, color: ForgeColors.inkSoft)),
