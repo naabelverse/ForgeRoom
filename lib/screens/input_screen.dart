@@ -432,24 +432,33 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: ForgeSpace.xxl, bottom: ForgeSpace.md),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: 2),
-                Text(hint, style: ForgeType.ui(fontSize: 13.5, color: ForgeColors.inkSoft)),
-              ],
-            ),
+    // Run 27 (mockup A): the action floats in the heading row instead of
+    // taking width from the hint, so 'Clear' appearing never rewraps the hint
+    // and moves the form. The Stack spans the top padding, so the whole 48 dp
+    // button stays tappable.
+    return Stack(
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: ForgeSpace.xxl, bottom: ForgeSpace.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: EdgeInsets.only(right: action == null ? 0 : 96),
+                child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+              ),
+              const SizedBox(height: 2),
+              Text(hint, style: ForgeType.ui(fontSize: 13.5, color: ForgeColors.inkSoft)),
+            ],
           ),
-          if (action != null) TextButton(onPressed: onAction, child: Text(action!)),
-        ],
-      ),
+        ),
+        if (action != null)
+          Positioned(
+            top: ForgeSpace.xxl - 12,
+            right: 0,
+            child: TextButton(onPressed: onAction, child: Text(action!)),
+          ),
+      ],
     );
   }
 }
