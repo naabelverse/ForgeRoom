@@ -246,9 +246,10 @@ router.post('/image', ticket('image'), async (req, res, next) => {
   const refs = (Array.isArray(req.body.refs) ? req.body.refs : [])
     .filter((u) => typeof u === 'string' && REF_URL.test(u))
     .slice(0, MAX_REFS);
-  // quality pinned: the default "auto" often picks high, roughly 4x the cost.
+  // quality pinned: the default "auto" often picks high, roughly 4x the cost. low vs medium
+  // (2026-12-07, forgeroom-testers image-model-compare): ~9x fewer output tokens, half the time, room kept as well.
   // size auto: the render follows the photo's aspect, so the view isn't cropped or extended.
-  const opts = { model: IMAGE_MODEL, prompt, size: 'auto', quality: 'medium', n: 1 };
+  const opts = { model: IMAGE_MODEL, prompt, size: 'auto', quality: 'low', n: 1 };
   let t0 = Date.now();
   const log = (status) => logUsage({ kind: 'image', userId: req.userId, ok: is2xx(status), status, ms: Date.now() - t0 });
   // Rerender tickets are counted only on a 200 and released otherwise; design tickets likewise (settleDesignRender).
