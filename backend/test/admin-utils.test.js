@@ -1,7 +1,7 @@
 // Pure admin helpers (no server, no Mongo). Run: npm test
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { estimateCost, toCsv, buildAttention, klDates, monthRange, klDayRange, backfillRows } = require('../utils/admin');
+const { estimateCost, toCsv, buildAttention, klDates, monthRange, klDayRange, backfillRows, describeGeneration } = require('../utils/admin');
 
 test('estimateCost prices each call kind', () => {
   assert.equal(estimateCost({ vlm: 10, llm: 10, image: 4, ikea: 50 }), 0.53);
@@ -97,4 +97,35 @@ test('backfillRows skips designs made after live logging began', () => {
   assert.deepEqual(rows.map((r) => `${r.designId}:${r.kind}`), ['d1:vlm', 'd1:llm', 'd1:image', 'd2:vlm', 'd2:llm']);
   assert.ok(rows.every((r) => r.backfilled && r.ok && r.createdAt < liveSince));
   assert.equal(backfillRows([fresh], new Set(), null).length, 2); // no live rows yet: everything counts
+});
+
+test('describeGeneration reads each step from the ticket', () => {
+  const T = 15 * 60000;
+  const now = Date.parse('2026-12-07T12:00:00Z');
+  const old = new Date(now - T - 1);
+  const d = (g) => describeGeneration({ createdAt: old, ...g }, now, T);
+  const states = (r) => Object.values(r.steps).map((s) => s.state).join(' ');
+
+  // Full design, render worked after one retry.
+  let r = d({ status: 'counted', vlmOk: true, steps: { vlm: 1, llm: 1, ikea: 3, image: 2 } });
+  assert.equal(r.result, 'counted');
+  assert.equal(states(r), 'ok ok ok ok');
+  assert.equal(r.steps.render.n, 2);
+  // Render failed: design given back.
+  r = d({ status: 'released', vlmOk: true, steps: { vlm: 1, llm: 1, ikea: 1, image: 1 } });
+  assert.deepEqual([r.result, states(r)], ['given_back', 'ok ok ok fail']);
+  // Plan failed.
+  assert.equal(states(d({ status: 'released', vlmOk: true, steps: { vlm: 1, llm: 1 } })), 'ok fail none none');
+  // Photo check failed.
+  assert.equal(states(d({ status: 'released', vlmOk: false, steps: { vlm: 1 } })), 'fail none none none');
+  // No photo, counted, user left before the render.
+  assert.equal(states(d({ status: 'counted', steps: { llm: 1, ikea: 2 } })), 'none ok ok none');
+  // Rerender that worked.
+  assert.equal(states(d({ status: 'counted', kind: 'rerender', steps: { image: 1 } })), 'none none none ok');
+  // Abandoned after the paid photo check: still counts.
+  assert.equal(d({ status: 'reserved', vlmOk: true, steps: { vlm: 1, llm: 1 } }).result, 'stopped_counted');
+  assert.equal(d({ status: 'reserved', steps: { vlm: 1 } }).result, 'stopped');
+  // Still running: an unfinished step waits instead of failing.
+  r = describeGeneration({ status: 'reserved', vlmOk: true, steps: { vlm: 1, llm: 1 }, createdAt: new Date(now - 1000) }, now, T);
+  assert.deepEqual([r.result, states(r)], ['running', 'ok wait none none']);
 });

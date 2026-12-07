@@ -1,0 +1,176 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../utils/theme.dart';
+import '../admin_api.dart';
+import '../widgets/admin_shell.dart';
+import '../widgets/admin_table.dart';
+import '../widgets/admin_widgets.dart';
+
+/// Settings: switches that take effect without a redeploy (AI pause, render
+/// quality). Plan numbers are shown but stay in code: the Terms promise them.
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  final _message = TextEditingController();
+  Json? _body;
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _message.dispose();
+    super.dispose();
+  }
+
+  void _show(Json body) => setState(() {
+        _body = body;
+        _error = null;
+        _message.text = '${(body['settings'] as Map)['pauseMessage'] ?? ''}';
+      });
+
+  Future<void> _load() async {
+    setState(() => _error = null);
+    try {
+      final body = await context.read<AdminApi>().get('/api/admin/settings');
+      if (mounted) _show(body);
+    } on AdminApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
+  }
+
+  Future<void> _save(Json change) async {
+    setState(() => _busy = true);
+    try {
+      final body = await context.read<AdminApi>().patch('/api/admin/settings', change);
+      if (mounted) {
+        _show(body);
+        showAdminSnack(context, 'Settings saved.');
+      }
+    } on AdminApiException catch (e) {
+      if (mounted) showAdminSnack(context, e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _togglePause(bool pause) async {
+    if (pause) {
+      final ok = await confirmDestructive(
+        context,
+        title: 'Pause AI designs?',
+        body: 'Nobody can start a new design until you turn it back on. Designs already running finish. '
+            'Users see the message on this page.',
+        confirmLabel: 'Pause',
+      );
+      if (!ok || !mounted) return;
+    }
+    await _save({'aiPaused': pause, 'pauseMessage': _message.text});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_error != null && _body == null) return ErrorPanel(message: _error!, onRetry: _load);
+    if (_body == null) return const LoadingPanel();
+    final s = (_body!['settings'] as Map).cast<String, dynamic>();
+    final plan = (_body!['plan'] as Map).cast<String, dynamic>();
+    final paused = s['aiPaused'] == true;
+    final muted = ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft, height: 1.45);
+    final title = ForgeType.ui(fontSize: 15, fontWeight: FontWeight.w700, color: ForgeColors.ink);
+    return AdminPage(children: [
+      const AdminPageHeader(eyebrow: 'Manage', title: 'Settings'),
+      Align(
+        alignment: Alignment.topLeft,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            AdminCard(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('AI designs', style: title),
+                      const SizedBox(height: 2),
+                      Text(paused ? 'Paused · new designs are blocked' : 'On · users can start new designs',
+                          style: muted.copyWith(color: paused ? ForgeColors.danger : ForgeColors.inkSoft)),
+                    ]),
+                  ),
+                  Switch(
+                    value: !paused,
+                    activeThumbColor: ForgeColors.forgeCream,
+                    activeTrackColor: ForgeColors.olive,
+                    onChanged: _busy ? null : (on) => _togglePause(!on),
+                  ),
+                ]),
+                const SizedBox(height: 16),
+                AdminField(
+                  controller: _message,
+                  label: 'Message users see while paused',
+                  hint: 'New designs are paused for a short while. Please try again later.',
+                  maxLength: 200,
+                ),
+                const SizedBox(height: 4),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: PillButton(
+                    label: 'Save message',
+                    style: PillStyle.outline,
+                    onPressed: _busy ? null : () => _save({'pauseMessage': _message.text}),
+                  ),
+                ),
+              ]),
+            ),
+            const SizedBox(height: 16),
+            AdminCard(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Render quality', style: title),
+                const SizedBox(height: 12),
+                SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(value: 'low', label: Text('Low')),
+                    ButtonSegment(value: 'medium', label: Text('Medium')),
+                  ],
+                  selected: {'${s['imageQuality']}'},
+                  showSelectedIcon: false,
+                  onSelectionChanged: _busy ? null : (v) => _save({'imageQuality': v.first}),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                    'Medium uses about 9× more image tokens per render and takes about twice as long. '
+                    'In the 7 Dec 2026 test, low kept the room just as well.',
+                    style: muted),
+              ]),
+            ),
+            const SizedBox(height: 16),
+            AdminCard(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text('Plan numbers', style: title),
+                const SizedBox(height: 4),
+                Text('Set in code, because the Terms and the paywall promise them.', style: muted),
+                const SizedBox(height: 8),
+                DetailLine('Free', '${plan['freeQuota']} designs a month'),
+                DetailLine('Pro', '${plan['proQuota']} designs · ${plan['passDays']} days'),
+                DetailLine('Price', 'RM ${plan['price']}'),
+              ]),
+            ),
+            if (s['updatedAt'] != null) ...[
+              const SizedBox(height: 12),
+              Text('Last changed ${fmtDate(s['updatedAt'], pattern: 'd MMM yyyy, h:mm a')}', style: muted),
+            ],
+          ]),
+        ),
+      ),
+    ]);
+  }
+}

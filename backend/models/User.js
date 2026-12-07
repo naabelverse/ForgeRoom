@@ -21,6 +21,10 @@ const userSchema = new mongoose.Schema(
     // rejected, which signs out every other device.
     tokenVersion: { type: Number, default: 0 },
     proUntil: { type: Date, default: null }, // end of the current Pro pass
+    // Extra designs an admin gave ("Give 1 design"), added to the quota until
+    // bonusUntil: the end of the free month or Pro pass they were given in.
+    bonusDesigns: { type: Number, default: 0 },
+    bonusUntil: { type: Date, default: null },
   },
   { timestamps: true }
 );

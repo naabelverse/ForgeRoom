@@ -25,11 +25,12 @@ async function getBilling(user, now = new Date()) {
   }
   const pass = await activePass(user._id, now);
   const plan = pass ? 'pro' : 'free';
-  const quota = pass ? PRO_QUOTA + (pass.carryOver || 0) : FREE_QUOTA;
+  const bonus = user.bonusUntil && new Date(user.bonusUntil) > now ? user.bonusDesigns || 0 : 0;
+  const quota = (pass ? PRO_QUOTA + (pass.carryOver || 0) : FREE_QUOTA) + bonus;
   const win = pass ? { start: pass.periodStart, end: pass.periodEnd } : freeWindow(now);
   const used = await Generation.countDocuments(usageFilter(user._id, plan, win, now));
   return {
-    plan, quota, used, remaining: Math.max(0, quota - used),
+    plan, quota, bonus, used, remaining: Math.max(0, quota - used),
     resetsAt: iso(win.end), proUntil: pass ? iso(pass.periodEnd) : null,
     ...base, lastPayment,
   };

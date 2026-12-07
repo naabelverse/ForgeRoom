@@ -10,11 +10,13 @@ import 'admin/screens/admins_screen.dart';
 import 'admin/screens/announcements_screen.dart';
 import 'admin/screens/designs_screen.dart';
 import 'admin/screens/feedback_screen.dart';
+import 'admin/screens/generations_screen.dart';
 import 'admin/screens/overview_screen.dart';
 import 'admin/screens/sign_in_screen.dart';
 import 'admin/screens/support_screen.dart';
 import 'admin/screens/system_screen.dart';
 import 'admin/screens/payments_screen.dart';
+import 'admin/screens/settings_screen.dart';
 import 'admin/screens/usage_screen.dart';
 import 'admin/screens/users_screen.dart';
 import 'admin/widgets/admin_shell.dart';
@@ -121,6 +123,8 @@ class _AdminHomeState extends State<AdminHome> {
         AdminSection.feedback => FeedbackScreen(designTab: _feedbackDesignTab),
         AdminSection.support => const SupportScreen(),
         AdminSection.usage => const UsageScreen(),
+        AdminSection.generations => const GenerationsScreen(),
+        AdminSection.settings => const SettingsScreen(),
         AdminSection.payments => const PaymentsScreen(),
         AdminSection.system => const SystemScreen(),
         AdminSection.activity => const ActivityScreen(),

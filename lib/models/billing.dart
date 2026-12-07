@@ -23,6 +23,7 @@ class Billing {
   Billing({
     required this.plan,
     this.quota,
+    this.bonus = 0,
     this.used,
     this.remaining,
     this.resetsAt,
@@ -35,6 +36,10 @@ class Billing {
 
   final String plan;
   final int? quota;
+
+  /// Extra designs an admin gave, already included in [quota]; they end with
+  /// this month or pass.
+  final int bonus;
   final int? used;
   final int? remaining;
   final DateTime? resetsAt;
@@ -48,12 +53,17 @@ class Billing {
   bool get isAdmin => plan == 'admin';
   bool get isOut => remaining == 0;
 
+  /// The plan's own quota, without an admin's extra designs: what the next
+  /// month or pass brings.
+  int? get planQuota => quota == null ? null : quota! - bonus;
+
   static DateTime? _date(Object? v) =>
       v == null ? null : DateTime.parse(v as String).toLocal();
 
   factory Billing.fromJson(Map<String, dynamic> j) => Billing(
         plan: j['plan'] as String,
         quota: j['quota'] as int?,
+        bonus: (j['bonus'] as int?) ?? 0,
         used: j['used'] as int?,
         remaining: j['remaining'] as int?,
         // The free month resets at midnight KL (UTC+8). Keep that wall-clock

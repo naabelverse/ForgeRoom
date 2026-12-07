@@ -10,13 +10,18 @@ const Announcement = require('../models/Announcement');
 const ApiUsage = require('../models/ApiUsage');
 const IkeaCache = require('../models/IkeaCache');
 const Payment = require('../models/Payment');
+const Generation = require('../models/Generation');
+const AppSettings = require('../models/AppSettings');
+const mailer = require('../utils/mailer');
+const { TOPICS } = require('./support');
 const { getBilling, createPass, endPro } = require('../utils/plan');
-const { toCents } = require('../utils/billing');
+const { withUserLock } = require('../utils/userLock');
+const { toCents, FREE_QUOTA, PRO_QUOTA, PRICE, PASS_MS, TICKET_MS } = require('../utils/billing');
 const { summarizeRatings } = require('../utils/designRating');
 const { version } = require('../package.json');
 const { deleteAccount } = require('../utils/deleteAccount');
 const {
-  pageParams, isObjectId, searchRegex, parseImageId, estimateCost, toCsv, buildAttention,
+  pageParams, isObjectId, searchRegex, parseImageId, describeGeneration, estimateCost, toCsv, buildAttention,
   klDates, klMidnight, klMonth, klDayRange, monthRange, TZ, IKEA_MONTHLY_QUOTA, ANTHROPIC_KEY_EXPIRES,
 } = require('../utils/admin');
 
@@ -130,6 +135,28 @@ router.delete('/users/:id/pro', wrap(async (req, res) => {
   res.json({ billing: await getBilling(target) });
 }));
 
+// POST /users/:id/bonus { reason } — one extra design until the user's current
+// window (free month or Pro pass) ends; another while one is active adds to it.
+router.post('/users/:id/bonus', wrap(async (req, res) => {
+  const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+  if (!reason || reason.length > 100) return res.status(400).json({ error: 'Pick a reason (100 characters at most)' });
+  const target = await targetUser(req, res);
+  if (!target || res.headersSent) return;
+  if (target.role === 'admin') return res.status(400).json({ error: 'Admins already have unlimited designs' });
+  const billing = await withUserLock(target._id, async () => {
+    const now = new Date();
+    const user = await User.findById(target._id);
+    const active = user.bonusUntil && new Date(user.bonusUntil) > now;
+    const { resetsAt } = await getBilling(user, now);
+    user.bonusDesigns = (active ? user.bonusDesigns || 0 : 0) + 1;
+    user.bonusUntil = new Date(resetsAt);
+    await User.updateOne({ _id: target._id }, { bonusDesigns: user.bonusDesigns, bonusUntil: user.bonusUntil });
+    return getBilling(user, now);
+  });
+  audit(req, 'user.bonus', 'user', target._id, `Gave 1 extra design to ${target.email || ''} (${reason})`);
+  res.status(201).json({ billing });
+}));
+
 // PATCH /users/:id { status?, role? }
 router.patch('/users/:id', wrap(async (req, res) => {
   const { status, role } = req.body || {};
@@ -178,6 +205,8 @@ router.delete('/users/:id', wrap(async (req, res) => {
 }));
 
 const OWNER = ['userId', 'name email'];
+// One populate() argument: the sender, and who wrote each reply.
+const SUPPORT_POPULATE = [[{ path: 'userId', select: 'name email' }, { path: 'replies.adminId', select: 'name' }]];
 const notFound = (res, what) => res.status(404).json({ error: `${what} not found` });
 
 // A list response: { items, total, page, limit }.
@@ -351,7 +380,32 @@ router.get('/support', wrap(async (req, res) => {
   if (['design', 'bug', 'idea'].includes(req.query.topic)) filter.topic = req.query.topic;
   if (req.query.resolved === 'true') filter.resolvedAt = { $ne: null };
   if (req.query.resolved === 'false') filter.resolvedAt = null;
-  res.json(await list(SupportMessage, filter, req.query, { populate: OWNER }));
+  res.json(await list(SupportMessage, filter, req.query, { populate: SUPPORT_POPULATE }));
+}));
+
+// POST /support/:id/reply { text, resolve?: bool } — emails the user, then
+// saves the reply (and resolves when asked). A failed email saves nothing.
+router.post('/support/:id/reply', wrap(async (req, res) => {
+  if (!isObjectId(req.params.id)) return notFound(res, 'Message');
+  const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+  if (!text) return res.status(400).json({ error: 'Write a reply first' });
+  if (text.length > 4000) return res.status(400).json({ error: 'Reply must be 4000 characters or fewer' });
+  const message = await SupportMessage.findById(req.params.id).populate(...OWNER).lean();
+  if (!message) return notFound(res, 'Message');
+  const to = message.userId?.email;
+  if (!to) return res.status(400).json({ error: 'This user was deleted, so there is no one to reply to' });
+  try {
+    await mailer.sendSupportReply({ to, topic: TOPICS[message.topic] || message.topic, original: message.message, text });
+  } catch (e) {
+    console.error('[support] reply email failed:', e.message);
+    return res.status(502).json({ error: "Couldn't send the email. Nothing was saved; please try again." });
+  }
+  const update = { $push: { replies: { text, adminId: req.userId, sentAt: new Date() } } };
+  if (req.body.resolve === true) update.$set = { resolvedAt: new Date() };
+  const saved = await SupportMessage.findByIdAndUpdate(req.params.id, update, { new: true })
+    .populate(...SUPPORT_POPULATE).lean();
+  audit(req, 'support.reply', 'support', message._id, `Replied to ${to} (${message.topic})${update.$set ? ', resolved' : ''}`);
+  res.status(201).json({ message: saved });
 }));
 
 // PATCH /support/:id { resolved: bool } — sets or clears resolvedAt
@@ -562,6 +616,65 @@ router.get('/usage', wrap(async (req, res) => {
     recent,
     backfilledCount,
   });
+}));
+
+// ---- Generations ----
+
+const GENERATION_FILTERS = {
+  failed: { status: 'released' },
+  counted: { status: 'counted' },
+  rerender: { kind: 'rerender' },
+};
+
+// GET /generations?show=failed|counted|rerender&page=&limit= — design attempts,
+// newest first, each with { result, steps } from describeGeneration.
+router.get('/generations', wrap(async (req, res) => {
+  const filter = Object.hasOwn(GENERATION_FILTERS, req.query.show) ? GENERATION_FILTERS[req.query.show] : {};
+  const page = await list(Generation, filter, req.query, { populate: OWNER });
+  const now = Date.now();
+  res.json({ ...page, items: page.items.map((g) => ({ ...g, ...describeGeneration(g, now, TICKET_MS) })) });
+}));
+
+// ---- Settings ----
+
+const settingsBody = (s) => ({
+  settings: { aiPaused: s.aiPaused, pauseMessage: s.pauseMessage, imageQuality: s.imageQuality, updatedAt: s.updatedAt || null },
+  plan: { freeQuota: FREE_QUOTA, proQuota: PRO_QUOTA, price: PRICE, passDays: PASS_MS / 86400000 },
+});
+
+// GET /settings -> { settings, plan } (plan numbers are fixed in code)
+router.get('/settings', wrap(async (_req, res) => {
+  res.json(settingsBody(await AppSettings.current()));
+}));
+
+// PATCH /settings { aiPaused?, pauseMessage?, imageQuality? }
+router.patch('/settings', wrap(async (req, res) => {
+  const { aiPaused, pauseMessage, imageQuality } = req.body || {};
+  const update = {};
+  if (aiPaused !== undefined) {
+    if (typeof aiPaused !== 'boolean') return res.status(400).json({ error: 'aiPaused must be true or false' });
+    update.aiPaused = aiPaused;
+  }
+  if (pauseMessage !== undefined) {
+    if (typeof pauseMessage !== 'string' || pauseMessage.trim().length > 200) {
+      return res.status(400).json({ error: 'The pause message must be 200 characters or fewer' });
+    }
+    update.pauseMessage = pauseMessage.trim();
+  }
+  if (imageQuality !== undefined) {
+    if (!AppSettings.IMAGE_QUALITIES.includes(imageQuality)) {
+      return res.status(400).json({ error: 'imageQuality must be low or medium' });
+    }
+    update.imageQuality = imageQuality;
+  }
+  if (!Object.keys(update).length) return res.status(400).json({ error: 'Nothing to change' });
+  const saved = await AppSettings.findByIdAndUpdate('app', update, { new: true, upsert: true, setDefaultsOnInsert: true }).lean();
+  const parts = [];
+  if ('aiPaused' in update) parts.push(update.aiPaused ? 'AI designs paused' : 'AI designs on');
+  if ('imageQuality' in update) parts.push(`render quality ${update.imageQuality}`);
+  if ('pauseMessage' in update) parts.push('pause message edited');
+  audit(req, 'settings.update', 'settings', 'app', parts.join(', '));
+  res.json(settingsBody({ ...AppSettings.DEFAULTS, ...saved }));
 }));
 
 // ---- System ----

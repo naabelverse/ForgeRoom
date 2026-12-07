@@ -17,6 +17,7 @@ const User = require('../models/User');
 const ApiUsage = require('../models/ApiUsage');
 const Generation = require('../models/Generation');
 const Design = require('../models/Design');
+const AppSettings = require('../models/AppSettings');
 const { installGenerationStub } = require('./helpers/generationStub');
 const { parseImageId } = require('../utils/admin');
 
@@ -34,6 +35,7 @@ before(async () => {
   Feedback.create = async (doc) => saved.push(doc); // no Mongo in tests
   User.findById = activeUser; // authRequired loads the user on every request
   ApiUsage.create = async () => ({});
+  AppSettings.current = async () => ({ ...AppSettings.DEFAULTS });
   server = app.listen(0);
   await new Promise((r) => server.once('listening', r));
   base = `http://localhost:${server.address().port}`;

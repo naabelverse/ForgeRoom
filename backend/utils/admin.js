@@ -175,7 +175,41 @@ function buildAttention({ lowFeedback = [], openSupport = [], failedRenders24h =
   return items.sort((a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level]);
 }
 
+// ---- Generations ----
+
+// One Generation row for the console: how it ended, and each step as
+// { n: calls, state: ok | fail | wait | none }. A ticket only stores call
+// counts, so a step's outcome is read from what happened after it:
+// - result: counted | given_back (released) | running (reserved, ticket still
+//   live) | stopped_counted (abandoned after a paid photo check, which still
+//   counts) | stopped (abandoned before anything counted).
+// - photo is ok once vlmOk; plan once the ticket was counted or later steps ran;
+//   furniture failures never fail a design (the app falls back to search links);
+//   render is ok only on a counted ticket. ponytail: a first render still in
+//   flight also shows ok (its ticket is already counted); fine for ~35 s.
+function describeGeneration(g, now, ticketMs) {
+  const steps = g.steps || {};
+  const live = now - new Date(g.createdAt) < ticketMs;
+  const result = g.status === 'counted' ? 'counted'
+    : g.status === 'released' ? 'given_back'
+      : live ? 'running' : g.vlmOk ? 'stopped_counted' : 'stopped';
+  const step = (n, ok) => ({
+    n: n || 0,
+    state: !n ? 'none' : ok ? 'ok' : result === 'running' ? 'wait' : 'fail',
+  });
+  return {
+    result,
+    steps: {
+      photo: step(steps.vlm, g.vlmOk),
+      plan: step(steps.llm, g.status === 'counted' || steps.ikea > 0 || steps.image > 0),
+      furniture: step(steps.ikea, true),
+      render: step(steps.image, g.status === 'counted'),
+    },
+  };
+}
+
 module.exports = {
+  describeGeneration,
   parseImageId,
   pageParams,
   isObjectId,
