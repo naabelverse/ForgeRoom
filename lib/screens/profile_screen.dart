@@ -2719,12 +2719,12 @@ class _PlanSectionState extends State<_PlanSection> {
             child: PassTicket(
               plain: true,
               notchColor: ForgeColors.chalk,
-              footer: '${b.quota} free designs every month',
+              footer: '${b.quota} free designs a month',
               top: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   Text('FREE', style: soft.copyWith(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 1.2)),
                   const Spacer(),
-                  Text('Resets ${DateFormat('d MMM').format(b.resetsAt!)}', style: soft),
+                  Text('Next ${b.quota} on ${DateFormat('d MMM').format(b.resetsAt!)}', style: soft),
                 ]),
                 const SizedBox(height: 8),
                 Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [

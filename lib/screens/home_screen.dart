@@ -14,6 +14,7 @@ import '../widgets/profile_avatar.dart';
 import 'explore_screen.dart';
 import 'history_screen.dart';
 import 'input_screen.dart';
+import 'loading_screen.dart';
 import 'profile_screen.dart';
 import 'report_screen.dart';
 
@@ -36,15 +37,95 @@ class _HomeScreenState extends State<HomeScreen> {
     4: ScrollController(),
   };
 
+  // AO (runs 6, 17, 21): Wait at Home leaves the loading screen while the
+  // design keeps going. A banner shows it here until it is opened.
+  late final DesignFlowProvider _flow = context.read<DesignFlowProvider>();
+  bool _waiting = false;
+  String? _banner; // the banner shown now: 'running', 'done' or 'failed'
+
+  @override
+  void initState() {
+    super.initState();
+    _flow.addListener(_onFlow);
+  }
+
   @override
   void dispose() {
+    _flow.removeListener(_onFlow);
     for (final c in _scrollControllers.values) {
       c.dispose();
     }
     super.dispose();
   }
 
-  void _setTab(int i) => setState(() => _tab = i);
+  void _setTab(int i) {
+    // The form belongs to the design in the banner: open that instead.
+    if (i == 2 && _banner != null) return _openPending();
+    setState(() => _tab = i);
+  }
+
+  void _resultLeft() {
+    _flow.reset();
+    _setTab(0);
+  }
+
+  void _waitAtHome() {
+    _waiting = true;
+    _setTab(0);
+    _onFlow();
+  }
+
+  void _onFlow() {
+    if (!_waiting || !mounted) return;
+    final kind = _flow.isRunning
+        ? 'running'
+        : _flow.stage == DesignFlowStage.done
+            ? 'done'
+            : _flow.stage == DesignFlowStage.idle
+                ? null
+                : 'failed';
+    if (kind != 'running') _waiting = false;
+    if (kind == 'done') context.read<NotificationsProvider>().onDesignComplete(_flow.report);
+    _showBanner(kind);
+  }
+
+  void _showBanner(String? kind) {
+    if (kind == _banner) return;
+    _banner = kind;
+    final m = ScaffoldMessenger.of(context)..hideCurrentMaterialBanner();
+    if (kind == null) return;
+    final (text, action) = switch (kind) {
+      'running' => ('Your design is being made.', 'View'),
+      'done' => ('Your design is ready.', 'Open'),
+      _ => ('The design did not finish.', 'See why'),
+    };
+    m.showMaterialBanner(MaterialBanner(
+      backgroundColor: ForgeColors.paper,
+      content: Text(text, style: ForgeType.ui(fontSize: 15, color: ForgeColors.ink)),
+      actions: [
+        TextButton(
+          onPressed: _openPending,
+          style: TextButton.styleFrom(foregroundColor: ForgeColors.clay, minimumSize: const Size(48, 48)),
+          child: Text(action),
+        ),
+      ],
+    ));
+  }
+
+  void _openPending() {
+    final kind = _banner;
+    _waiting = false;
+    _showBanner(null);
+    final nav = Navigator.of(context);
+    if (kind == 'done') {
+      nav.push(ForgeAnimations.fadeThrough(ReportScreen(onLeft: _resultLeft)));
+    } else {
+      // Still running: back to the steps. Failed: the steps screen shows why,
+      // and its "Back to the form" lands on the form.
+      if (kind == 'failed') setState(() => _tab = 2);
+      nav.push(ForgeAnimations.fadeThrough(LoadingScreen(onResultLeft: _resultLeft, onWaitAtHome: _waitAtHome)));
+    }
+  }
 
   /// Bottom-nav tap handler. Re-tapping the already-active tab scrolls its feed
   /// back to the top; tapping any other tab switches to it as normal.
@@ -114,10 +195,8 @@ class _HomeScreenState extends State<HomeScreen> {
       InputScreen(
         onClose: _closeDesign,
         keyboardOpen: MediaQuery.viewInsetsOf(context).bottom > 0,
-        onResultLeft: () {
-          context.read<DesignFlowProvider>().reset();
-          _setTab(0);
-        },
+        onResultLeft: _resultLeft,
+        onWaitAtHome: _waitAtHome,
       ),
       HistoryScreen(onStartDesign: () => _setTab(2), scrollController: _scrollControllers[3]),
       ProfileScreen(scrollController: _scrollControllers[4]),

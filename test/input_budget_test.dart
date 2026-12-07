@@ -109,6 +109,8 @@ void main() {
     await tester.pumpAndSettle();
     final label = tester.getSemantics(about).label;
     expect(label, startsWith('About the room'));
+    // AQ: Malay in is fine, the design comes back in English; say so up front.
+    expect(find.textContaining('You can write in Malay; your design comes back in English.'), findsOneWidget);
     handle.dispose();
   });
 }

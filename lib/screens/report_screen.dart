@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../models/design_rating.dart';
 import '../models/design_report.dart';
+import '../models/billing.dart';
 import '../providers/design_flow_provider.dart';
 import '../providers/notifications_provider.dart';
 import '../utils/forge_animations.dart';
@@ -166,7 +167,7 @@ class _ReportScreenState extends State<ReportScreen> {
           onPressed: _leave,
         ),
       ),
-      bottomNavigationBar: r == null ? null : _footer(r, before),
+      bottomNavigationBar: r == null ? null : _footer(r, before, widget.onLeft == null ? null : _leftLine(flow.billingState)),
       body: r == null
           ? Center(
               child: Text('No design generated.',
@@ -454,7 +455,18 @@ class _ReportScreenState extends State<ReportScreen> {
     }
   }
 
-  Widget _footer(DesignReport r, Uint8List? before) {
+  // AT (run 25): on a fresh result a free user sees how many designs are left.
+  static String? _leftLine(Billing? b) {
+    final n = b?.remaining;
+    if (b == null || n == null || b.isPro || b.isAdmin) return null;
+    return switch (n) {
+      0 => 'No free designs left this month',
+      1 => '1 free design left this month',
+      _ => '$n free designs left this month',
+    };
+  }
+
+  Widget _footer(DesignReport r, Uint8List? before, String? left) {
     // A report with a backend id is already in History.
     final saved = _saved || r.id != null;
     return SafeArea(
@@ -497,6 +509,10 @@ class _ReportScreenState extends State<ReportScreen> {
                 ),
               ],
             ),
+            if (left != null) ...[
+              const SizedBox(height: ForgeSpace.sm),
+              Text(left, textAlign: TextAlign.center, style: ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft)),
+            ],
           ],
         ),
       ),

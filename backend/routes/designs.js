@@ -80,6 +80,8 @@ router.patch('/:id/rating', async (req, res, next) => {
     const design = await Design.findOne({ _id: req.params.id, userId: req.userId });
     if (!design) return res.status(404).json({ error: 'Design not found' });
     design.rating = rating;
+    // Runs 13, 15 (AP): Love it also fills the History heart; Not quite leaves it.
+    if (rating.value === 'up') design.isFavourite = true;
     await design.save();
     res.json({ design: design.toObject() });
   } catch (err) {

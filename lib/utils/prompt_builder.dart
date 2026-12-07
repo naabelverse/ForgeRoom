@@ -20,6 +20,7 @@ Problems: clutter, blocked walkways, empty or awkward corners, poor lighting, mi
 Only describe what you can actually see. If something is unclear, say "unclear"
 rather than guessing. If the photo does not show a room interior, begin your
 reply with "NOT A ROOM:" and say what the photo shows instead.
+Write in English.
 ''';
 
   static String designPrompt({
@@ -102,7 +103,10 @@ CONSTRAINTS
   (wardrobe, cabinet, drawers) and a walkway from the entrance to the bed or seating.
 - A bed goes with its headboard against a solid wall, not under or across a
   window and not directly facing the door.
-$budgetRule- Output JSON ONLY.
+$budgetRule- Write every text value in English, even when the user description is in
+  Malay or another language (the app is in English). Read the description in
+  whatever language it is written.
+- Output JSON ONLY.
 ''';
   }
 }

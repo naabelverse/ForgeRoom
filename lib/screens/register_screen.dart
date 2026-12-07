@@ -127,8 +127,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return AuthLayout(
+      // AR (runs 10-22, 360x780 web): no subtitle and 14 dp gaps, so Create
+      // account shows whole without scrolling.
       title: 'Create your account',
-      subtitle: 'Save every design, render and shopping list in one place.',
       child: Form(
         key: _form,
         child: AutofillGroup(
@@ -145,7 +146,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 inputFormatters: nameInputFormatters,
                 validator: validateFullName,
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 14),
               AuthField(
                 label: 'Email',
                 controller: _email,
@@ -155,7 +156,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 textInputAction: TextInputAction.next,
                 validator: validateEmail,
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 14),
               AuthField(
                 label: 'Password',
                 controller: _password,
@@ -167,10 +168,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
               const SizedBox(height: ForgeSpace.sm),
               Text(
-                'At least 8 characters, with upper and lower case, a number and a symbol.',
+                '8+ characters: A–Z, a–z, 0–9 and a symbol.',
                 style: ForgeType.ui(fontSize: 13, height: 1.4, color: ForgeColors.inkSoft),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 14),
               AuthField(
                 label: 'Confirm password',
                 controller: _confirmPassword,
@@ -187,7 +188,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   return null;
                 },
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 14),
               _TermsCheckbox(
                 checked: _agreedToTerms,
                 onChanged: _handleToggleTerms,
@@ -198,7 +199,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 const SizedBox(height: 16),
                 ErrorNote(_error!),
               ],
-              const SizedBox(height: 28),
+              const SizedBox(height: 20),
               ForgeButton(label: 'Create account', loading: _busy, onPressed: _submit),
               const SizedBox(height: 20),
               const OrDivider(),
