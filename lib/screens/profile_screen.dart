@@ -25,6 +25,7 @@ import '../widgets/measurement_unit_sheet.dart';
 import '../widgets/paywall_sheet.dart';
 import '../widgets/profile_avatar.dart';
 import '../widgets/support_sheets.dart';
+import 'landing_screen.dart';
 import 'license_screen.dart';
 import 'login_screen.dart';
 import '../widgets/forge_mark.dart';
@@ -87,9 +88,10 @@ class ProfileScreen extends StatelessWidget {
     context.read<DesignFlowProvider>()
       ..history = const []
       ..clearBilling();
+    // Same screen as a signed-out app start (splash_screen.dart).
     Navigator.pushAndRemoveUntil(
       context,
-      ForgeAnimations.fadeThrough(const LoginScreen()),
+      ForgeAnimations.fadeThrough(const LandingScreen()),
       (_) => false,
     );
   }

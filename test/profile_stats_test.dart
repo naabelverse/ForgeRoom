@@ -12,6 +12,7 @@ import 'package:forgeroom/screens/profile_screen.dart';
 import 'package:provider/provider.dart';
 
 
+import 'package:forgeroom/screens/landing_screen.dart';
 import 'package:forgeroom/screens/login_screen.dart';
 import 'package:forgeroom/services/auth_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -118,7 +119,9 @@ void main() {
     expect(find.text('Sign out?'), findsOneWidget);
     await tester.tap(find.text('Sign out').last); // confirm in the dialog
     await tester.pumpAndSettle();
-    expect(find.byType(LoginScreen), findsOneWidget);
+    // Lands where a signed-out app start does, not on Log in (AY check note).
+    expect(find.byType(LandingScreen), findsOneWidget);
+    expect(find.byType(LoginScreen), findsNothing);
     expect(flow.history, isEmpty);
   });
 }
