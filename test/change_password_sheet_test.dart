@@ -70,7 +70,7 @@ void main() {
     final eyes = find.byTooltip('Show password');
     expect(eyes, findsNWidgets(3));
     for (var i = 0; i < 3; i++) {
-      expect(tester.getSemantics(eyes.at(i)), isSemantics(isButton: true, tooltip: 'Show password'));
+      expect(tester.getSemantics(eyes.at(i)), isSemantics(isButton: true, isTextField: false, tooltip: 'Show password'));
     }
     sem.dispose();
   });

@@ -138,7 +138,7 @@ class AuthField extends StatelessWidget {
         ),
         const SizedBox(height: ForgeSpace.sm - 2),
         // Run 26, farid 04: the label above isn't tied to the field, so name it.
-        MergeSemantics(child: Semantics(label: label, child: TextFormField(
+        FieldButton(button: suffix, field: (slot) => MergeSemantics(child: Semantics(label: label, child: TextFormField(
           controller: controller,
           obscureText: obscure,
           keyboardType: keyboardType,
@@ -152,9 +152,43 @@ class AuthField extends StatelessWidget {
           decoration: InputDecoration(
             hintText: hint,
             prefixIcon: prefixIcon == null ? null : Icon(prefixIcon, size: 20),
-            suffixIcon: suffix,
+            suffixIcon: slot,
           ),
-        ))),
+        )))),
+      ],
+    );
+  }
+}
+
+/// AY: a field wrapped in MergeSemantics (to name it) swallows any button
+/// inside it, so screen readers never find the eye. [field] gets an empty 48dp
+/// [slot] for its suffixIcon and [button] is painted over that slot from
+/// outside the merge, as its own node.
+class FieldButton extends StatefulWidget {
+  const FieldButton({super.key, required this.button, required this.field});
+  final Widget? button;
+  final Widget Function(Widget? slot) field;
+
+  @override
+  State<FieldButton> createState() => _FieldButtonState();
+}
+
+class _FieldButtonState extends State<FieldButton> {
+  final _link = LayerLink();
+
+  @override
+  Widget build(BuildContext context) {
+    final button = widget.button;
+    if (button == null) return widget.field(null);
+    const box = SizedBox(width: 48, height: 48);
+    return Stack(
+      children: [
+        widget.field(CompositedTransformTarget(link: _link, child: box)),
+        CompositedTransformFollower(
+          link: _link,
+          showWhenUnlinked: false,
+          child: SizedBox(width: 48, height: 48, child: Center(child: button)),
+        ),
       ],
     );
   }

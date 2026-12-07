@@ -36,8 +36,14 @@ void main() {
     final eyes = find.byTooltip('Show password');
     expect(eyes, findsNWidgets(2));
     for (var i = 0; i < 2; i++) {
-      expect(tester.getSemantics(eyes.at(i)), isSemantics(isButton: true, tooltip: 'Show password'));
+      expect(tester.getSemantics(eyes.at(i)), isSemantics(isButton: true, isTextField: false, tooltip: 'Show password'));
     }
+    // AY: the eye sits on the field's suffix slot, and a tap there reaches it.
+    final slot = find.byWidgetPredicate((w) => w is CompositedTransformTarget && w.child is SizedBox).first;
+    expect(tester.getCenter(eyes.first), tester.getCenter(slot));
+    await tester.tapAt(tester.getCenter(slot));
+    await tester.pump();
+    expect(find.byTooltip('Hide password'), findsOneWidget);
     sem.dispose();
   });
 
