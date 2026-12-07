@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forgeroom/admin/screens/overview_screen.dart';
+import 'package:forgeroom/admin/widgets/admin_shell.dart';
 import 'package:forgeroom/admin/widgets/admin_widgets.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -96,6 +97,10 @@ Map<String, dynamic> statsFixture() => {
     };
 
 void main() {
+  test('sectionForAction maps Open Settings to Settings', () {
+    expect(sectionForAction('Open Settings'), AdminSection.settings);
+  });
+
   dotenv.testLoad();
 
   Widget overview() => OverviewScreen(onNavigate: (_) {}, now: DateTime(2026, 11, 29));

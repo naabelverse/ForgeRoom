@@ -33,7 +33,7 @@ class _PaymentsScreenState extends State<PaymentsScreen> with PagedList<Payments
     // Null until the list has loaded, so the headline never shows a false RM0.
     final revenue = listBody['revenueThisMonth'];
     return AdminPage(children: [
-      const AdminPageHeader(eyebrow: 'Manage', title: 'Payments'),
+      const AdminPageHeader(eyebrow: 'Manage', title: 'Payments', actions: [ExportButton('payments')]),
       FilterBar(children: [
         FilterDropdown(
           value: _status,

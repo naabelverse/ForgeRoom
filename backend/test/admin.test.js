@@ -431,6 +431,49 @@ test('users CSV export has a plan column', async () => {
   }
 });
 
+async function csvLines(kind) {
+  const text = new TextDecoder().decode(await (await call('GET', `/api/admin/export/${kind}`)).arrayBuffer());
+  return text.replace(/^﻿/, '').trim().split(/\r?\n/);
+}
+
+test('payments export lists every payment with Paid via', async () => {
+  const d = new Date('2026-12-01T08:00:00Z');
+  const rows = [
+    { orderNumber: 'FR1', amount: '9.90', status: 'paid', source: 'fpx', payerBankName: 'Maybank', userId: { name: 'Aina', email: 'a@x.co' }, periodStart: d, periodEnd: d, carryOver: 2, createdAt: d },
+    { orderNumber: 'AD1', amount: '0.00', status: 'paid', source: 'admin', payerBankName: '', userId: null, periodStart: d, periodEnd: d, carryOver: 0, createdAt: d },
+  ];
+  const find = Payment.find;
+  Payment.find = () => ({ populate: () => ({ sort: () => ({ lean: async () => rows }) }) });
+  try {
+    const lines = await csvLines('payments');
+    assert.equal(lines[0], 'order,user,email,amount,status,paidVia,periodStart,periodEnd,carryOver,created');
+    assert.match(lines[1], /,Maybank,/);
+    assert.match(lines[2], /^AD1,,,/);
+    assert.match(lines[2], /,Admin grant,/);
+  } finally {
+    Payment.find = find;
+  }
+});
+
+test('support export lists topic labels, status and replies', async () => {
+  const SupportMessage = require('../models/SupportMessage');
+  const d = new Date('2026-12-01T08:00:00Z');
+  const rows = [
+    { topic: 'bug', message: 'Crash', resolvedAt: null, emailed: true, replies: [], userId: { name: 'Aina', email: 'a@x.co' }, createdAt: d },
+    { topic: 'idea', message: 'More', resolvedAt: d, emailed: false, replies: [{ text: 'ok', sentAt: d }], userId: null, createdAt: d },
+  ];
+  const find = SupportMessage.find;
+  SupportMessage.find = () => ({ select: () => ({ populate: () => ({ sort: () => ({ lean: async () => rows }) }) }) });
+  try {
+    const lines = await csvLines('support');
+    assert.equal(lines[0], 'topic,message,user,email,status,replies,lastReply,emailed,created');
+    assert.match(lines[1], /^Bug,Crash,.*,open,0,,yes,/);
+    assert.match(lines[2], new RegExp(`^Suggestion,.*,resolved,1,${d.toISOString()},no,`));
+  } finally {
+    SupportMessage.find = find;
+  }
+});
+
 test('system reports bayarcash not configured with no env', async () => {
   const names = ['BAYARCASH_API_TOKEN', 'BAYARCASH_SECRET_KEY', 'BAYARCASH_PORTAL_KEY', 'BAYARCASH_ENV'];
   const saved = names.map((n) => process.env[n]);
@@ -465,6 +508,9 @@ test('overview includes designRatings with every reason key', async () => {
   const saved = [User.countDocuments, User.aggregate, Design.countDocuments, Design.aggregate, Design.find,
     Feedback.aggregate, Feedback.find, SupportMessage.find, ApiUsage.aggregate, ApiUsage.countDocuments, Announcement.countDocuments, ApiUsage.findOne];
   ApiUsage.findOne = () => ({ lean: async () => ({ errorCode: 'openai_credits' }) });
+  const AppSettings = require('../models/AppSettings');
+  const realCurrent = AppSettings.current;
+  AppSettings.current = async () => ({ ...AppSettings.DEFAULTS, aiPaused: true, pauseMessage: 'Back at 9pm' });
   User.countDocuments = Design.countDocuments = ApiUsage.countDocuments = Announcement.countDocuments = async () => 0;
   User.aggregate = Design.aggregate = Feedback.aggregate = ApiUsage.aggregate = async () => [];
   Design.find = (f) => chainOf(f['rating.value'] ? RATED : []);
@@ -474,6 +520,7 @@ test('overview includes designRatings with every reason key', async () => {
     assert.equal(res.status, 200);
     const { designRatings, attention } = await res.json();
     assert.equal(attention.find((i) => i.key === 'openai').title, 'OpenAI credits ran out');
+    assert.match(attention.find((i) => i.key === 'paused').body, /Back at 9pm/);
     assert.equal(designRatings.up, 1);
     assert.equal(designRatings.down, 1);
     assert.deepEqual(Object.keys(designRatings.reasons),
@@ -482,6 +529,7 @@ test('overview includes designRatings with every reason key', async () => {
     [User.countDocuments, User.aggregate, Design.countDocuments, Design.aggregate, Design.find,
       Feedback.aggregate, Feedback.find, SupportMessage.find, ApiUsage.aggregate, ApiUsage.countDocuments, Announcement.countDocuments,
       ApiUsage.findOne] = saved;
+    AppSettings.current = realCurrent;
   }
 });
 

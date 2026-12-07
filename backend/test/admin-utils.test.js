@@ -47,6 +47,21 @@ test('buildAttention keys system items and flags OpenAI credits', () => {
   assert.equal(items[0].title, 'OpenAI credits ran out');
 });
 
+test('buildAttention adds a paused item with the message shown', () => {
+  const now = new Date('2026-06-01');
+  const paused = (o) => buildAttention({ aiPaused: true, now, ...o }).find((i) => i.key === 'paused');
+  const item = paused({ pauseMessage: 'Back at 9pm' });
+  assert.equal(item.title, 'AI designs are paused');
+  assert.equal(item.body, "Users can't start new designs. Message shown: \"Back at 9pm\"");
+  assert.equal(paused({}).body, "Users can't start new designs.");
+  assert.equal(buildAttention({ aiPaused: false, now }).find((i) => i.key === 'paused'), undefined);
+});
+
+test('paused sorts after a critical item', () => {
+  const items = buildAttention({ aiPaused: true, openaiCreditsOut: true, now: new Date('2026-06-01') });
+  assert.equal(items[0].key, 'openai');
+});
+
 test('buildAttention lists open support messages', () => {
   const items = buildAttention({
     openSupport: [{ _id: 'm1', topic: 'bug', message: 'Render failed', userId: { name: 'Aina' }, createdAt: new Date('2026-12-01') }],

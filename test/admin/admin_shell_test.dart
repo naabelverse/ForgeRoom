@@ -11,6 +11,9 @@ import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'admin_test_utils.dart';
+import 'overview_screen_test.dart' show statsFixture;
+
 void main() {
   dotenv.testLoad(); // AppConstants reads API_BASE_URL via dotenv
 
@@ -73,5 +76,24 @@ void main() {
     ]) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
+  });
+
+  Future<void> pumpHome(WidgetTester tester, List<Map<String, dynamic>> attention) async {
+    final client = MockClient((req) async => jsonResponse({...statsFixture(), 'attention': attention}));
+    await pumpAdmin(tester, client, const AdminHome());
+  }
+
+  testWidgets('API usage shows no "!" while AI designs are only paused', (tester) async {
+    await pumpHome(tester, [
+      {'level': 'warning', 'kind': 'system', 'key': 'paused', 'title': 'AI designs are paused', 'body': 'b', 'meta': 'm', 'action': 'Open Settings'},
+    ]);
+    expect(find.text('!'), findsNothing);
+  });
+
+  testWidgets('API usage shows "!" for a critical system item', (tester) async {
+    await pumpHome(tester, [
+      {'level': 'critical', 'kind': 'system', 'key': 'renders', 'title': 'Room renders failing', 'body': 'b', 'meta': 'm', 'action': 'View API usage'},
+    ]);
+    expect(find.text('!'), findsOneWidget);
   });
 }

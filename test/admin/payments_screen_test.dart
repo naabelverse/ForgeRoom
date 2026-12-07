@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forgeroom/admin/screens/payments_screen.dart';
+import 'package:forgeroom/admin/widgets/admin_table.dart';
 import 'package:http/testing.dart';
 
 import 'admin_test_utils.dart';
@@ -62,5 +63,11 @@ void main() {
     expect(find.byTooltip('Maybank2U'), findsOneWidget);
     expect(find.text('Admin grant'), findsOneWidget);
     expect(find.text('Direct debit'), findsOneWidget);
+  });
+
+  testWidgets('Payments header has a CSV export button', (tester) async {
+    final client = MockClient((req) async => jsonResponse({'items': [], 'total': 0, 'page': 1, 'limit': 20}));
+    await pumpAdmin(tester, client, const PaymentsScreen());
+    expect(find.byType(ExportButton), findsOneWidget);
   });
 }

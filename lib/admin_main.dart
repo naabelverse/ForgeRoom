@@ -96,7 +96,7 @@ class _AdminHomeState extends State<AdminHome> {
   void _setBadges(List<Map<String, dynamic>> attention) {
     final feedback = attention.where((a) => a['kind'] == 'feedback').length;
     final support = attention.where((a) => a['kind'] == 'support').length;
-    final alert = attention.any((a) => a['kind'] == 'system' && a['level'] != 'info');
+    final alert = attention.any((a) => a['kind'] == 'system' && a['level'] != 'info' && a['key'] != 'paused');
     setState(() => _badges = {
           if (feedback > 0) AdminSection.feedback: '$feedback',
           if (support > 0) AdminSection.support: '$support',

@@ -14,6 +14,7 @@ AdminSection sectionForAction(String action) => switch (action) {
       'View feedback' => AdminSection.feedback,
       'View message' => AdminSection.support,
       'View system status' => AdminSection.system,
+      'Open Settings' => AdminSection.settings,
       _ => AdminSection.usage,
     };
 

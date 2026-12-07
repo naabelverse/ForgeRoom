@@ -91,7 +91,7 @@ class _SupportScreenState extends State<SupportScreen> with PagedList<SupportScr
   @override
   Widget build(BuildContext context) {
     return AdminPage(children: [
-      const AdminPageHeader(eyebrow: 'Manage', title: 'Support'),
+      const AdminPageHeader(eyebrow: 'Manage', title: 'Support', actions: [ExportButton('support')]),
       FilterBar(children: [
         for (final (value, label) in [('', 'All topics'), ..._topicLabels.entries.map((e) => (e.key, e.value))])
           ChoiceChip(

@@ -23,7 +23,7 @@ const { deleteAccount } = require('../utils/deleteAccount');
 const alerts = require('../utils/alerts');
 const {
   pageParams, isObjectId, searchRegex, parseImageId, describeGeneration, estimateCost, toCsv, buildAttention,
-  klDates, klMidnight, klMonth, klDayRange, monthRange, TZ, IKEA_MONTHLY_QUOTA, ANTHROPIC_KEY_EXPIRES,
+  klDates, klMidnight, klMonth, klDayRange, monthRange, TZ, IKEA_MONTHLY_QUOTA, ANTHROPIC_KEY_EXPIRES, SUPPORT_TOPICS,
 } = require('../utils/admin');
 
 // Admin console API. Mounted at /api/admin behind adminRequired (server.js),
@@ -480,7 +480,7 @@ router.get('/stats', wrap(async (req, res) => {
   const [
     users, newUsers, designs, newDesigns, activeAnnouncements, ratingGroups,
     designDays, userDays, topStyles, topRoomTypes, latestDesigns, comments,
-    lowFeedback, openSupport, failedRenders24h, calls, proUsers, ratedDesigns, openaiCreditsOut,
+    lowFeedback, openSupport, failedRenders24h, calls, proUsers, ratedDesigns, openaiCreditsOut, settings,
   ] = await Promise.all([
     count(User, {}),
     count(User, { createdAt: { $gte: weekAgo } }),
@@ -513,6 +513,7 @@ router.get('/stats', wrap(async (req, res) => {
     // ponytail: loads every rated design; switch to $group if ratings pass ~10k
     Design.find(RATED).select('style rating').lean(),
     alerts.openaiCreditsOut(now),
+    AppSettings.current(),
   ]);
 
   const ratings = [1, 2, 3, 4, 5].map((r) => ratingGroups.find((g) => g._id === r)?.n || 0);
@@ -545,7 +546,8 @@ router.get('/stats', wrap(async (req, res) => {
     topRoomTypes,
     latestDesigns,
     comments,
-    attention: buildAttention({ lowFeedback, openSupport, failedRenders24h, ikeaUsed: calls.ikea, openaiCreditsOut, now }),
+    attention: buildAttention({ lowFeedback, openSupport, failedRenders24h, ikeaUsed: calls.ikea, openaiCreditsOut,
+      aiPaused: settings.aiPaused, pauseMessage: settings.pauseMessage, now }),
     budget: {
       month: klMonth(now),
       claudeCalls: calls.vlm + calls.llm,
@@ -788,9 +790,25 @@ const EXPORTS = {
       reviewed: f.reviewedAt ? 'yes' : 'no', created: f.createdAt,
     })),
   }),
+  payments: async () => ({
+    columns: ['order', 'user', 'email', 'amount', 'status', 'paidVia', 'periodStart', 'periodEnd', 'carryOver', 'created'],
+    rows: (await Payment.find({}).populate(...OWNER).sort({ createdAt: -1 }).lean()).map((p) => ({
+      order: p.orderNumber, user: who(p.userId).name, email: who(p.userId).email, amount: p.amount, status: p.status,
+      paidVia: p.payerBankName || { admin: 'Admin grant', fpx: 'FPX', direct_debit: 'Direct debit' }[p.source] || p.source,
+      periodStart: p.periodStart, periodEnd: p.periodEnd, carryOver: p.carryOver, created: p.createdAt,
+    })),
+  }),
+  support: async () => ({
+    columns: ['topic', 'message', 'user', 'email', 'status', 'replies', 'lastReply', 'emailed', 'created'],
+    rows: (await SupportMessage.find({}).select('-replies.text').populate(...OWNER).sort({ createdAt: -1 }).lean()).map((m) => ({
+      topic: SUPPORT_TOPICS[m.topic] || m.topic, message: m.message, user: who(m.userId).name, email: who(m.userId).email,
+      status: m.resolvedAt ? 'resolved' : 'open', replies: (m.replies || []).length,
+      lastReply: (m.replies || []).at(-1)?.sentAt || '', emailed: m.emailed ? 'yes' : 'no', created: m.createdAt,
+    })),
+  }),
 };
 
-// GET /export/:kind — users | designs | feedback as CSV.
+// GET /export/:kind — users | designs | feedback | payments | support as CSV.
 // ponytail: whole collection in memory; stream with a cursor if it grows past ~50k rows.
 router.get('/export/:kind', wrap(async (req, res) => {
   const build = Object.hasOwn(EXPORTS, req.params.kind) ? EXPORTS[req.params.kind] : null;
