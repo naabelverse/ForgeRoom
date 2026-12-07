@@ -384,30 +384,32 @@ class _TermsDialogState extends State<_TermsDialog> {
                               ),
                             ],
                           )
-                        : Row(
+                        // Wrap: on narrow or x1.3 screens the button drops under the hint, flush left.
+                        : Wrap(
                             key: const ValueKey('hint'),
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: ForgeSpace.md,
                             children: [
-                              const Icon(Icons.south, size: 18, color: ForgeColors.inkSoft),
-                              const SizedBox(width: ForgeSpace.sm),
-                              Expanded(
-                                // Wrap: on narrow or x1.3 screens the button drops under the hint.
-                                child: Wrap(
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  spacing: ForgeSpace.sm,
-                                  children: [
-                                    Text('Scroll to the end to continue.', style: ForgeType.ui(fontSize: 14, color: ForgeColors.inkSoft)),
-                                    // Testers found the full scroll long: jump there; _onScroll unlocks I agree.
-                                    TextButton(
-                                      onPressed: () => _scroll.animateTo(_scroll.position.maxScrollExtent,
-                                          duration: ForgeMotion.base, curve: ForgeMotion.easeOut),
-                                      style: TextButton.styleFrom(
-                                          foregroundColor: ForgeColors.clay,
-                                          minimumSize: const Size(44, 44),
-                                          padding: const EdgeInsets.symmetric(horizontal: 8)),
-                                      child: const Text('Skip to end'),
-                                    ),
-                                  ],
-                                ),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.south, size: 18, color: ForgeColors.inkSoft),
+                                  const SizedBox(width: ForgeSpace.sm),
+                                  Flexible(
+                                    child: Text('Scroll to the end to continue.', style: ForgeType.ui(fontSize: 14, color: ForgeColors.inkSoft)),
+                                  ),
+                                ],
+                              ),
+                              // Testers found the full scroll long: jump there; _onScroll unlocks I agree.
+                              TextButton(
+                                onPressed: () => _scroll.animateTo(_scroll.position.maxScrollExtent,
+                                    duration: ForgeMotion.base, curve: ForgeMotion.easeOut),
+                                style: TextButton.styleFrom(
+                                    foregroundColor: ForgeColors.clay,
+                                    minimumSize: const Size(44, 44),
+                                    padding: EdgeInsets.zero,
+                                    alignment: Alignment.centerLeft),
+                                child: const Text('Skip to end'),
                               ),
                             ],
                           ),
