@@ -42,8 +42,9 @@ test('checkAlerts emails admins once, saves state, and saves nothing when the em
   const updates = [];
   const mails = [];
   let mailStatus = 200;
+  let options;
   AppSettings.current = async () => settings;
-  AppSettings.updateOne = async (_q, u) => { updates.push(u); settings = { ...settings, ...u }; };
+  AppSettings.updateOne = async (_q, u, opts) => { updates.push(u); options = opts; settings = { ...settings, ...u }; };
   // 5 failed renders, 0 IKEA calls; the newest render ran out of credits.
   ApiUsage.countDocuments = async (f) => (f.kind === 'image' ? 5 : 0);
   ApiUsage.findOne = () => ({ lean: async () => ({ errorCode: 'openai_credits' }) });
@@ -64,6 +65,7 @@ test('checkAlerts emails admins once, saves state, and saves nothing when the em
     assert.deepEqual(mails.at(-1).to, ['admin@example.com']);
     assert.deepEqual(settings.alertState, { openai: 'critical', renders: 'critical' });
     assert.equal(settings.lastAlert.title, 'OpenAI credits ran out');
+    assert.deepEqual(options, { upsert: true, timestamps: false }); // keeps Settings' Last changed
 
     const before = mails.length;
     assert.deepEqual((await checkAlerts(now)).sent, []);

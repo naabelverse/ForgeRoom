@@ -89,7 +89,8 @@ async function checkAlerts(now = new Date()) {
     await sendAlert(send);
     update.lastAlert = { title: send[0].title, at: now };
   }
-  await AppSettings.updateOne({ _id: 'app' }, update, { upsert: true });
+  // timestamps off: Settings' "Last changed" is for admin edits, not this check.
+  await AppSettings.updateOne({ _id: 'app' }, update, { upsert: true, timestamps: false });
   return { sent: send };
 }
 
