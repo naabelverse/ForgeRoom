@@ -463,7 +463,8 @@ test('overview includes designRatings with every reason key', async () => {
   const SupportMessage = require('../models/SupportMessage');
   const ApiUsage = require('../models/ApiUsage');
   const saved = [User.countDocuments, User.aggregate, Design.countDocuments, Design.aggregate, Design.find,
-    Feedback.aggregate, Feedback.find, SupportMessage.find, ApiUsage.aggregate, ApiUsage.countDocuments, Announcement.countDocuments];
+    Feedback.aggregate, Feedback.find, SupportMessage.find, ApiUsage.aggregate, ApiUsage.countDocuments, Announcement.countDocuments, ApiUsage.findOne];
+  ApiUsage.findOne = () => ({ lean: async () => ({ errorCode: 'openai_credits' }) });
   User.countDocuments = Design.countDocuments = ApiUsage.countDocuments = Announcement.countDocuments = async () => 0;
   User.aggregate = Design.aggregate = Feedback.aggregate = ApiUsage.aggregate = async () => [];
   Design.find = (f) => chainOf(f['rating.value'] ? RATED : []);
@@ -471,14 +472,16 @@ test('overview includes designRatings with every reason key', async () => {
   try {
     const res = await call('GET', '/api/admin/stats');
     assert.equal(res.status, 200);
-    const { designRatings } = await res.json();
+    const { designRatings, attention } = await res.json();
+    assert.equal(attention.find((i) => i.key === 'openai').title, 'OpenAI credits ran out');
     assert.equal(designRatings.up, 1);
     assert.equal(designRatings.down, 1);
     assert.deepEqual(Object.keys(designRatings.reasons),
       ['render_mismatch', 'furniture_fit', 'wrong_style', 'over_budget', 'other']);
   } finally {
     [User.countDocuments, User.aggregate, Design.countDocuments, Design.aggregate, Design.find,
-      Feedback.aggregate, Feedback.find, SupportMessage.find, ApiUsage.aggregate, ApiUsage.countDocuments, Announcement.countDocuments] = saved;
+      Feedback.aggregate, Feedback.find, SupportMessage.find, ApiUsage.aggregate, ApiUsage.countDocuments, Announcement.countDocuments,
+      ApiUsage.findOne] = saved;
   }
 });
 
@@ -604,19 +607,24 @@ test('generations list filters by show= and describes each row', async () => {
 
 test('settings: read with defaults, validated partial update, audited', async () => {
   const AppSettings = require('../models/AppSettings');
-  const orig = [AppSettings.current, AppSettings.findByIdAndUpdate];
+  const orig = [AppSettings.current, AppSettings.findByIdAndUpdate, User.find];
   let update = null;
   AppSettings.current = async () => ({ ...AppSettings.DEFAULTS });
+  User.find = () => chainOf([{ email: 'admin@example.com' }]);
   AppSettings.findByIdAndUpdate = (_id, u) => ((update = u), { lean: async () => ({ _id, ...u }) });
   audits.length = 0;
   try {
     const got = await (await call('GET', '/api/admin/settings')).json();
-    assert.deepEqual(got.settings, { aiPaused: false, pauseMessage: '', imageQuality: 'low', updatedAt: null });
+    assert.deepEqual(got.settings, {
+      aiPaused: false, pauseMessage: '', imageQuality: 'low', alertsOn: true, lastAlert: null, updatedAt: null,
+    });
+    assert.deepEqual(got.alertRecipients, ['admin@example.com']);
     assert.deepEqual(got.plan, { freeQuota: 2, proQuota: 25, price: '9.90', passDays: 30 });
 
     assert.equal((await call('PATCH', '/api/admin/settings', {})).status, 400);
     assert.equal((await call('PATCH', '/api/admin/settings', { aiPaused: 'yes' })).status, 400);
     assert.equal((await call('PATCH', '/api/admin/settings', { imageQuality: 'high' })).status, 400);
+    assert.equal((await call('PATCH', '/api/admin/settings', { alertsOn: 'off' })).status, 400);
     assert.equal((await call('PATCH', '/api/admin/settings', { pauseMessage: 'x'.repeat(201) })).status, 400);
     assert.equal(update, null);
 
@@ -626,7 +634,44 @@ test('settings: read with defaults, validated partial update, audited', async ()
     assert.equal((await res.json()).settings.imageQuality, 'low');
     assert.equal(audits.at(-1).action, 'settings.update');
     assert.equal(audits.at(-1).summary, 'AI designs paused, pause message edited');
+
+    await call('PATCH', '/api/admin/settings', { alertsOn: false });
+    assert.deepEqual(update, { alertsOn: false });
+    assert.equal(audits.at(-1).summary, 'alert emails off');
   } finally {
-    [AppSettings.current, AppSettings.findByIdAndUpdate] = orig;
+    [AppSettings.current, AppSettings.findByIdAndUpdate, User.find] = orig;
+  }
+});
+
+test('settings: test alert emails every active admin, 502 when Resend fails', async () => {
+  const find = User.find;
+  const realFetch = global.fetch;
+  const filters = [];
+  let mail = null;
+  User.find = (f) => (filters.push(f), chainOf([{ email: 'a@example.com' }, { email: 'b@example.com' }]));
+  process.env.RESEND_API_KEY = 're_test';
+  process.env.MAIL_FROM = 'ForgeRoom <alerts@example.com>';
+  // Only Resend is stubbed; the test's own calls to the app go through.
+  global.fetch = async (url, init) => (String(url).startsWith('https://api.resend.com')
+    ? ((mail = JSON.parse(init.body)), new Response('{}', { status: mail.subject.includes('Test') && process.env.FAIL_MAIL ? 500 : 200 }))
+    : realFetch(url, init));
+  audits.length = 0;
+  try {
+    const res = await call('POST', '/api/admin/settings/test-alert');
+    assert.equal(res.status, 200);
+    assert.deepEqual((await res.json()).sentTo, ['a@example.com', 'b@example.com']);
+    assert.deepEqual(filters[0], { role: 'admin', status: 'active' });
+    assert.deepEqual(mail.to, ['a@example.com', 'b@example.com']);
+    assert.equal(mail.subject, '[ForgeRoom] Warning: Test alert');
+    assert.equal(audits.at(-1).action, 'settings.test_alert');
+
+    process.env.FAIL_MAIL = '1';
+    audits.length = 0;
+    assert.equal((await call('POST', '/api/admin/settings/test-alert')).status, 502);
+    assert.equal(audits.length, 0);
+  } finally {
+    delete process.env.FAIL_MAIL;
+    User.find = find;
+    global.fetch = realFetch;
   }
 });

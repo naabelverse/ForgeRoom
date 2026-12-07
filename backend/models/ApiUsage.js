@@ -12,6 +12,7 @@ const apiUsageSchema = new mongoose.Schema(
     cached: { type: Boolean, default: false }, // IKEA cache hit: no quota used
     inputTokens: Number,
     outputTokens: Number,
+    errorCode: String, // 'openai_credits' when OpenAI refused for lack of credits
     backfilled: { type: Boolean, default: false }, // estimated from an old Design
     designId: { type: mongoose.Schema.Types.ObjectId, index: { sparse: true } },
   },

@@ -109,15 +109,30 @@ function toCsv(rows, columns) {
 const LEVEL_ORDER = { critical: 0, warning: 1, info: 2 };
 const shortDate = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: TZ });
 
-// The Overview's "Needs attention" list, most urgent first.
+// The Overview's "Needs attention" list, most urgent first. System items carry
+// a stable `key`: the alert emails (utils/alerts.js) remember them by it.
 const SUPPORT_TOPICS = { design: 'Design', bug: 'Bug', idea: 'Suggestion' };
 
-function buildAttention({ lowFeedback = [], openSupport = [], failedRenders24h = 0, ikeaUsed = 0, now = new Date() }) {
+function buildAttention({
+  lowFeedback = [], openSupport = [], failedRenders24h = 0, ikeaUsed = 0, openaiCreditsOut = false, now = new Date(),
+}) {
   const items = [];
+  if (openaiCreditsOut) {
+    items.push({
+      level: 'critical',
+      kind: 'system',
+      key: 'openai',
+      title: 'OpenAI credits ran out',
+      body: 'The last room render failed because the OpenAI account has no credits left. Renders fail until it is topped up.',
+      meta: 'OpenAI billing',
+      action: 'View API usage',
+    });
+  }
   if (failedRenders24h >= 3) {
     items.push({
       level: 'critical',
       kind: 'system',
+      key: 'renders',
       title: 'Room renders failing',
       body: `${failedRenders24h} room renders failed in the last 24 hours.`,
       meta: 'OpenAI image API',
@@ -152,6 +167,7 @@ function buildAttention({ lowFeedback = [], openSupport = [], failedRenders24h =
     items.push({
       level: 'warning',
       kind: 'system',
+      key: 'ikea',
       title: `IKEA search quota at ${pct}%`,
       body: `${ikeaUsed} of ${IKEA_MONTHLY_QUOTA} searches used this month. Cached searches don't count.`,
       meta: 'RapidAPI · resets on the 1st',
@@ -164,6 +180,7 @@ function buildAttention({ lowFeedback = [], openSupport = [], failedRenders24h =
     items.push({
       level: expired ? 'critical' : days <= 14 ? 'warning' : 'info',
       kind: 'system',
+      key: 'anthropic',
       title: expired ? 'Anthropic API key expired' : 'Anthropic API key expires soon',
       body: expired
         ? `The key expired on ${shortDate(klMidnight(ANTHROPIC_KEY_EXPIRES))}. Design analysis stops working until it is replaced.`

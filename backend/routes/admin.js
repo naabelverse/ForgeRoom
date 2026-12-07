@@ -20,6 +20,7 @@ const { toCents, FREE_QUOTA, PRO_QUOTA, PRICE, PASS_MS, TICKET_MS } = require('.
 const { summarizeRatings } = require('../utils/designRating');
 const { version } = require('../package.json');
 const { deleteAccount } = require('../utils/deleteAccount');
+const alerts = require('../utils/alerts');
 const {
   pageParams, isObjectId, searchRegex, parseImageId, describeGeneration, estimateCost, toCsv, buildAttention,
   klDates, klMidnight, klMonth, klDayRange, monthRange, TZ, IKEA_MONTHLY_QUOTA, ANTHROPIC_KEY_EXPIRES,
@@ -479,7 +480,7 @@ router.get('/stats', wrap(async (req, res) => {
   const [
     users, newUsers, designs, newDesigns, activeAnnouncements, ratingGroups,
     designDays, userDays, topStyles, topRoomTypes, latestDesigns, comments,
-    lowFeedback, openSupport, failedRenders24h, calls, proUsers, ratedDesigns,
+    lowFeedback, openSupport, failedRenders24h, calls, proUsers, ratedDesigns, openaiCreditsOut,
   ] = await Promise.all([
     count(User, {}),
     count(User, { createdAt: { $gte: weekAgo } }),
@@ -511,6 +512,7 @@ router.get('/stats', wrap(async (req, res) => {
     count(User, { proUntil: { $gt: now } }),
     // ponytail: loads every rated design; switch to $group if ratings pass ~10k
     Design.find(RATED).select('style rating').lean(),
+    alerts.openaiCreditsOut(now),
   ]);
 
   const ratings = [1, 2, 3, 4, 5].map((r) => ratingGroups.find((g) => g._id === r)?.n || 0);
@@ -543,7 +545,7 @@ router.get('/stats', wrap(async (req, res) => {
     topRoomTypes,
     latestDesigns,
     comments,
-    attention: buildAttention({ lowFeedback, openSupport, failedRenders24h, ikeaUsed: calls.ikea, now }),
+    attention: buildAttention({ lowFeedback, openSupport, failedRenders24h, ikeaUsed: calls.ikea, openaiCreditsOut, now }),
     budget: {
       month: klMonth(now),
       claudeCalls: calls.vlm + calls.llm,
@@ -637,23 +639,35 @@ router.get('/generations', wrap(async (req, res) => {
 
 // ---- Settings ----
 
-const settingsBody = (s) => ({
-  settings: { aiPaused: s.aiPaused, pauseMessage: s.pauseMessage, imageQuality: s.imageQuality, updatedAt: s.updatedAt || null },
+const settingsBody = async (s) => ({
+  settings: {
+    aiPaused: s.aiPaused,
+    pauseMessage: s.pauseMessage,
+    imageQuality: s.imageQuality,
+    alertsOn: s.alertsOn,
+    lastAlert: s.lastAlert?.at ? s.lastAlert : null,
+    updatedAt: s.updatedAt || null,
+  },
+  alertRecipients: await alerts.adminEmails(),
   plan: { freeQuota: FREE_QUOTA, proQuota: PRO_QUOTA, price: PRICE, passDays: PASS_MS / 86400000 },
 });
 
-// GET /settings -> { settings, plan } (plan numbers are fixed in code)
+// GET /settings -> { settings, alertRecipients, plan } (plan numbers are fixed in code)
 router.get('/settings', wrap(async (_req, res) => {
-  res.json(settingsBody(await AppSettings.current()));
+  res.json(await settingsBody(await AppSettings.current()));
 }));
 
-// PATCH /settings { aiPaused?, pauseMessage?, imageQuality? }
+// PATCH /settings { aiPaused?, pauseMessage?, imageQuality?, alertsOn? }
 router.patch('/settings', wrap(async (req, res) => {
-  const { aiPaused, pauseMessage, imageQuality } = req.body || {};
+  const { aiPaused, pauseMessage, imageQuality, alertsOn } = req.body || {};
   const update = {};
   if (aiPaused !== undefined) {
     if (typeof aiPaused !== 'boolean') return res.status(400).json({ error: 'aiPaused must be true or false' });
     update.aiPaused = aiPaused;
+  }
+  if (alertsOn !== undefined) {
+    if (typeof alertsOn !== 'boolean') return res.status(400).json({ error: 'alertsOn must be true or false' });
+    update.alertsOn = alertsOn;
   }
   if (pauseMessage !== undefined) {
     if (typeof pauseMessage !== 'string' || pauseMessage.trim().length > 200) {
@@ -673,8 +687,27 @@ router.patch('/settings', wrap(async (req, res) => {
   if ('aiPaused' in update) parts.push(update.aiPaused ? 'AI designs paused' : 'AI designs on');
   if ('imageQuality' in update) parts.push(`render quality ${update.imageQuality}`);
   if ('pauseMessage' in update) parts.push('pause message edited');
+  if ('alertsOn' in update) parts.push(update.alertsOn ? 'alert emails on' : 'alert emails off');
   audit(req, 'settings.update', 'settings', 'app', parts.join(', '));
-  res.json(settingsBody({ ...AppSettings.DEFAULTS, ...saved }));
+  res.json(await settingsBody({ ...AppSettings.DEFAULTS, ...saved }));
+}));
+
+// POST /settings/test-alert -> { sentTo } : a sample alert email to every active admin.
+router.post('/settings/test-alert', wrap(async (req, res) => {
+  let sentTo;
+  try {
+    sentTo = await alerts.sendAlert([{
+      level: 'warning',
+      title: 'Test alert',
+      body: 'A test from the admin console. Real alerts look like this, one email when a problem first shows or gets worse.',
+      meta: 'Sent from Settings',
+    }]);
+  } catch (e) {
+    console.error('[alerts] test email failed:', e.message);
+    return res.status(502).json({ error: "Couldn't send the test email. Please try again." });
+  }
+  audit(req, 'settings.test_alert', 'settings', 'app', `Test alert sent to ${sentTo.length} admin(s)`);
+  res.json({ sentTo });
 }));
 
 // ---- System ----

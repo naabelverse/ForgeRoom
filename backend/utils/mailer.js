@@ -12,7 +12,7 @@ async function sendEmail({ to, subject, text, html, replyTo }) {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     signal: AbortSignal.timeout(10000),
-    body: JSON.stringify({ from, to: [to], subject, text, html, reply_to: replyTo }),
+    body: JSON.stringify({ from, to: [].concat(to), subject, text, html, reply_to: replyTo }),
   });
   if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 200)}`);
 }

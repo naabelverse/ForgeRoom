@@ -77,6 +77,7 @@ async function start() {
     await mongoose.connect(uri);
     console.log('[mongo] connected');
     app.listen(PORT, () => console.log(`[server] listening on :${PORT}`));
+    require('./utils/alerts').startAlerts();
   } catch (err) {
     console.error('[mongo] connection failed:', err.message);
     process.exit(1);

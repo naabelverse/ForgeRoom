@@ -384,3 +384,26 @@ test('the render uses the quality set on the Settings page', () => withOpenAI(20
   }
   assert.deepEqual(seen, ['low', 'medium']);
 }));
+
+test('an OpenAI "no credits" answer is logged with errorCode openai_credits', async () => {
+  const realFetch = global.fetch;
+  const rows = [];
+  const answer = { status: 429, body: { error: { code: 'insufficient_quota', message: 'You exceeded your current quota' } } };
+  ApiUsage.create = async (doc) => rows.push(doc);
+  process.env.OPENAI_API_KEY = 'test';
+  global.fetch = (url, opts) => String(url).startsWith('https://api.openai.com/')
+    ? Promise.resolve(new Response(JSON.stringify(answer.body), { status: answer.status }))
+    : realFetch(url, opts);
+  try {
+    assert.equal((await rerenderImage(stub.add({ kind: 'rerender' }))).status, 429);
+    answer.status = 500;
+    answer.body = { error: { message: 'server error' } };
+    assert.equal((await rerenderImage(stub.add({ kind: 'rerender' }))).status, 500);
+    await new Promise((r) => setImmediate(r)); // logUsage is fire-and-forget
+  } finally {
+    global.fetch = realFetch;
+    delete process.env.OPENAI_API_KEY;
+    ApiUsage.create = async () => ({});
+  }
+  assert.deepEqual(rows.map((r) => [r.kind, r.ok, r.errorCode]), [['image', false, 'openai_credits'], ['image', false, undefined]]);
+});

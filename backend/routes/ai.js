@@ -189,7 +189,7 @@ async function runClaude(req, res, next, kind, messages) {
   res.status(status).json(body);
 }
 
-// Relays the upstream status + JSON body verbatim and returns that status.
+// Relays the upstream status + JSON body verbatim and returns { status, text }.
 // 503 (and null) when the key isn't configured, which the client treats as
 // "use mock data".
 // `settle(status)` is awaited before the reply is sent.
@@ -207,8 +207,12 @@ async function relay(res, key, url, { headers, body }, settle) {
   const text = await upstream.text();
   await settle?.(upstream.status);
   res.status(upstream.status).type('application/json').send(text);
-  return upstream.status;
+  return { status: upstream.status, text };
 }
+
+// OpenAI's "no credits left" answers, so the admin alert can say so.
+const creditsOut = (status, text) =>
+  !is2xx(status) && /insufficient_quota|billing_hard_limit_reached/.test(text || '');
 
 // POST /api/ai/vlm  { prompt, image (base64) } -> Claude vision (room photo analysis)
 router.post('/vlm', (req, res, next) => {
@@ -254,18 +258,21 @@ router.post('/image', ticket('image'), async (req, res, next) => {
   const { imageQuality } = await AppSettings.current();
   const opts = { model: IMAGE_MODEL, prompt, size: 'auto', quality: imageQuality, n: 1 };
   let t0 = Date.now();
-  const log = (status) => logUsage({ kind: 'image', userId: req.userId, ok: is2xx(status), status, ms: Date.now() - t0 });
+  const log = (status, text) => logUsage({
+    kind: 'image', userId: req.userId, ok: is2xx(status), status, ms: Date.now() - t0,
+    ...(creditsOut(status, text) && { errorCode: 'openai_credits' }),
+  });
   // Rerender tickets are counted only on a 200 and released otherwise; design tickets likewise (settleDesignRender).
   const settle = (status) => req.generation.kind === 'rerender'
     ? setTicket(req, { status: status === 200 ? 'counted' : 'released' })
     : settleDesignRender(req, status === 200);
   try {
     if (!key || (typeof image !== 'string' && !refs.length)) {
-      const status = await relay(res, key, 'https://api.openai.com/v1/images/generations', {
+      const out = await relay(res, key, 'https://api.openai.com/v1/images/generations', {
         headers: { Authorization: `Bearer ${key}` },
         body: opts,
       }, settle);
-      if (status) log(status);
+      if (out) log(out.status, out.text);
       return;
     }
     const form = new FormData();
@@ -286,8 +293,8 @@ router.post('/image', ticket('image'), async (req, res, next) => {
       headers: { Authorization: `Bearer ${key}` },
       body: form,
     });
-    log(upstream.status);
     const text = await upstream.text();
+    log(upstream.status, text);
     await settle(upstream.status);
     res.status(upstream.status).type('application/json').send(text);
   } catch (err) {

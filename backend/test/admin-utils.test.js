@@ -40,6 +40,13 @@ test('buildAttention flags failing renders, IKEA quota and key expiry', () => {
   assert.deepEqual(later.map((i) => i.level), ['critical', 'warning', 'info']);
 });
 
+test('buildAttention keys system items and flags OpenAI credits', () => {
+  const items = buildAttention({ failedRenders24h: 3, ikeaUsed: 200, openaiCreditsOut: true, now: new Date('2027-01-20') });
+  assert.deepEqual(items.map((i) => [i.key, i.level]),
+    [['openai', 'critical'], ['renders', 'critical'], ['ikea', 'warning'], ['anthropic', 'warning']]);
+  assert.equal(items[0].title, 'OpenAI credits ran out');
+});
+
 test('buildAttention lists open support messages', () => {
   const items = buildAttention({
     openSupport: [{ _id: 'm1', topic: 'bug', message: 'Render failed', userId: { name: 'Aina' }, createdAt: new Date('2026-12-01') }],
