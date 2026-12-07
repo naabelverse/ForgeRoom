@@ -17,6 +17,7 @@ import '../utils/measurement_unit.dart';
 import '../utils/notification_prefs.dart';
 import '../utils/theme.dart';
 import '../utils/validators.dart';
+import '../widgets/auth_widgets.dart' show FieldButton;
 import '../widgets/editorial_header.dart';
 import '../widgets/default_style_sheet.dart';
 import '../widgets/legal_content.dart';
@@ -2272,7 +2273,18 @@ class _PasswordField extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         // AU: the caps label above isn't tied to the field, so name it (as AuthField does).
-        MergeSemantics(child: Semantics(
+        // AY: FieldButton keeps the eye out of the merge, as its own button.
+        FieldButton(
+          button: IconButton(
+            tooltip: obscure ? 'Show password' : 'Hide password',
+            icon: Icon(
+              obscure ? Icons.visibility : Icons.visibility_off,
+              color: ForgeColors.forgeSlate,
+              size: 19,
+            ),
+            onPressed: enabled ? onToggle : null,
+          ),
+          field: (slot) => MergeSemantics(child: Semantics(
           label: label[0] + label.substring(1).toLowerCase(),
           child: TextField(
           controller: controller,
@@ -2305,15 +2317,7 @@ class _PasswordField extends StatelessWidget {
               minWidth: 44,
               minHeight: 44,
             ),
-            suffixIcon: IconButton(
-              tooltip: obscure ? 'Show password' : 'Hide password',
-              icon: Icon(
-                obscure ? Icons.visibility : Icons.visibility_off,
-                color: ForgeColors.forgeSlate,
-                size: 19,
-              ),
-              onPressed: enabled ? onToggle : null,
-            ),
+            suffixIcon: slot,
             filled: true,
             fillColor: ForgeColors.forgeSurface,
             isDense: true,
@@ -2345,7 +2349,7 @@ class _PasswordField extends StatelessWidget {
                   const BorderSide(color: ForgeColors.forgeError, width: 1.5),
             ),
           ),
-        ))),
+        )))),
       ],
     );
   }
