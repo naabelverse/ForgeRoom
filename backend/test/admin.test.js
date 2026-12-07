@@ -431,6 +431,49 @@ test('users CSV export has a plan column', async () => {
   }
 });
 
+async function csvLines(kind) {
+  const text = new TextDecoder().decode(await (await call('GET', `/api/admin/export/${kind}`)).arrayBuffer());
+  return text.replace(/^﻿/, '').trim().split(/\r?\n/);
+}
+
+test('payments export lists every payment with Paid via', async () => {
+  const d = new Date('2026-12-01T08:00:00Z');
+  const rows = [
+    { orderNumber: 'FR1', amount: '9.90', status: 'paid', source: 'fpx', payerBankName: 'Maybank', userId: { name: 'Aina', email: 'a@x.co' }, periodStart: d, periodEnd: d, carryOver: 2, createdAt: d },
+    { orderNumber: 'AD1', amount: '0.00', status: 'paid', source: 'admin', payerBankName: '', userId: null, periodStart: d, periodEnd: d, carryOver: 0, createdAt: d },
+  ];
+  const find = Payment.find;
+  Payment.find = () => ({ populate: () => ({ sort: () => ({ lean: async () => rows }) }) });
+  try {
+    const lines = await csvLines('payments');
+    assert.equal(lines[0], 'order,user,email,amount,status,paidVia,periodStart,periodEnd,carryOver,created');
+    assert.match(lines[1], /,Maybank,/);
+    assert.match(lines[2], /^AD1,,,/);
+    assert.match(lines[2], /,Admin grant,/);
+  } finally {
+    Payment.find = find;
+  }
+});
+
+test('support export lists topic labels, status and replies', async () => {
+  const SupportMessage = require('../models/SupportMessage');
+  const d = new Date('2026-12-01T08:00:00Z');
+  const rows = [
+    { topic: 'bug', message: 'Crash', resolvedAt: null, emailed: true, replies: [], userId: { name: 'Aina', email: 'a@x.co' }, createdAt: d },
+    { topic: 'idea', message: 'More', resolvedAt: d, emailed: false, replies: [{ text: 'ok', sentAt: d }], userId: null, createdAt: d },
+  ];
+  const find = SupportMessage.find;
+  SupportMessage.find = () => ({ populate: () => ({ sort: () => ({ lean: async () => rows }) }) });
+  try {
+    const lines = await csvLines('support');
+    assert.equal(lines[0], 'topic,message,user,email,status,replies,lastReply,emailed,created');
+    assert.match(lines[1], /^Bug,Crash,.*,open,0,,yes,/);
+    assert.match(lines[2], new RegExp(`^Suggestion,.*,resolved,1,${d.toISOString()},no,`));
+  } finally {
+    SupportMessage.find = find;
+  }
+});
+
 test('system reports bayarcash not configured with no env', async () => {
   const names = ['BAYARCASH_API_TOKEN', 'BAYARCASH_SECRET_KEY', 'BAYARCASH_PORTAL_KEY', 'BAYARCASH_ENV'];
   const saved = names.map((n) => process.env[n]);

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forgeroom/admin/screens/support_screen.dart';
+import 'package:forgeroom/admin/widgets/admin_table.dart';
 import 'package:http/testing.dart';
 
 import 'admin_test_utils.dart';
@@ -18,6 +19,12 @@ Map<String, dynamic> msg({String? resolvedAt}) => {
 
 void main() {
   dotenv.testLoad();
+
+  testWidgets('Support header has a CSV export button', (tester) async {
+    final client = MockClient((req) async => jsonResponse({'items': [], 'total': 0, 'page': 1, 'limit': 20}));
+    await pumpAdmin(tester, client, const SupportScreen());
+    expect(find.byType(ExportButton), findsOneWidget);
+  });
 
   testWidgets('lists open messages and marks one resolved', (tester) async {
     final calls = <String>[];

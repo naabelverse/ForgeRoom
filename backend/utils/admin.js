@@ -226,6 +226,7 @@ function describeGeneration(g, now, ticketMs) {
 }
 
 module.exports = {
+  SUPPORT_TOPICS,
   describeGeneration,
   parseImageId,
   pageParams,
