@@ -335,7 +335,7 @@ class _InputScreenState extends State<InputScreen> {
                     },
                   ),
                 ),
-                const _Section(title: 'About the room', hint: 'Light, windows, and which furniture to keep if your photo shows a lot. Optional.'),
+                const _Section(title: 'About the room', hint: 'Light, windows, and which furniture to keep if your photo shows a lot. Optional. You can write in Malay; your design comes back in English.'),
                 // Run 25: screen readers named this box by its example text only.
                 MergeSemantics(
                   child: Semantics(
