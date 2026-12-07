@@ -508,6 +508,9 @@ test('overview includes designRatings with every reason key', async () => {
   const saved = [User.countDocuments, User.aggregate, Design.countDocuments, Design.aggregate, Design.find,
     Feedback.aggregate, Feedback.find, SupportMessage.find, ApiUsage.aggregate, ApiUsage.countDocuments, Announcement.countDocuments, ApiUsage.findOne];
   ApiUsage.findOne = () => ({ lean: async () => ({ errorCode: 'openai_credits' }) });
+  const AppSettings = require('../models/AppSettings');
+  const realCurrent = AppSettings.current;
+  AppSettings.current = async () => ({ ...AppSettings.DEFAULTS, aiPaused: true, pauseMessage: 'Back at 9pm' });
   User.countDocuments = Design.countDocuments = ApiUsage.countDocuments = Announcement.countDocuments = async () => 0;
   User.aggregate = Design.aggregate = Feedback.aggregate = ApiUsage.aggregate = async () => [];
   Design.find = (f) => chainOf(f['rating.value'] ? RATED : []);
@@ -517,6 +520,7 @@ test('overview includes designRatings with every reason key', async () => {
     assert.equal(res.status, 200);
     const { designRatings, attention } = await res.json();
     assert.equal(attention.find((i) => i.key === 'openai').title, 'OpenAI credits ran out');
+    assert.match(attention.find((i) => i.key === 'paused').body, /Back at 9pm/);
     assert.equal(designRatings.up, 1);
     assert.equal(designRatings.down, 1);
     assert.deepEqual(Object.keys(designRatings.reasons),
@@ -525,6 +529,7 @@ test('overview includes designRatings with every reason key', async () => {
     [User.countDocuments, User.aggregate, Design.countDocuments, Design.aggregate, Design.find,
       Feedback.aggregate, Feedback.find, SupportMessage.find, ApiUsage.aggregate, ApiUsage.countDocuments, Announcement.countDocuments,
       ApiUsage.findOne] = saved;
+    AppSettings.current = realCurrent;
   }
 });
 

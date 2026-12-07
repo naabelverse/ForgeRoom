@@ -114,7 +114,8 @@ const shortDate = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric
 const SUPPORT_TOPICS = { design: 'Design', bug: 'Bug', idea: 'Suggestion' };
 
 function buildAttention({
-  lowFeedback = [], openSupport = [], failedRenders24h = 0, ikeaUsed = 0, openaiCreditsOut = false, now = new Date(),
+  lowFeedback = [], openSupport = [], failedRenders24h = 0, ikeaUsed = 0, openaiCreditsOut = false, aiPaused = false,
+  pauseMessage = '', now = new Date(),
 }) {
   const items = [];
   if (openaiCreditsOut) {
@@ -172,6 +173,17 @@ function buildAttention({
       body: `${ikeaUsed} of ${IKEA_MONTHLY_QUOTA} searches used this month. Cached searches don't count.`,
       meta: 'RapidAPI · resets on the 1st',
       action: 'View API usage',
+    });
+  }
+  if (aiPaused) {
+    items.push({
+      level: 'warning',
+      kind: 'system',
+      key: 'paused',
+      title: 'AI designs are paused',
+      body: `Users can't start new designs.${pauseMessage ? ` Message shown: "${pauseMessage}"` : ''}`,
+      meta: 'Settings',
+      action: 'Open Settings',
     });
   }
   const days = Math.ceil((klMidnight(ANTHROPIC_KEY_EXPIRES) - now) / DAY_MS);

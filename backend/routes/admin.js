@@ -480,7 +480,7 @@ router.get('/stats', wrap(async (req, res) => {
   const [
     users, newUsers, designs, newDesigns, activeAnnouncements, ratingGroups,
     designDays, userDays, topStyles, topRoomTypes, latestDesigns, comments,
-    lowFeedback, openSupport, failedRenders24h, calls, proUsers, ratedDesigns, openaiCreditsOut,
+    lowFeedback, openSupport, failedRenders24h, calls, proUsers, ratedDesigns, openaiCreditsOut, settings,
   ] = await Promise.all([
     count(User, {}),
     count(User, { createdAt: { $gte: weekAgo } }),
@@ -513,6 +513,7 @@ router.get('/stats', wrap(async (req, res) => {
     // ponytail: loads every rated design; switch to $group if ratings pass ~10k
     Design.find(RATED).select('style rating').lean(),
     alerts.openaiCreditsOut(now),
+    AppSettings.current(),
   ]);
 
   const ratings = [1, 2, 3, 4, 5].map((r) => ratingGroups.find((g) => g._id === r)?.n || 0);
@@ -545,7 +546,8 @@ router.get('/stats', wrap(async (req, res) => {
     topRoomTypes,
     latestDesigns,
     comments,
-    attention: buildAttention({ lowFeedback, openSupport, failedRenders24h, ikeaUsed: calls.ikea, openaiCreditsOut, now }),
+    attention: buildAttention({ lowFeedback, openSupport, failedRenders24h, ikeaUsed: calls.ikea, openaiCreditsOut,
+      aiPaused: settings.aiPaused, pauseMessage: settings.pauseMessage, now }),
     budget: {
       month: klMonth(now),
       claudeCalls: calls.vlm + calls.llm,

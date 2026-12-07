@@ -80,3 +80,24 @@ test('checkAlerts emails admins once, saves state, and saves nothing when the em
     global.fetch = realFetch;
   }
 });
+
+test('checkAlerts ignores the AI pause', async () => {
+  const saved = [AppSettings.current, AppSettings.updateOne, ApiUsage.countDocuments, ApiUsage.findOne, User.find];
+  const realFetch = global.fetch;
+  const mails = [];
+  AppSettings.current = async () => ({ ...AppSettings.DEFAULTS, aiPaused: true, pauseMessage: 'Back soon' });
+  AppSettings.updateOne = async () => {};
+  ApiUsage.countDocuments = async () => 0;
+  ApiUsage.findOne = () => ({ lean: async () => null });
+  User.find = () => ({ select: () => ({ lean: async () => [{ email: 'admin@example.com' }] }) });
+  process.env.RESEND_API_KEY = 're_test';
+  process.env.MAIL_FROM = 'ForgeRoom <alerts@example.com>';
+  global.fetch = async (_url, init) => (mails.push(JSON.parse(init.body)), new Response('{}', { status: 200 }));
+  try {
+    assert.deepEqual((await checkAlerts(new Date('2026-06-01'))).sent, []);
+    assert.equal(mails.length, 0);
+  } finally {
+    [AppSettings.current, AppSettings.updateOne, ApiUsage.countDocuments, ApiUsage.findOne, User.find] = saved;
+    global.fetch = realFetch;
+  }
+});
