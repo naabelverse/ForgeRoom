@@ -19,6 +19,7 @@ const auditActions = {
   'support.resolve': 'Resolved a support message',
   'support.reply': 'Replied to a support message',
   'settings.update': 'Changed app settings',
+  'settings.test_alert': 'Sent a test alert email',
   'design.delete': 'Deleted a design',
   'announcement.create': 'Published an announcement',
   'announcement.update': 'Edited an announcement',

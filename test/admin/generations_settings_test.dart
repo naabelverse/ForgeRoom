@@ -68,7 +68,7 @@ void main() {
     expect(find.text('RM 9.90'), findsOneWidget);
 
     await tester.enterText(find.widgetWithText(TextField, 'Message users see while paused'), 'Back at 9 pm.');
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.byType(Switch).first);
     await tester.pumpAndSettle();
     expect(calls.where((c) => c.startsWith('PATCH')), isEmpty); // waits for the dialog
     await tester.tap(find.text('Pause'));
@@ -79,5 +79,46 @@ void main() {
     await tester.tap(find.text('Medium'));
     await tester.pumpAndSettle();
     expect(calls, contains('PATCH {"imageQuality":"medium"}'));
+  });
+
+  testWidgets('settings: alert emails switch, last email and test email', (tester) async {
+    final calls = <String>[];
+    var alertsOn = true;
+    final backend = MockClient((req) async {
+      calls.add('${req.method} ${req.url.path} ${req.body}');
+      if (req.url.path.endsWith('/test-alert')) {
+        return jsonResponse({
+          'sentTo': ['admin@example.com']
+        });
+      }
+      if (req.method == 'PATCH') alertsOn = !req.body.contains('"alertsOn":false');
+      return jsonResponse({
+        'settings': {
+          'aiPaused': false,
+          'pauseMessage': '',
+          'imageQuality': 'low',
+          'alertsOn': alertsOn,
+          'lastAlert': {'title': 'Room renders failing', 'at': '2026-12-08T06:00:00.000Z'},
+          'updatedAt': null,
+        },
+        'alertRecipients': ['admin@example.com'],
+        'plan': {'freeQuota': 2, 'proQuota': 25, 'price': '9.90', 'passDays': 30},
+      });
+    });
+    await pumpAdmin(tester, backend, const SettingsScreen());
+    expect(find.text('On · sent to admin@example.com'), findsOneWidget);
+    expect(find.textContaining('Room renders failing'), findsOneWidget);
+    expect(find.text('3+ failed in 24 hours'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Send a test email'));
+    await tester.tap(find.text('Send a test email'));
+    await tester.pumpAndSettle();
+    expect(calls, contains('POST /api/admin/settings/test-alert {}'));
+    expect(find.text('Test email sent to admin@example.com.'), findsOneWidget);
+
+    await tester.tap(find.byType(Switch).last);
+    await tester.pumpAndSettle();
+    expect(calls, contains('PATCH /api/admin/settings {"alertsOn":false}'));
+    expect(find.text('Off · no alert emails are sent'), findsOneWidget);
   });
 }

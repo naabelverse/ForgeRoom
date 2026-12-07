@@ -8,7 +8,8 @@ import '../widgets/admin_table.dart';
 import '../widgets/admin_widgets.dart';
 
 /// Settings: switches that take effect without a redeploy (AI pause, render
-/// quality). Plan numbers are shown but stay in code: the Terms promise them.
+/// quality, alert emails). Plan numbers and alert rules are shown but stay in
+/// code: the Terms promise the numbers.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -65,6 +66,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  Future<void> _testAlert() async {
+    setState(() => _busy = true);
+    try {
+      final body = await context.read<AdminApi>().post('/api/admin/settings/test-alert', {});
+      if (mounted) showAdminSnack(context, 'Test email sent to ${(body['sentTo'] as List).join(', ')}.');
+    } on AdminApiException catch (e) {
+      if (mounted) showAdminSnack(context, e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _togglePause(bool pause) async {
     if (pause) {
       final ok = await confirmDestructive(
@@ -86,6 +99,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final s = (_body!['settings'] as Map).cast<String, dynamic>();
     final plan = (_body!['plan'] as Map).cast<String, dynamic>();
     final paused = s['aiPaused'] == true;
+    final alertsOn = s['alertsOn'] != false;
+    final lastAlert = s['lastAlert'] as Map?;
+    final recipients = (_body!['alertRecipients'] as List? ?? const []).join(', ');
     final muted = ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft, height: 1.45);
     final title = ForgeType.ui(fontSize: 15, fontWeight: FontWeight.w700, color: ForgeColors.ink);
     return AdminPage(children: [
@@ -150,6 +166,51 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     'Medium uses about 9× more image tokens per render and takes about twice as long. '
                     'In the 7 Dec 2026 test, low kept the room just as well.',
                     style: muted),
+              ]),
+            ),
+            const SizedBox(height: 16),
+            AdminCard(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('Alert emails', style: title),
+                      const SizedBox(height: 2),
+                      Text(alertsOn ? 'On · sent to $recipients' : 'Off · no alert emails are sent', style: muted),
+                    ]),
+                  ),
+                  Switch(
+                    value: alertsOn,
+                    activeThumbColor: ForgeColors.forgeCream,
+                    activeTrackColor: ForgeColors.olive,
+                    onChanged: _busy ? null : (on) => _save({'alertsOn': on}),
+                  ),
+                ]),
+                const SizedBox(height: 8),
+                Text(
+                    lastAlert == null
+                        ? 'No alert email sent yet.'
+                        : 'Last email: ${fmtDate(lastAlert['at'], pattern: 'd MMM, h:mm a')} · ${lastAlert['title']}',
+                    style: muted),
+                const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: PillButton(
+                    label: 'Send a test email',
+                    style: PillStyle.outline,
+                    onPressed: _busy ? null : _testAlert,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                    'Checked every hour. One email when an alert first shows or gets worse. '
+                    'The rules are set in code, the same ones as the Overview\'s Needs attention list.',
+                    style: muted),
+                const SizedBox(height: 8),
+                const DetailLine('Room renders', '3+ failed in 24 hours'),
+                const DetailLine('OpenAI credits', 'Run out'),
+                const DetailLine('IKEA search quota', '80% used'),
+                const DetailLine('Anthropic key', '14 days left'),
               ]),
             ),
             const SizedBox(height: 16),
