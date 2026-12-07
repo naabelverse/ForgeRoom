@@ -6,6 +6,7 @@ import 'package:forgeroom/screens/login_screen.dart';
 import 'package:forgeroom/screens/register_screen.dart';
 import 'package:forgeroom/services/auth_service.dart';
 import 'package:forgeroom/widgets/auth_widgets.dart';
+import 'package:forgeroom/widgets/forge_button.dart';
 import 'package:forgeroom/widgets/legal_content.dart';
 import 'package:provider/provider.dart';
 
@@ -63,6 +64,23 @@ void main() {
     await tester.enterText(fields.at(1), 'aina2@example.com');
     await tester.pump();
     expect(find.textContaining('Please agree to the Terms'), findsNothing);
+  });
+
+  // Recurring tester note: the scroll to the end of the terms is long.
+  testWidgets('Skip to end unlocks I agree in the sign-up terms dialog', (tester) async {
+    await pumpScreen(tester, const RegisterScreen());
+    await tester.tap(find.byType(Checkbox));
+    await tester.pumpAndSettle();
+    ForgeButton agree() => tester.widget<ForgeButton>(find.widgetWithText(ForgeButton, 'I agree'));
+    expect(agree().onPressed, isNull);
+
+    await tester.tap(find.text('Skip to end'));
+    await tester.pumpAndSettle();
+    expect(find.text('Skip to end'), findsNothing);
+    expect(agree().onPressed, isNotNull);
+    await tester.tap(find.text('I agree'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isTrue);
   });
 
   testWidgets('Google terms note opens the legal viewer on the privacy link', (tester) async {
