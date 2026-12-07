@@ -65,6 +65,6 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
 
     expect(find.byType(LoadingScreen), findsNothing);
-    expect(find.textContaining('Out of free designs until'), findsOneWidget);
+    expect(find.text('No free designs left'), findsOneWidget);
   });
 }

@@ -16,10 +16,14 @@ import 'report_screen.dart';
 /// itself: photo → plan → furniture → render. A four-part bar shows overall
 /// progress, the current step gets a small looping illustration.
 class LoadingScreen extends StatefulWidget {
-  const LoadingScreen({super.key, this.onResultLeft});
+  const LoadingScreen({super.key, this.onResultLeft, this.onWaitAtHome});
 
   /// Handed to the result screen as its onLeft.
   final VoidCallback? onResultLeft;
+
+  /// Run 6/17/21 (AO): leaves this screen while the design keeps going; the
+  /// caller shows its progress and opens the result when it is ready.
+  final VoidCallback? onWaitAtHome;
 
   @override
   State<LoadingScreen> createState() => _LoadingScreenState();
@@ -152,6 +156,22 @@ class _LoadingScreenState extends State<LoadingScreen> {
                     ),
                   ),
                   const Spacer(flex: 2),
+                  if (widget.onWaitAtHome != null) ...[
+                    ForgeButton(
+                      label: 'Wait at Home',
+                      style: ForgeButtonStyle.outline,
+                      onPressed: () {
+                        Navigator.pop(context);
+                        widget.onWaitAtHome!();
+                      },
+                    ),
+                    const SizedBox(height: ForgeSpace.sm),
+                    Center(
+                      child: Text("We'll tell you when it's ready.",
+                          textAlign: TextAlign.center,
+                          style: ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft)),
+                    ),
+                  ],
                 ],
               ),
             );

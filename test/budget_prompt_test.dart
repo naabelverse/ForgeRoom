@@ -55,4 +55,10 @@ void main() {
     final j = r.toJson()..remove('budgetRm');
     expect(DesignReport.fromJson(j).budgetRm, isNull);
   });
+
+  // Runs 10, 13, 19, 20 (AQ): a Malay description gave mixed-language results.
+  test('both prompts ask for English output', () {
+    expect(prompt(null), contains('Write every text value in English, even when the user description is in'));
+    expect(PromptBuilder.vlmAnalysisPrompt(), contains('Write in English.'));
+  });
 }

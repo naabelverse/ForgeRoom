@@ -69,10 +69,10 @@ void main() {
       await open(tester, _free);
       expect(find.text('Plan'), findsOneWidget);
       expect(find.text('FREE'), findsOneWidget);
-      expect(find.text('Resets 1 Jan'), findsOneWidget);
+      expect(find.text('Next 2 on 1 Jan'), findsOneWidget);
       expect(find.text('1'), findsOneWidget);
       expect(find.text(' of 2 designs left'), findsOneWidget);
-      expect(find.text('2 free designs every month'), findsOneWidget);
+      expect(find.text('2 free designs a month'), findsOneWidget);
       expect(tester.widget<PassTicket>(find.byType(PassTicket)).plain, isTrue);
       expect(find.text('Upgrade to Pro'), findsOneWidget);
     }, () => mock(_free));

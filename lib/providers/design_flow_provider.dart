@@ -179,6 +179,15 @@ class DesignFlowProvider extends ChangeNotifier {
       budgetRm != null ||
       mood.isNotEmpty;
 
+  /// A design is being made (between Generate and its result or error).
+  bool get isRunning => switch (stage) {
+        DesignFlowStage.analyzingImage ||
+        DesignFlowStage.generatingDesign ||
+        DesignFlowStage.fetchingProducts ||
+        DesignFlowStage.renderingImage => true,
+        _ => false,
+      };
+
   void reset() {
     _clearRenderRetry();
     roomPhoto = null;

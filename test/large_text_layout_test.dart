@@ -24,6 +24,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:forgeroom/services/auth_service.dart';
 import 'package:forgeroom/utils/theme.dart';
 import 'package:forgeroom/widgets/auth_widgets.dart';
+import 'package:forgeroom/widgets/forge_button.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -78,7 +79,7 @@ void main() {
     final flow = DesignFlowProvider(auth: AuthService());
     await tester.pumpWidget(ChangeNotifierProvider.value(
       value: flow,
-      child: MaterialApp(theme: AppTheme.light(), home: const LoadingScreen()),
+      child: MaterialApp(theme: AppTheme.light(), home: LoadingScreen(onWaitAtHome: () {})),
     ));
     for (final stage in [
       DesignFlowStage.analyzingImage,
@@ -264,5 +265,32 @@ void main() {
     await tester.pumpAndSettle();
     final y = tester.getCenter(find.text('Email already registered')).dy;
     expect(y, inInclusiveRange(0, tester.view.physicalSize.height / tester.view.devicePixelRatio));
+  });
+
+  // Runs 10-22 farid (AR): on a 360x780 web screen only the top of Create
+  // account showed. Mockup A: a tighter form shows the whole button.
+  testWidgets('sign-up shows the whole Create account button at 360x780', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ChangeNotifierProvider(
+      create: (_) => AuthNotifier(AuthService()),
+      child: MaterialApp(theme: AppTheme.light(), home: const RegisterScreen()),
+    ));
+    await tester.pumpAndSettle();
+    // Real faces for every text, so line breaks match the phone.
+    final families = <String>{};
+    for (final e in find.byType(RichText).evaluate()) {
+      final f = (e.renderObject! as RenderParagraph).text.style?.fontFamily;
+      if (f != null) families.add(f);
+    }
+    for (final f in families) {
+      final file = f.contains('Young') ? 'YoungSerif-Regular' : f.toLowerCase().contains('bold') || f.contains('w7') || f.contains('w6') ? 'AlbertSans-Bold' : 'AlbertSans-Regular';
+      await tester.runAsync(() => (FontLoader(f)..addFont(rootBundle.load('assets/fonts/$file.ttf'))).load());
+    }
+    await tester.binding.handleSystemMessage({'type': 'fontsChange'});
+    await tester.pumpAndSettle();
+    final button = tester.getRect(find.widgetWithText(ForgeButton, 'Create account'));
+    expect(button.bottom, lessThanOrEqualTo(780), reason: 'Create account cut at y=${button.bottom}');
   });
 }

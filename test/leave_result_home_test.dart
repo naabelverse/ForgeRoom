@@ -1,5 +1,6 @@
 // Run 12 (aminah 42; farid 24, 26, 40): closing a fresh result left a
 // half-filled form over Home. The user chose: go Home, form cleared.
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:forgeroom/models/billing.dart';
 import 'package:forgeroom/models/design_report.dart';
 import 'package:forgeroom/providers/auth_notifier.dart';
 import 'package:forgeroom/providers/design_flow_provider.dart';
@@ -26,6 +28,41 @@ class _InstantFlow extends DesignFlowProvider {
       decorationIdeas: [], furniture: []);
     stage = DesignFlowStage.done;
     notifyListeners();
+  }
+}
+
+/// Holds the design on step 1 until [finish] is called.
+class _SlowFlow extends _InstantFlow {
+  final _gate = Completer<void>();
+  void finish() => _gate.complete();
+  @override
+  Future<void> runDesignPipeline() async {
+    stage = DesignFlowStage.analyzingImage;
+    notifyListeners();
+    await _gate.future;
+    await super.runDesignPipeline();
+  }
+}
+
+Future<void> _fillAndGenerate(WidgetTester tester, DesignFlowProvider flow) async {
+  await tester.tap(find.bySemanticsLabel('Start new design'));
+  await tester.pumpAndSettle();
+  flow
+    ..setPhoto(base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='))
+    ..setRoomType('Bedroom')
+    ..setStyle('Modern');
+  final fields = find.byType(TextField);
+  for (var i = 1; i <= 3; i++) {
+    await tester.enterText(fields.at(fields.evaluate().length - i), '3');
+  }
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Generate design'));
+}
+
+/// pumpAndSettle never ends while the step art loops: pump ~1 s of frames.
+Future<void> _settleSteps(WidgetTester tester) async {
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
   }
 }
 
@@ -60,9 +97,14 @@ void main() {
       await tester.enterText(fields.at(fields.evaluate().length - i), '3');
     }
     await tester.pumpAndSettle();
+    // Run 25 (AT): the fresh result says what a free user has left.
+    flow.billingState = Billing(
+        plan: 'free', quota: 2, used: 1, remaining: 1, resetsAt: DateTime(2027, 1, 1),
+        price: '15', paymentsEnabled: false, canBuy: false);
     await tester.tap(find.text('Generate design'));
     await tester.pumpAndSettle();
     expect(find.text('Fresh room'), findsOneWidget);
+    expect(find.text('1 free design left this month'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();
@@ -106,5 +148,47 @@ void main() {
     tester.view.resetViewInsets();
     await tester.pumpAndSettle();
     expect(pill, findsOneWidget, reason: 'pill back once the keyboard is down');
+  });
+
+  // Runs 6, 17, 21 (AO): nothing to tap while a design is made. Mockup A:
+  // Wait at Home, a banner while it runs, Open once it is ready.
+  testWidgets('Wait at Home keeps the design going and opens it from the banner', (tester) async {
+    dotenv.testLoad();
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final flow = _SlowFlow();
+    await tester.pumpWidget(MultiProvider(
+      providers: [
+        ChangeNotifierProvider<DesignFlowProvider>.value(value: flow),
+        ChangeNotifierProvider(create: (_) => NotificationsProvider()),
+        ChangeNotifierProvider(create: (_) => AuthNotifier(AuthService())),
+      ],
+      child: const MaterialApp(home: HomeScreen()),
+    ));
+    await tester.pumpAndSettle();
+    await _fillAndGenerate(tester, flow);
+    await _settleSteps(tester);
+
+    await tester.tap(find.text('Wait at Home'));
+    await _settleSteps(tester);
+    expect(find.text('Your design is being made.'), findsOneWidget);
+    expect(find.bySemanticsLabel('Start new design'), findsOneWidget, reason: 'not Home');
+
+    // The Create tab goes back to the running design, not a second form.
+    await tester.tap(find.bySemanticsLabel('Start new design'));
+    await _settleSteps(tester);
+    expect(find.text('Wait at Home'), findsOneWidget);
+    await tester.tap(find.text('Wait at Home'));
+    await _settleSteps(tester);
+
+    flow.finish();
+    await _settleSteps(tester);
+    expect(find.text('Your design is ready.'), findsOneWidget);
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fresh room'), findsOneWidget);
+    expect(find.text('Your design is ready.'), findsNothing);
   });
 }

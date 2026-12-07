@@ -16,6 +16,7 @@ const IkeaCache = require('../models/IkeaCache');
 const User = require('../models/User');
 const ApiUsage = require('../models/ApiUsage');
 const Generation = require('../models/Generation');
+const Design = require('../models/Design');
 const { installGenerationStub } = require('./helpers/generationStub');
 const { parseImageId } = require('../utils/admin');
 
@@ -724,5 +725,27 @@ test('POST /api/designs ignores a client-supplied rating', async () => {
     assert.equal(payload.userId, USER_ID);
   } finally {
     Design.create = real;
+  }
+});
+
+// Runs 13, 15 (AP): Love it fills the History heart; Not quite leaves it alone.
+test('PATCH /api/designs/:id/rating: up sets the favourite, down keeps it', async () => {
+  const findOne = Design.findOne;
+  const doc = { isFavourite: false, save: async () => {}, toObject() { return { isFavourite: this.isFavourite, rating: this.rating }; } };
+  Design.findOne = async () => doc;
+  try {
+    const patch = (body) => fetch(base + '/api/designs/64b0000000000000000000aa/rating', {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json', ...auth }, body: JSON.stringify(body),
+    });
+    let res = await patch({ value: 'down', reasons: ['other'] });
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).design.isFavourite, false);
+    res = await patch({ value: 'up' });
+    assert.equal((await res.json()).design.isFavourite, true);
+    doc.isFavourite = false; // the user un-hearts it, then sends Not quite
+    res = await patch({ value: 'down', reasons: ['other'] });
+    assert.equal((await res.json()).design.isFavourite, false);
+  } finally {
+    Design.findOne = findOne;
   }
 });

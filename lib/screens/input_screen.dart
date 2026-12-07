@@ -21,7 +21,7 @@ import '../widgets/style_picker_sheet.dart';
 import 'loading_screen.dart';
 
 class InputScreen extends StatefulWidget {
-  const InputScreen({super.key, this.onClose, this.onResultLeft, this.keyboardOpen = false});
+  const InputScreen({super.key, this.onClose, this.onResultLeft, this.onWaitAtHome, this.keyboardOpen = false});
 
   /// Closes the form; shown as the ✕ in the bottom pill.
   final VoidCallback? onClose;
@@ -33,6 +33,9 @@ class InputScreen extends StatefulWidget {
 
   /// Called when the result of a design started here is closed.
   final VoidCallback? onResultLeft;
+
+  /// Passed to the loading screen's Wait at Home (AO).
+  final VoidCallback? onWaitAtHome;
 
   @override
   State<InputScreen> createState() => _InputScreenState();
@@ -197,7 +200,7 @@ class _InputScreenState extends State<InputScreen> {
     // the design flow and AI prompt work in.
     // canSubmit guarantees all three parse.
     p.setDimensions(l: _metresFrom(_length.text), w: _metresFrom(_width.text), h: _metresFrom(_height.text));
-    Navigator.push(context, ForgeAnimations.fadeThrough(LoadingScreen(onResultLeft: widget.onResultLeft)));
+    Navigator.push(context, ForgeAnimations.fadeThrough(LoadingScreen(onResultLeft: widget.onResultLeft, onWaitAtHome: widget.onWaitAtHome)));
     p.runDesignPipeline();
   }
 

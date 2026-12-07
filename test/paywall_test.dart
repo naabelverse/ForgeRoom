@@ -47,7 +47,7 @@ void main() {
     expect(quotaLine(_free(1)), 'Uses your last free design this month');
     expect(quotaLine(_pro(1)), 'Uses your last design in this pass');
     expect(quotaLine(_pro(18)), '');
-    expect(quotaLine(_free(0)), 'No free designs left. Resets 1 Jan.');
+    expect(quotaLine(_free(0)), 'No free designs left. Next 2 on 1 Jan.');
     expect(quotaLine(_pro(0)), 'No designs left in this pass.\nRenew your pass to keep designing.');
     expect(quotaLine(Billing(plan: 'admin', price: '15', paymentsEnabled: false, canBuy: false)), '');
   });
@@ -84,7 +84,7 @@ void main() {
     ));
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
-    expect(find.text('Out of free designs until 1 Jan'), findsOneWidget);
+    expect(find.text('No free designs left'), findsOneWidget);
     expect(find.text('PRO PASS'), findsOneWidget);
     expect(find.text('RM15'), findsOneWidget);
     // Free designs never carry over; only an active pass's do, and only if bought before it ends.
@@ -121,7 +121,7 @@ void main() {
     await tester.tap(find.text('1 left'));
     await tester.pumpAndSettle();
     expect(find.text('ForgeRoom Pro'), findsOneWidget);
-    expect(find.text('Free designs reset on the 1st of every month'), findsOneWidget);
+    expect(find.text('Next 2 free designs on 1 Jan, and on the 1st of every month.'), findsOneWidget);
     expect(find.text('PRO PASS'), findsOneWidget);
   });
 
@@ -129,7 +129,7 @@ void main() {
   // even with the form complete, and opens the plans sheet without navigating.
   testWidgets('at 0 left the bar button is See plans and opens the plans sheet', (tester) async {
     final flow = await pumpInput(tester, _free(0), served: _free(0));
-    expect(find.text('No free designs left. Resets 1 Jan.'), findsOneWidget);
+    expect(find.text('No free designs left. Next 2 on 1 Jan.'), findsOneWidget);
     expect(find.text('0 left'), findsOneWidget);
     expect(find.text('Add a photo (+3)'), findsNothing);
     await fillForm(tester, flow);
@@ -137,7 +137,7 @@ void main() {
     expect(find.text('See plans'), findsOneWidget);
     await tester.tap(find.text('See plans'));
     await tester.pumpAndSettle();
-    expect(find.text('Out of free designs until 1 Jan'), findsOneWidget);
+    expect(find.text('No free designs left'), findsOneWidget);
     expect(find.byType(InputScreen), findsOneWidget);
   });
 

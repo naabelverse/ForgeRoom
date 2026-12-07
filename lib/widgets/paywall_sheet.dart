@@ -19,13 +19,17 @@ String quotaLine(Billing b) {
   if (b.isOut) {
     return b.isPro
         ? 'No designs left in this pass.\nRenew your pass to keep designing.'
-        : 'No free designs left. Resets ${_d(b.resetsAt)}.';
+        : 'No free designs left. ${_more(b)} on ${_d(b.resetsAt)}.';
   }
   if (b.remaining == 1) {
     return b.isPro ? 'Uses your last design in this pass' : 'Uses your last free design this month';
   }
   return '';
 }
+
+// AS (runs 9, 17, 18, 23): every reset line gives the date and, where there
+// is room, the monthly rule, so "1 Jan" and "the 1st" never read as two rules.
+String _more(Billing b) => b.quota == null ? 'More' : 'Next ${b.quota}';
 
 /// Header pill on the Generate screen: dots for the free plan, a count for Pro.
 class QuotaPill extends StatelessWidget {
@@ -227,7 +231,7 @@ class _Paywall extends StatelessWidget {
         ? 'ForgeRoom Pro'
         : b.isPro
             ? "You've used all ${b.quota} designs in this pass"
-            : 'Out of free designs until ${_d(b.resetsAt)}';
+            : 'No free designs left';
     final left = b.remaining ?? 0;
     final carry = switch (left) {
       0 => '',
@@ -254,10 +258,11 @@ class _Paywall extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             Text(title, style: ForgeType.display(fontSize: 22, fontWeight: FontWeight.w400, letterSpacing: -0.3, color: ForgeColors.forgeBlack)),
-            if (!b.isPro && !b.isOut) ...[
+            if (!b.isPro && b.resetsAt != null) ...[
               const SizedBox(height: 6),
               // Every Free user resets together at KL midnight on the 1st (freeWindow in backend/utils/billing.js).
-              Text('Free designs reset on the 1st of every month', style: ForgeType.ui(fontSize: 14.5, color: ForgeColors.inkSoft)),
+              Text('${_more(b)} free designs on ${_d(b.resetsAt)}, and on the 1st of every month.',
+                  style: ForgeType.ui(fontSize: 14.5, color: ForgeColors.inkSoft)),
             ],
             if (b.isPro && b.proUntil != null) ...[
               const SizedBox(height: 6),
