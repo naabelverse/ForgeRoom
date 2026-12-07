@@ -27,7 +27,6 @@ import '../widgets/profile_avatar.dart';
 import '../widgets/support_sheets.dart';
 import 'landing_screen.dart';
 import 'license_screen.dart';
-import 'login_screen.dart';
 import '../widgets/forge_mark.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -107,7 +106,7 @@ class ProfileScreen extends StatelessWidget {
       ..clearBilling();
     Navigator.pushAndRemoveUntil(
       context,
-      ForgeAnimations.fadeThrough(const LoginScreen()),
+      ForgeAnimations.fadeThrough(const LandingScreen()),
       (_) => false,
     );
   }

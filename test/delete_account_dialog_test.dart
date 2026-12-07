@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:forgeroom/providers/auth_notifier.dart';
 import 'package:forgeroom/providers/design_flow_provider.dart';
 import 'package:forgeroom/providers/notifications_provider.dart';
+import 'package:forgeroom/screens/landing_screen.dart';
 import 'package:forgeroom/screens/login_screen.dart';
 import 'package:forgeroom/screens/profile_screen.dart';
 import 'package:forgeroom/services/auth_service.dart';
@@ -95,7 +96,8 @@ void main() {
     expect(auth.token, isNull);
     expect(auth.currentUser, isNull);
     expect((await SharedPreferences.getInstance()).getString('forge_auth_token'), isNull);
-    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.byType(LandingScreen), findsOneWidget); // same as Sign out
+    expect(find.byType(LoginScreen), findsNothing);
     expect(google, contains('signOut')); // next Google sign-in asks which account
   });
 
