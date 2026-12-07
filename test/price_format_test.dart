@@ -26,4 +26,13 @@ void main() {
     expect(fitCaps([900, 900], null), [900, 900]);
     expect(fitCaps([], 500), []);
   });
+
+  // AW: one look for every price on screen and in the PDF.
+  test('showPrice gives IKEA prices the same RM look as totals', () {
+    expect(showPrice('RM349'), 'RM 349');
+    expect(showPrice('RM 1,299.00'), 'RM 1,299');
+    expect(showPrice('RM2,499.50'), 'RM 2,499.50');
+    expect(showPrice('Price on request'), 'Price on request');
+    expect(formatRm(552), 'RM 552');
+  });
 }

@@ -32,7 +32,31 @@ void main() {
     }
     expect(tester.getSemantics(find.byType(Checkbox)),
         isSemantics(label: 'I agree to the Terms of Service and Privacy Policy', hasCheckedState: true));
+    // The field's MergeSemantics must not swallow its eye button.
+    final eyes = find.byTooltip('Show password');
+    expect(eyes, findsNWidgets(2));
+    for (var i = 0; i < 2; i++) {
+      expect(tester.getSemantics(eyes.at(i)), isSemantics(isButton: true, tooltip: 'Show password'));
+    }
     sem.dispose();
+  });
+
+  // AV (run 4 anna, run 13 aminah): a sign-up error stayed on screen after the
+  // user had fixed what it was about.
+  testWidgets('a sign-up error clears once the form changes', (tester) async {
+    await pumpScreen(tester, const RegisterScreen());
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'Aina Rahman');
+    await tester.enterText(fields.at(1), 'aina@example.com');
+    await tester.enterText(fields.at(2), 'Tester#2026a');
+    await tester.enterText(fields.at(3), 'Tester#2026a');
+    await tester.tap(find.text('Create account'));
+    await tester.pump();
+    expect(find.textContaining('Please agree to the Terms'), findsOneWidget);
+
+    await tester.enterText(fields.at(1), 'aina2@example.com');
+    await tester.pump();
+    expect(find.textContaining('Please agree to the Terms'), findsNothing);
   });
 
   testWidgets('Google terms note opens the legal viewer on the privacy link', (tester) async {

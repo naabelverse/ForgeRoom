@@ -159,7 +159,7 @@ class _AltTile extends StatelessWidget {
         ),
       ),
       title: Text(alt.name, maxLines: 2, overflow: TextOverflow.ellipsis),
-      subtitle: Text([if (alt.price != null) alt.price!, if (diff != null) diff!].join(' · ')),
+      subtitle: Text([if (alt.price != null) showPrice(alt.price!), if (diff != null) diff!].join(' · ')),
       trailing: selected ? const Icon(Icons.check_circle, color: ForgeColors.green) : null,
     );
   }

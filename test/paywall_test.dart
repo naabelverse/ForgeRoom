@@ -86,7 +86,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No free designs left'), findsOneWidget);
     expect(find.text('PRO PASS'), findsOneWidget);
-    expect(find.text('RM15'), findsOneWidget);
+    expect(find.text('RM 15'), findsOneWidget);
     // Free designs never carry over; only an active pass's do, and only if bought before it ends.
     expect(find.text('One payment with FPX, no auto-renew. Buy again before it ends to keep your unused designs.'), findsOneWidget);
     expect(find.text('Pro is coming soon'), findsOneWidget);

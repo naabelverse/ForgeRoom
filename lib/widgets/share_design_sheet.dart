@@ -135,44 +135,43 @@ class _ShareDesignSheetState extends State<ShareDesignSheet> {
                   ],
                 ),
                 const SizedBox(height: ForgeSpace.md),
-                if (render != null)
-                  // Rounded only on screen: the shared PNG is square-cornered,
-                  // so chat apps show no transparent corners.
-                  Container(
-                    foregroundDecoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(ForgeRadius.card),
-                      border: Border.all(color: ForgeColors.line),
-                    ),
-                    decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(ForgeRadius.card)),
-                    clipBehavior: Clip.antiAlias,
-                    child: RepaintBoundary(
-                      key: _card,
-                      child: _ShareCard(
-                          report: r, render: render, before: widget.before),
-                    ),
-                  )
-                else
-                  Container(
-                    height: 160,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                        color: ForgeColors.chalk,
-                        borderRadius: BorderRadius.circular(ForgeRadius.card)),
-                    child: loading
-                        // Runs 10-15: a bare spinner read as "stuck".
-                        ? Column(mainAxisSize: MainAxisSize.min, children: [
-                            const CircularProgressIndicator(
-                                strokeWidth: 2, color: ForgeColors.clay),
-                            const SizedBox(height: ForgeSpace.sm),
-                            Text('Loading picture…',
+                // Rounded only on screen: the shared PNG is square-cornered,
+                // so chat apps show no transparent corners.
+                Container(
+                  foregroundDecoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(ForgeRadius.card),
+                    border: Border.all(color: ForgeColors.line),
+                  ),
+                  decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(ForgeRadius.card)),
+                  clipBehavior: Clip.antiAlias,
+                  child: RepaintBoundary(
+                    key: _card,
+                    // AX (run 21): the card is drawn full size while the
+                    // render loads, so nothing below it jumps when it lands.
+                    child: _ShareCard(
+                      report: r,
+                      render: render,
+                      before: widget.before,
+                      placeholder: Center(
+                        child: loading
+                            // Runs 10-15: a bare spinner read as "stuck".
+                            ? Column(mainAxisSize: MainAxisSize.min, children: [
+                                const CircularProgressIndicator(
+                                    strokeWidth: 2, color: ForgeColors.clay),
+                                const SizedBox(height: ForgeSpace.sm),
+                                Text('Loading picture…',
+                                    style: ForgeType.ui(
+                                        fontSize: 14,
+                                        color: ForgeColors.inkSoft)),
+                              ])
+                            : Text("The image isn't available right now.",
                                 style: ForgeType.ui(
                                     fontSize: 14, color: ForgeColors.inkSoft)),
-                          ])
-                        : Text("The image isn't available right now.",
-                            style: ForgeType.ui(
-                                fontSize: 14, color: ForgeColors.inkSoft)),
+                      ),
+                    ),
                   ),
+                ),
                 if (_error != null) ...[
                   const SizedBox(height: ForgeSpace.sm),
                   Text(_error!,
@@ -221,14 +220,20 @@ class _ShareDesignSheetState extends State<ShareDesignSheet> {
 /// "Made with ForgeRoom" line and the palette.
 class _ShareCard extends StatelessWidget {
   const _ShareCard(
-      {required this.report, required this.render, required this.before});
+      {required this.report,
+      required this.render,
+      required this.before,
+      required this.placeholder});
   final DesignReport report;
-  final Uint8List render;
+  final Uint8List? render;
   final Uint8List? before;
+
+  /// Fills the photo area while [render] is null.
+  final Widget placeholder;
 
   @override
   Widget build(BuildContext context) {
-    final before = this.before;
+    final before = this.before, render = this.render;
     final palette = report.colorPalette.map((c) => c.color).toList();
     return ColoredBox(
       color: ForgeColors.chalk,
@@ -238,7 +243,9 @@ class _ShareCard extends StatelessWidget {
         children: [
           AspectRatio(
             aspectRatio: 4 / 3,
-            child: before == null
+            child: render == null
+                ? placeholder
+                : before == null
                 ? _Photo(render, null)
                 : Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,

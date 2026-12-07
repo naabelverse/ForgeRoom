@@ -2259,16 +2259,22 @@ class _PasswordField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: ForgeType.ui(
-            color: ForgeColors.ink,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
+        // The field below carries this name; read it once, not twice.
+        ExcludeSemantics(
+          child: Text(
+            label,
+            style: ForgeType.ui(
+              color: ForgeColors.ink,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+            ),
           ),
         ),
         const SizedBox(height: 8),
-        TextField(
+        // AU: the caps label above isn't tied to the field, so name it (as AuthField does).
+        MergeSemantics(child: Semantics(
+          label: label[0] + label.substring(1).toLowerCase(),
+          child: TextField(
           controller: controller,
           enabled: enabled,
           obscureText: obscure,
@@ -2300,6 +2306,7 @@ class _PasswordField extends StatelessWidget {
               minHeight: 44,
             ),
             suffixIcon: IconButton(
+              tooltip: obscure ? 'Show password' : 'Hide password',
               icon: Icon(
                 obscure ? Icons.visibility : Icons.visibility_off,
                 color: ForgeColors.forgeSlate,
@@ -2338,7 +2345,7 @@ class _PasswordField extends StatelessWidget {
                   const BorderSide(color: ForgeColors.forgeError, width: 1.5),
             ),
           ),
-        ),
+        ))),
       ],
     );
   }
@@ -2819,7 +2826,7 @@ class _PlanSectionState extends State<_PlanSection> {
                 padding:
                     const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
                 child: Text(
-                  '${DateFormat('d MMM yyyy').format(p.createdAt)} · RM${p.amount} · ${_status(p)}',
+                  '${DateFormat('d MMM yyyy').format(p.createdAt)} · RM ${p.amount} · ${_status(p)}',
                   style: style.copyWith(
                       color: ForgeColors.forgeSlate, fontSize: 13),
                 ),

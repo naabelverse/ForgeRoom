@@ -40,7 +40,7 @@ void main() {
     }
 
     expect(flow.budgetRm, isNull);
-    await tap('RM2,000');
+    await tap('RM 2,000');
     expect(flow.budgetRm, 2000);
     await tap('Other');
     await tester.tap(find.text('Cancel'));
@@ -48,11 +48,11 @@ void main() {
     expect(flow.budgetRm, 2000);
     await typeOther('Other', '3,500');
     expect(flow.budgetRm, 3500);
-    expect(find.text('RM3,500'), findsOneWidget);
+    expect(find.text('RM 3,500'), findsOneWidget);
     expect(find.text('Other'), findsOneWidget); // room's only
-    await typeOther('RM3,500', '50');
+    await typeOther('RM 3,500', '50');
     expect(flow.budgetRm, 3500);
-    await typeOther('RM3,500', '1000');
+    await typeOther('RM 3,500', '1000');
     expect(flow.budgetRm, 1000);
     expect(find.text('Other'), findsNWidgets(2));
     expect(flow.hasUnsavedInput, isTrue);

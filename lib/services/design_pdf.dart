@@ -112,7 +112,7 @@ Future<Uint8List> buildDesignPdf(
       ],
       heading('Shopping list'),
       for (final p in r.furniture)
-        row(p.name, p.price ?? 'Search on IKEA'),
+        row(p.name, p.price != null ? showPrice(p.price!) : 'Search on IKEA'),
       if (total != null) row('Est. total', allPriced ? total : '$total+', bold: true),
       if (r.budgetRm != null) row('Budget', formatRm(r.budgetRm!)),
       pw.NewPage(),

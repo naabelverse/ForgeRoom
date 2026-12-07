@@ -120,7 +120,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
       builder: (_) => _TermsDialog(focus: focus),
     );
     final accepted = result == true;
-    if (accepted && mounted) setState(() => _agreedToTerms = true);
+    if (accepted && mounted) {
+      setState(() {
+        _agreedToTerms = true;
+        _error = null; // "Please agree to the Terms…" (run 13 aminah)
+      });
+    }
     return accepted;
   }
 
@@ -132,6 +137,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       title: 'Create your account',
       child: Form(
         key: _form,
+        // AV: an error about the last tap goes once the user edits the form.
+        onChanged: () {
+          if (_error != null) setState(() => _error = null);
+        },
         child: AutofillGroup(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
