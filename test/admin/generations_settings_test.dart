@@ -1,0 +1,83 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:forgeroom/admin/screens/generations_screen.dart';
+import 'package:forgeroom/admin/screens/settings_screen.dart';
+import 'package:http/testing.dart';
+
+import 'admin_test_utils.dart';
+
+Map<String, dynamic> step(int n, String state) => {'n': n, 'state': state};
+
+void main() {
+  dotenv.testLoad();
+
+  testWidgets('generations: shows each step and filters to failed', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final queries = <String>[];
+    final backend = MockClient((req) async {
+      queries.add(req.url.query);
+      return jsonResponse({
+        'items': [
+          {
+            '_id': 'g1',
+            'plan': 'free',
+            'createdAt': '2026-12-07T13:14:00.000Z',
+            'userId': {'name': 'Aina Rahman', 'email': 'aina@example.com'},
+            'result': 'given_back',
+            'steps': {
+              'photo': step(1, 'ok'),
+              'plan': step(1, 'ok'),
+              'furniture': step(3, 'ok'),
+              'render': step(2, 'fail'),
+            },
+          }
+        ],
+        'total': 1,
+        'page': 1,
+        'limit': 20,
+      });
+    });
+    await pumpAdmin(tester, backend, const GenerationsScreen());
+    expect(find.text('Given back'), findsOneWidget);
+    expect(find.text('✕ 2'), findsOneWidget);
+    // The row merges its cells' labels, so a screen reader hears each step's state.
+    expect(find.bySemanticsLabel(RegExp('Render: failed, 2 calls')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Furniture: done, 3 calls')), findsOneWidget);
+
+    await tester.tap(find.text('Failed'));
+    await tester.pumpAndSettle();
+    expect(queries.last, contains('show=failed'));
+    semantics.dispose();
+  });
+
+  testWidgets('settings: pausing asks first, then saves pause and message', (tester) async {
+    final calls = <String>[];
+    var paused = false;
+    final backend = MockClient((req) async {
+      calls.add('${req.method} ${req.body}');
+      if (req.method == 'PATCH') paused = req.body.contains('"aiPaused":true') || paused;
+      return jsonResponse({
+        'settings': {'aiPaused': paused, 'pauseMessage': '', 'imageQuality': 'low', 'updatedAt': null},
+        'plan': {'freeQuota': 2, 'proQuota': 25, 'price': '9.90', 'passDays': 30},
+      });
+    });
+    await pumpAdmin(tester, backend, const SettingsScreen());
+    expect(find.text('On · users can start new designs'), findsOneWidget);
+    expect(find.text('2 designs a month'), findsOneWidget);
+    expect(find.text('RM 9.90'), findsOneWidget);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Message users see while paused'), 'Back at 9 pm.');
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.startsWith('PATCH')), isEmpty); // waits for the dialog
+    await tester.tap(find.text('Pause'));
+    await tester.pumpAndSettle();
+    expect(calls, contains('PATCH {"aiPaused":true,"pauseMessage":"Back at 9 pm."}'));
+    expect(find.text('Paused · new designs are blocked'), findsOneWidget);
+
+    await tester.tap(find.text('Medium'));
+    await tester.pumpAndSettle();
+    expect(calls, contains('PATCH {"imageQuality":"medium"}'));
+  });
+}

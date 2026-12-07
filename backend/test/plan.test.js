@@ -45,6 +45,15 @@ test('pro user: quota 25 + carryOver, resetsAt = periodEnd', async () => {
   assert.equal(b.proUntil, periodEnd.toISOString());
 });
 
+test('an active admin bonus adds to the quota; an expired one does not', async () => {
+  stub({ used: 2 });
+  const until = new Date(NOW.getTime() + 86400000);
+  let b = await getBilling({ _id: UID, role: 'user', bonusDesigns: 1, bonusUntil: until }, NOW);
+  assert.deepEqual([b.quota, b.bonus, b.remaining], [3, 1, 1]);
+  b = await getBilling({ _id: UID, role: 'user', bonusDesigns: 1, bonusUntil: new Date(NOW.getTime() - 1) }, NOW);
+  assert.deepEqual([b.quota, b.bonus, b.remaining], [2, 0, 0]);
+});
+
 test('lastPayment is the latest fpx payment', async () => {
   const createdAt = new Date('2026-12-01T00:00:00Z');
   stub({ last: { orderNumber: 'X1', status: 'pending', createdAt } });

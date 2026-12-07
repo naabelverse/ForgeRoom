@@ -3,6 +3,7 @@ const Anthropic = require('@anthropic-ai/sdk');
 const IkeaCache = require('../models/IkeaCache');
 const ApiUsage = require('../models/ApiUsage');
 const Generation = require('../models/Generation');
+const AppSettings = require('../models/AppSettings');
 const { getBilling } = require('../utils/plan');
 const { withUserLock } = require('../utils/userLock');
 const { STEP_LIMITS, TICKET_MS } = require('../utils/billing');
@@ -249,7 +250,9 @@ router.post('/image', ticket('image'), async (req, res, next) => {
   // quality pinned: the default "auto" often picks high, roughly 4x the cost. low vs medium
   // (2026-12-07, forgeroom-testers image-model-compare): ~9x fewer output tokens, half the time, room kept as well.
   // size auto: the render follows the photo's aspect, so the view isn't cropped or extended.
-  const opts = { model: IMAGE_MODEL, prompt, size: 'auto', quality: 'low', n: 1 };
+  // The admin Settings page can switch it to medium.
+  const { imageQuality } = await AppSettings.current();
+  const opts = { model: IMAGE_MODEL, prompt, size: 'auto', quality: imageQuality, n: 1 };
   let t0 = Date.now();
   const log = (status) => logUsage({ kind: 'image', userId: req.userId, ok: is2xx(status), status, ms: Date.now() - t0 });
   // Rerender tickets are counted only on a 200 and released otherwise; design tickets likewise (settleDesignRender).
@@ -342,9 +345,17 @@ router.get('/ikea', (req, res, next) => {
   }
 });
 
+const PAUSED_MESSAGE = 'New designs are paused for a short while. Please try again later.';
+
 // Reserves one design for the caller; the lock makes check-and-create atomic.
+// While an admin has paused AI designs (Settings page), no new ticket starts;
+// designs already running finish.
 router.post('/generations', async (req, res) => {
   try {
+    const settings = await AppSettings.current();
+    if (settings.aiPaused) {
+      return res.status(503).json({ error: settings.pauseMessage || PAUSED_MESSAGE, code: 'ai_paused' });
+    }
     const out = await withUserLock(req.userId, async () => {
       const billing = await getBilling(req.user);
       if (billing.plan !== 'admin' && billing.remaining <= 0) return { status: 402, billing };

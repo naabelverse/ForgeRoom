@@ -6,12 +6,27 @@ import '../admin_session.dart';
 import 'admin_widgets.dart';
 import 'brand_mark.dart';
 
-enum AdminSection { overview, usage, payments, system, users, designs, announcements, feedback, support, activity, admins }
+enum AdminSection {
+  overview,
+  usage,
+  generations,
+  payments,
+  system,
+  users,
+  designs,
+  announcements,
+  feedback,
+  support,
+  settings,
+  activity,
+  admins,
+}
 
 extension AdminSectionInfo on AdminSection {
   String get label => switch (this) {
         AdminSection.overview => 'Overview',
         AdminSection.usage => 'API usage',
+        AdminSection.generations => 'Generations',
         AdminSection.payments => 'Payments',
         AdminSection.system => 'System status',
         AdminSection.users => 'Users',
@@ -19,6 +34,7 @@ extension AdminSectionInfo on AdminSection {
         AdminSection.announcements => 'Announcements',
         AdminSection.feedback => 'Feedback',
         AdminSection.support => 'Support',
+        AdminSection.settings => 'Settings',
         AdminSection.activity => 'Activity log',
         AdminSection.admins => 'Admins',
       };
@@ -26,6 +42,7 @@ extension AdminSectionInfo on AdminSection {
   IconData get icon => switch (this) {
         AdminSection.overview => Icons.space_dashboard_outlined,
         AdminSection.usage => Icons.bolt_outlined,
+        AdminSection.generations => Icons.auto_awesome_outlined,
         AdminSection.payments => Icons.payments_outlined,
         AdminSection.system => Icons.monitor_heart_outlined,
         AdminSection.users => Icons.people_outline,
@@ -33,15 +50,28 @@ extension AdminSectionInfo on AdminSection {
         AdminSection.announcements => Icons.campaign_outlined,
         AdminSection.feedback => Icons.star_outline,
         AdminSection.support => Icons.mail_outline,
+        AdminSection.settings => Icons.tune,
         AdminSection.activity => Icons.history,
         AdminSection.admins => Icons.admin_panel_settings_outlined,
       };
 }
 
 const _groups = [
-  ('MONITOR', [AdminSection.overview, AdminSection.usage, AdminSection.payments, AdminSection.system]),
-  ('MANAGE', [AdminSection.users, AdminSection.designs, AdminSection.announcements, AdminSection.feedback,
-    AdminSection.support]),
+  (
+    'MONITOR',
+    [AdminSection.overview, AdminSection.usage, AdminSection.generations, AdminSection.payments, AdminSection.system]
+  ),
+  (
+    'MANAGE',
+    [
+      AdminSection.users,
+      AdminSection.designs,
+      AdminSection.announcements,
+      AdminSection.feedback,
+      AdminSection.support,
+      AdminSection.settings
+    ]
+  ),
   ('SECURITY', [AdminSection.activity, AdminSection.admins]),
 ];
 

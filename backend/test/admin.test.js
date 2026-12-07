@@ -506,3 +506,127 @@ test('design-ratings list filters by value and returns stats', async () => {
     Design.countDocuments = count;
   }
 });
+
+// ---- Round 2: give a design, support replies, generations, settings ----
+
+test('give 1 design: needs a reason, adds to an active bonus, ends with the window, audits', async () => {
+  const BONUS_ID = '64b0000000000000000000b9';
+  const until = new Date(Date.now() + 86400000);
+  users[BONUS_ID] = { _id: BONUS_ID, role: 'user', status: 'active', email: 'b@x.co', bonusDesigns: 1, bonusUntil: until };
+  const orig = [Payment.findOne, User.updateOne, Generation.countDocuments];
+  let update = null;
+  Payment.findOne = async () => null;
+  User.updateOne = async (_f, u) => ((update = u), {});
+  Generation.countDocuments = async () => 2;
+  audits.length = 0;
+  try {
+    assert.equal((await call('POST', `/api/admin/users/${BONUS_ID}/bonus`, {})).status, 400);
+    const res = await call('POST', `/api/admin/users/${BONUS_ID}/bonus`, { reason: 'Bad render result' });
+    assert.equal(res.status, 201);
+    const { billing } = await res.json();
+    assert.equal(update.bonusDesigns, 2); // 1 active + 1
+    assert.equal(update.bonusUntil.toISOString(), billing.resetsAt); // the free month's end
+    assert.deepEqual([billing.quota, billing.bonus, billing.remaining], [4, 2, 2]);
+    assert.equal(audits.at(-1).action, 'user.bonus');
+    assert.equal(audits.at(-1).summary, 'Gave 1 extra design to b@x.co (Bad render result)');
+
+    users[BONUS_ID].bonusUntil = new Date(Date.now() - 1); // expired: starts again at 1
+    await call('POST', `/api/admin/users/${BONUS_ID}/bonus`, { reason: 'Testing' });
+    assert.equal(update.bonusDesigns, 1);
+
+    users[BONUS_ID].role = 'admin';
+    assert.equal((await call('POST', `/api/admin/users/${BONUS_ID}/bonus`, { reason: 'Testing' })).status, 400);
+  } finally {
+    [Payment.findOne, User.updateOne, Generation.countDocuments] = orig;
+    delete users[BONUS_ID];
+  }
+});
+
+test('support reply emails the user, then saves the reply; a failed email saves nothing', async () => {
+  const SupportMessage = require('../models/SupportMessage');
+  const mailer = require('../utils/mailer');
+  const id = '64b0000000000000000000a9';
+  const orig = [SupportMessage.findById, SupportMessage.findByIdAndUpdate, mailer.sendSupportReply];
+  const lean = (v) => ({ populate: () => ({ lean: async () => v }) });
+  let owner = { name: 'Aina', email: 'aina@example.com' };
+  SupportMessage.findById = () => lean({ _id: id, topic: 'bug', message: 'It broke', userId: owner });
+  let update = null;
+  SupportMessage.findByIdAndUpdate = (_id, u) => ((update = u), lean({ _id, replies: [u.$push.replies] }));
+  const sent = [];
+  mailer.sendSupportReply = async (m) => sent.push(m);
+  audits.length = 0;
+  try {
+    assert.equal((await call('POST', `/api/admin/support/${id}/reply`, { text: '  ' })).status, 400);
+    let res = await call('POST', `/api/admin/support/${id}/reply`, { text: 'Fixed now.', resolve: true });
+    assert.equal(res.status, 201);
+    assert.deepEqual(sent[0], { to: 'aina@example.com', topic: 'Bug', original: 'It broke', text: 'Fixed now.' });
+    assert.equal(update.$push.replies.text, 'Fixed now.');
+    assert.equal(String(update.$push.replies.adminId), ADMIN_ID);
+    assert.ok(update.$set.resolvedAt instanceof Date);
+    assert.equal(audits.at(-1).action, 'support.reply');
+
+    await call('POST', `/api/admin/support/${id}/reply`, { text: 'Still open.' });
+    assert.equal(update.$set, undefined); // resolve not asked
+
+    update = null;
+    mailer.sendSupportReply = async () => { throw new Error('Resend 500'); };
+    res = await call('POST', `/api/admin/support/${id}/reply`, { text: 'Again' });
+    assert.equal(res.status, 502);
+    assert.equal(update, null);
+
+    owner = null; // deleted user
+    res = await call('POST', `/api/admin/support/${id}/reply`, { text: 'Hello' });
+    assert.equal(res.status, 400);
+  } finally {
+    [SupportMessage.findById, SupportMessage.findByIdAndUpdate, mailer.sendSupportReply] = orig;
+  }
+});
+
+test('generations list filters by show= and describes each row', async () => {
+  let filter = null;
+  const row = { _id: 'g1', status: 'released', vlmOk: true, steps: { vlm: 1, llm: 1, ikea: 2, image: 2 }, createdAt: new Date(0) };
+  const chain = { sort: () => chain, skip: () => chain, limit: () => chain, populate: () => chain, lean: async () => [row] };
+  const orig = [Generation.find, Generation.countDocuments];
+  Generation.find = (f) => ((filter = f), chain);
+  Generation.countDocuments = async () => 1;
+  try {
+    const res = await call('GET', '/api/admin/generations?show=failed');
+    assert.deepEqual(filter, { status: 'released' });
+    const body = await res.json();
+    assert.equal(body.items[0].result, 'given_back');
+    assert.deepEqual(body.items[0].steps.render, { n: 2, state: 'fail' });
+    await call('GET', '/api/admin/generations?show=__proto__');
+    assert.deepEqual(filter, {});
+  } finally {
+    [Generation.find, Generation.countDocuments] = orig;
+  }
+});
+
+test('settings: read with defaults, validated partial update, audited', async () => {
+  const AppSettings = require('../models/AppSettings');
+  const orig = [AppSettings.current, AppSettings.findByIdAndUpdate];
+  let update = null;
+  AppSettings.current = async () => ({ ...AppSettings.DEFAULTS });
+  AppSettings.findByIdAndUpdate = (_id, u) => ((update = u), { lean: async () => ({ _id, ...u }) });
+  audits.length = 0;
+  try {
+    const got = await (await call('GET', '/api/admin/settings')).json();
+    assert.deepEqual(got.settings, { aiPaused: false, pauseMessage: '', imageQuality: 'low', updatedAt: null });
+    assert.deepEqual(got.plan, { freeQuota: 2, proQuota: 25, price: '9.90', passDays: 30 });
+
+    assert.equal((await call('PATCH', '/api/admin/settings', {})).status, 400);
+    assert.equal((await call('PATCH', '/api/admin/settings', { aiPaused: 'yes' })).status, 400);
+    assert.equal((await call('PATCH', '/api/admin/settings', { imageQuality: 'high' })).status, 400);
+    assert.equal((await call('PATCH', '/api/admin/settings', { pauseMessage: 'x'.repeat(201) })).status, 400);
+    assert.equal(update, null);
+
+    const res = await call('PATCH', '/api/admin/settings', { aiPaused: true, pauseMessage: ' Back soon ' });
+    assert.equal(res.status, 200);
+    assert.deepEqual(update, { aiPaused: true, pauseMessage: 'Back soon' });
+    assert.equal((await res.json()).settings.imageQuality, 'low');
+    assert.equal(audits.at(-1).action, 'settings.update');
+    assert.equal(audits.at(-1).summary, 'AI designs paused, pause message edited');
+  } finally {
+    [AppSettings.current, AppSettings.findByIdAndUpdate] = orig;
+  }
+});

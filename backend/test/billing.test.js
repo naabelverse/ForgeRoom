@@ -11,18 +11,21 @@ const { signToken } = require('../middleware/auth');
 const User = require('../models/User');
 const Generation = require('../models/Generation');
 const Payment = require('../models/Payment');
+const AppSettings = require('../models/AppSettings');
 
 let base;
 let server;
 let role = 'user';
 let count = 0;
 let created;
+let settings = {};
 const USER_ID = '64b000000000000000000001';
 const auth = { Authorization: `Bearer ${signToken(USER_ID)}` };
 
 before(async () => {
   User.findById = async (id) => (id === USER_ID ? { _id: id, role, status: 'active' } : null);
   Payment.findOne = async () => null;
+  AppSettings.current = async () => ({ ...AppSettings.DEFAULTS, ...settings });
   Generation.countDocuments = async () => count;
   Generation.create = async (doc) => {
     created.push(doc);
@@ -40,6 +43,7 @@ beforeEach(() => {
   role = 'user';
   count = 0;
   created = [];
+  settings = {};
 });
 
 const gen = (headers = auth) =>
@@ -351,4 +355,32 @@ test('a design picture that works first time allows no second picture', () => wi
 test('a design released before any picture (vlm or llm failed) cannot call image', () => withOpenAI(200, async () => {
   const id = stub.add({ status: 'released', steps: { vlm: 1, llm: 0, ikea: 0, image: 0 } });
   assert.equal((await rerenderImage(id)).status, 403);
+}));
+
+// ---- admin Settings: AI pause and render quality ----
+test('while AI designs are paused, generations returns 503 ai_paused and starts nothing', async () => {
+  settings = { aiPaused: true, pauseMessage: 'Back at 9 pm.' };
+  let res = await gen();
+  assert.equal(res.status, 503);
+  assert.deepEqual(await res.json(), { error: 'Back at 9 pm.', code: 'ai_paused' });
+  settings = { aiPaused: true, pauseMessage: '' };
+  res = await gen();
+  assert.match((await res.json()).error, /paused for a short while/);
+  assert.equal(created.length, 0);
+  settings = {};
+  assert.equal((await gen()).status, 201);
+});
+
+test('the render uses the quality set on the Settings page', () => withOpenAI(200, async () => {
+  const seen = [];
+  const fake = global.fetch;
+  global.fetch = (url, opts) => (String(url).startsWith('https://api.openai.com/') && seen.push(opts.body.get('quality')), fake(url, opts));
+  try {
+    await rerenderImage(stub.add({ kind: 'rerender' }));
+    settings = { imageQuality: 'medium' };
+    await rerenderImage(stub.add({ kind: 'rerender' }));
+  } finally {
+    global.fetch = fake;
+  }
+  assert.deepEqual(seen, ['low', 'medium']);
 }));

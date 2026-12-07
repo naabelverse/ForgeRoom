@@ -41,4 +41,35 @@ void main() {
     expect(calls, contains('PATCH /api/admin/support/m1 {"resolved":true}'));
     expect(find.text('Reopen'), findsOneWidget);
   });
+
+  testWidgets('a reply is posted, shown in the thread, and can resolve', (tester) async {
+    final calls = <String>[];
+    final backend = MockClient((req) async {
+      calls.add('${req.method} ${req.url.path} ${req.method == 'GET' ? req.url.query : req.body}');
+      if (req.method == 'GET') return jsonResponse({'items': [msg()], 'total': 1, 'page': 1, 'limit': 20});
+      return jsonResponse({
+        'message': {
+          ...msg(resolvedAt: '2026-12-01T09:00:00.000Z'),
+          'replies': [
+            {'text': 'Fixed now, sorry!', 'adminId': {'name': 'Naabel'}, 'sentAt': '2026-12-01T09:00:00.000Z'}
+          ],
+        }
+      }, 201);
+    });
+    await pumpAdmin(tester, backend, const SupportScreen());
+    await tester.tap(find.byKey(const Key('row-m1')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Send and resolve'));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.startsWith('POST')), isEmpty); // empty reply: nothing sent
+
+    await tester.enterText(find.widgetWithText(TextField, 'Your reply'), 'Fixed now, sorry!');
+    await tester.tap(find.text('Send and resolve'));
+    await tester.pumpAndSettle();
+    expect(calls, contains('POST /api/admin/support/m1/reply {"text":"Fixed now, sorry!","resolve":true}'));
+    expect(find.textContaining('Replied by Naabel'), findsOneWidget);
+    expect(find.text('Reopen'), findsOneWidget);
+    expect(find.text('Send and resolve'), findsNothing); // resolved now
+  });
 }

@@ -46,4 +46,16 @@ function sendSupportEmail({ user, topic, message }) {
   });
 }
 
-module.exports = { sendEmail, sendOtpEmail, sendSupportEmail, SUPPORT_EMAIL };
+// A reply from the admin console to the user's support message. Plain text,
+// quoting their message; Reply-To brings their answer to the support inbox.
+function sendSupportReply({ to, topic, original, text }) {
+  const quoted = String(original).split('\n').map((l) => `> ${l}`).join('\n');
+  return sendEmail({
+    to,
+    replyTo: SUPPORT_EMAIL,
+    subject: `Re: ForgeRoom support: ${topic}`,
+    text: `${text}\n\nForgeRoom support\n\nYour message:\n${quoted}`,
+  });
+}
+
+module.exports = { sendEmail, sendOtpEmail, sendSupportEmail, sendSupportReply, SUPPORT_EMAIL };

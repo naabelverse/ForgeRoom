@@ -49,3 +49,4 @@ router.post('/', limiter, async (req, res) => {
 });
 
 module.exports = router;
+module.exports.TOPICS = TOPICS;

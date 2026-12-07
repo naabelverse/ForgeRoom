@@ -183,6 +183,66 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
     }
   }
 
+  static const _bonusReasons = ['Bad render result', 'Bug on our side', 'Support goodwill', 'Testing'];
+
+  /// "Give 1 design": asks for a reason (kept in the Activity log), then adds
+  /// one design until the user's current month or Pro pass ends.
+  Future<void> _giveDesign(String name) async {
+    final billing = (_detail?['billing'] as Map?)?.cast<String, dynamic>();
+    final until =
+        billing?['resetsAt'] == null ? 'the end of their current month or pass' : fmtDate(billing!['resetsAt']);
+    var reason = _bonusReasons.first;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: ForgeColors.paper,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text('Give $name 1 more design?', style: ForgeType.display(fontSize: 22, color: ForgeColors.ink)),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: StatefulBuilder(
+            builder: (ctx, setInner) =>
+                Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('It lasts until $until.', style: ForgeType.ui(fontSize: 14, color: ForgeColors.ink, height: 1.45)),
+              const SizedBox(height: 16),
+              eyebrowText('Reason'),
+              const SizedBox(height: 8),
+              FilterDropdown(
+                value: reason,
+                options: [for (final r in _bonusReasons) (r, r)],
+                onChanged: (v) => setInner(() => reason = v),
+              ),
+            ]),
+          ),
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            style: TextButton.styleFrom(foregroundColor: ForgeColors.ink, minimumSize: const Size(64, 44)),
+            child: const Text('Cancel'),
+          ),
+          PillButton(label: 'Give design', onPressed: () => Navigator.of(ctx).pop(true)),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final id = _selected!['_id'];
+    setState(() => _busy = true);
+    try {
+      final res = await api.post('/api/admin/users/$id/bonus', {'reason': reason});
+      if (mounted && _selected?['_id'] == id) {
+        setState(() => _detail = {...?_detail, 'billing': res['billing']});
+        showAdminSnack(context, 'Gave $name 1 extra design.');
+      }
+    } on AdminApiException catch (e) {
+      if (mounted) showAdminSnack(context, e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return AdminPage(children: [
@@ -310,7 +370,10 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
         DetailLine('Designs', '${u['designCount'] ?? designs.length}'),
         DetailLine('Plan', planText(u)),
         if (billing != null && billing['quota'] != null)
-          DetailLine('Usage this window', '${billing['used']} of ${billing['quota']}'),
+          DetailLine(
+              'Usage this window',
+              '${billing['used']} of ${billing['quota']}'
+                  '${(billing['bonus'] as num? ?? 0) > 0 ? ' (incl. ${billing['bonus']} extra)' : ''}'),
         const Divider(height: 24, color: ForgeColors.line),
         if (self)
           Text('This is your account. Another admin has to change it.', style: muted)
@@ -331,6 +394,11 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
                     label: 'Make admin',
                     style: PillStyle.outline,
                     onPressed: _busy ? null : () => _update({'role': 'admin'})),
+            if (!admin)
+              PillButton(
+                  label: 'Give 1 design',
+                  style: PillStyle.outline,
+                  onPressed: _busy || _detail == null ? null : () => _giveDesign(name)),
             if (!admin)
               PillButton(
                   label: 'Grant 30 days Pro', style: PillStyle.outline, onPressed: _busy ? null : () => _pro(true)),

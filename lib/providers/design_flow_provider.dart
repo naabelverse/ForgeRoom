@@ -362,7 +362,9 @@ class DesignFlowProvider extends ChangeNotifier {
       stage = DesignFlowStage.quotaExceeded;
       notifyListeners();
     } catch (e) {
-      error = e.toString();
+      // A plain Exception carries a message meant for the user (e.g. the
+      // admin's "AI designs paused" text); drop Dart's "Exception: " prefix.
+      error = e.toString().replaceFirst('Exception: ', '');
       stage = DesignFlowStage.error;
       notifyListeners();
     } finally {

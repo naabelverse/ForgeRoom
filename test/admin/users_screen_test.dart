@@ -44,6 +44,11 @@ MockClient usersBackend(List<String> calls) => MockClient((req) async {
       if (req.method == 'POST' && path == '/api/admin/users/u1/pro') {
         return jsonResponse({'payment': {}, 'billing': {}}, 201);
       }
+      if (req.method == 'POST' && path == '/api/admin/users/u1/bonus') {
+        return jsonResponse({
+          'billing': {'plan': 'free', 'quota': 4, 'bonus': 1, 'used': 1, 'remaining': 3, 'proUntil': null}
+        }, 201);
+      }
       if (req.method == 'PATCH' && path == '/api/admin/users/u1') {
         return jsonResponse({'user': aina(status: 'suspended')});
       }
@@ -105,6 +110,26 @@ void main() {
     await tester.tap(find.text('Grant'));
     await tester.pumpAndSettle();
     expect(calls.where((c) => c.startsWith('POST /api/admin/users/u1/pro')), hasLength(1));
+  });
+
+  testWidgets('give 1 design asks for a reason, posts it, and shows the extra', (tester) async {
+    final calls = <String>[];
+    await pumpAdmin(tester, usersBackend(calls), const UsersScreen());
+    await tester.tap(find.byKey(const Key('row-u1')));
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 3'), findsOneWidget);
+    await tester.ensureVisible(find.text('Give 1 design'));
+    await tester.tap(find.text('Give 1 design'));
+    await tester.pumpAndSettle();
+    expect(find.text('Give Aina Rahman 1 more design?'), findsOneWidget);
+    await tester.tap(find.text('Bad render result'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Support goodwill').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Give design'));
+    await tester.pumpAndSettle();
+    expect(calls, contains('POST /api/admin/users/u1/bonus {"reason":"Support goodwill"}'));
+    expect(find.text('1 of 4 (incl. 1 extra)'), findsOneWidget);
   });
 
   testWidgets('suspending a user asks for confirmation then patches', (tester) async {

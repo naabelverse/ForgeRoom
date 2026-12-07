@@ -29,7 +29,7 @@ String quotaLine(Billing b) {
 
 // AS (runs 9, 17, 18, 23): every reset line gives the date and, where there
 // is room, the monthly rule, so "1 Jan" and "the 1st" never read as two rules.
-String _more(Billing b) => b.quota == null ? 'More' : 'Next ${b.quota}';
+String _more(Billing b) => b.planQuota == null ? 'More' : 'Next ${b.planQuota}';
 
 /// Header pill on the Generate screen: dots for the free plan, a count for Pro.
 class QuotaPill extends StatelessWidget {
