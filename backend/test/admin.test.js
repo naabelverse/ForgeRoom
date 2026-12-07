@@ -463,7 +463,7 @@ test('support export lists topic labels, status and replies', async () => {
     { topic: 'idea', message: 'More', resolvedAt: d, emailed: false, replies: [{ text: 'ok', sentAt: d }], userId: null, createdAt: d },
   ];
   const find = SupportMessage.find;
-  SupportMessage.find = () => ({ populate: () => ({ sort: () => ({ lean: async () => rows }) }) });
+  SupportMessage.find = () => ({ select: () => ({ populate: () => ({ sort: () => ({ lean: async () => rows }) }) }) });
   try {
     const lines = await csvLines('support');
     assert.equal(lines[0], 'topic,message,user,email,status,replies,lastReply,emailed,created');

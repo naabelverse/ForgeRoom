@@ -800,7 +800,7 @@ const EXPORTS = {
   }),
   support: async () => ({
     columns: ['topic', 'message', 'user', 'email', 'status', 'replies', 'lastReply', 'emailed', 'created'],
-    rows: (await SupportMessage.find({}).populate(...OWNER).sort({ createdAt: -1 }).lean()).map((m) => ({
+    rows: (await SupportMessage.find({}).select('-replies.text').populate(...OWNER).sort({ createdAt: -1 }).lean()).map((m) => ({
       topic: SUPPORT_TOPICS[m.topic] || m.topic, message: m.message, user: who(m.userId).name, email: who(m.userId).email,
       status: m.resolvedAt ? 'resolved' : 'open', replies: (m.replies || []).length,
       lastReply: (m.replies || []).at(-1)?.sentAt || '', emailed: m.emailed ? 'yes' : 'no', created: m.createdAt,
