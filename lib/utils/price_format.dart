@@ -10,8 +10,18 @@ double? parsePrice(String? text) {
   return m == null ? null : double.tryParse(m.group(0)!.replaceAll(',', ''));
 }
 
+/// "2,000" for 2000, "1,299.50" for 1299.5: sen only when there are any.
+String _amount(num n) => NumberFormat(n == n.roundToDouble() ? '#,##0' : '#,##0.00').format(n);
+
 /// "RM 2,000" for 2000.
-String formatRm(num amount) => 'RM ${NumberFormat('#,##0.##').format(amount)}';
+String formatRm(num amount) => 'RM ${_amount(amount)}';
+
+/// AW (run 12): IKEA sends "RM349" and totals read "RM 552", so every price
+/// shown goes through here: "RM349" → "RM 349". Text without a number stays.
+String showPrice(String price) {
+  final v = parsePrice(price);
+  return v == null ? price : formatRm(v);
+}
 
 /// Sums retailer price strings such as "RM 1,299" or "RM2,499.00" into one
 /// figure with the first price's currency prefix ("RM 3,846"). Null when no
@@ -28,7 +38,7 @@ String? formatEstimatedTotal(Iterable<String?> prices) {
     parsed++;
   }
   if (parsed == 0) return null;
-  final amount = NumberFormat('#,##0.##').format(sum);
+  final amount = _amount(sum);
   return currency!.isEmpty ? amount : '$currency $amount';
 }
 

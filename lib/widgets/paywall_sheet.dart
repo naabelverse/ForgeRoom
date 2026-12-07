@@ -277,7 +277,7 @@ class _Paywall extends StatelessWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     PassTicket.eyebrow('PRO PASS'),
                     const SizedBox(height: 6),
-                    Text('RM${b.price}', style: ForgeType.display(fontSize: 34, color: ForgeColors.forgeCream)),
+                    Text('RM ${b.price}', style: ForgeType.display(fontSize: 34, color: ForgeColors.forgeCream)),
                   ]),
                 ),
                 Column(crossAxisAlignment: CrossAxisAlignment.end, children: [

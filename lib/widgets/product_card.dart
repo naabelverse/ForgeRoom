@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../models/furniture_product.dart';
+import '../utils/price_format.dart';
 import '../utils/theme.dart';
 import 'forge_card.dart';
 
@@ -60,7 +61,7 @@ class ProductCard extends StatelessWidget {
                   Text(product.retailer, style: ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft)),
                   if (product.price != null) ...[
                     const SizedBox(height: 6),
-                    Text(product.price!, style: ForgeType.ui(fontSize: 15, fontWeight: FontWeight.w700, color: ForgeColors.green, fontFeatures: ForgeType.tabular)),
+                    Text(showPrice(product.price!), style: ForgeType.ui(fontSize: 15, fontWeight: FontWeight.w700, color: ForgeColors.green, fontFeatures: ForgeType.tabular)),
                   ],
                   if (onSwap != null)
                     TextButton(

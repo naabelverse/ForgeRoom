@@ -141,4 +141,27 @@ void main() {
     expect(find.text('Loading picture…'), findsOneWidget);
     expect(shareImageEnabled(tester), isFalse);
   });
+
+  // AX (run 21 farid): the 160 dp placeholder grew into the full card when the
+  // render arrived, so the buttons under it jumped.
+  testWidgets('the buttons stay put when the render arrives', (tester) async {
+    tester.view.physicalSize = const Size(390, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final render = Completer<Uint8List?>();
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+          body: ShareDesignSheet(
+              report: report, before: png, render: render.future)),
+    ));
+    await tester.pump();
+    final loading = tester.getTopLeft(find.text('PDF plan'));
+    await tester.runAsync(() async {
+      render.complete(png);
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('Loading picture…'), findsNothing);
+    expect(tester.getTopLeft(find.text('PDF plan')), loading);
+  });
 }

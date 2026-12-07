@@ -89,12 +89,12 @@ void main() {
       expect(find.text('ForgeRoom Pro'), findsOneWidget);
       expect(tester.widget<PassTicket>(find.byType(PassTicket)).plain, isFalse);
       expect(find.text('Buy another pass'), findsOneWidget);
-      expect(find.text('3 Dec 2026 · RM9.90 · Paid'), findsOneWidget);
-      expect(find.text('3 Nov 2026 · RM0.00 · Granted'), findsOneWidget);
-      expect(find.text('3 Oct 2026 · RM9.90 · Pending'), findsOneWidget);
+      expect(find.text('3 Dec 2026 · RM 9.90 · Paid'), findsOneWidget);
+      expect(find.text('3 Nov 2026 · RM 0.00 · Granted'), findsOneWidget);
+      expect(find.text('3 Oct 2026 · RM 9.90 · Pending'), findsOneWidget);
       // Rows sit at the card's left padding, not centred.
       final ticketLeft = tester.getTopLeft(find.byType(PassTicket)).dx;
-      expect(tester.getTopLeft(find.text('3 Dec 2026 · RM9.90 · Paid')).dx, lessThan(ticketLeft + 40));
+      expect(tester.getTopLeft(find.text('3 Dec 2026 · RM 9.90 · Paid')).dx, lessThan(ticketLeft + 40));
     }, () => mock(_pro));
   });
 
@@ -113,10 +113,10 @@ void main() {
       await open(tester, pro);
       expect(find.text('PRO PASS'), findsOneWidget);
       expect(find.text('Buy another pass'), findsNothing);
-      expect(find.text('3 Nov 2026 · RM0.00 · Granted'), findsOneWidget);
+      expect(find.text('3 Nov 2026 · RM 0.00 · Granted'), findsOneWidget);
       // Without the buy item the card must still span the section, like the ticket.
       final card = find.ancestor(
-          of: find.text('3 Nov 2026 · RM0.00 · Granted'),
+          of: find.text('3 Nov 2026 · RM 0.00 · Granted'),
           matching: find.byWidgetPredicate((w) =>
               w is Container && w.decoration is BoxDecoration && (w.decoration as BoxDecoration).color == Colors.white)).first;
       expect(tester.getSize(card).width, tester.getSize(find.byType(PassTicket)).width);

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../providers/design_flow_provider.dart';
 import '../utils/shopping_list.dart';
+import '../utils/price_format.dart';
 import '../utils/theme.dart';
 import '../widgets/forge_button.dart';
 import '../widgets/forge_card.dart';
@@ -194,7 +195,7 @@ class _GroupCard extends StatelessWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(p.product.name, style: ForgeType.ui(fontSize: 14.5, fontWeight: FontWeight.w600, color: ForgeColors.ink)),
-                  Text(p.product.price ?? 'Search on IKEA', style: small),
+                  Text(p.product.price != null ? showPrice(p.product.price!) : 'Search on IKEA', style: small),
                 ]),
               ),
               const SizedBox(width: ForgeSpace.sm),

@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
@@ -10,6 +9,7 @@ import '../providers/design_flow_provider.dart';
 import '../utils/constants.dart';
 import '../utils/forge_animations.dart';
 import '../utils/measurement_unit.dart';
+import '../utils/price_format.dart';
 import '../utils/style_catalog.dart';
 import '../utils/theme.dart';
 import '../widgets/editorial_header.dart';
@@ -430,7 +430,7 @@ IconData _roomIcon(String room) {
 }
 
 const _budgetPresets = [500, 1000, 2000, 5000];
-String _rm(int n) => 'RM${NumberFormat('#,##0').format(n)}';
+String _rm(int n) => formatRm(n);
 
 /// Section title with a one-line hint and an optional text action.
 class _Section extends StatelessWidget {

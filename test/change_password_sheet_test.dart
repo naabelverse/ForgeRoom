@@ -59,6 +59,22 @@ Future<void> submit(WidgetTester tester, String current, String next, String con
 void main() {
   dotenv.testLoad();
 
+  // AU: the labels were plain text above each field, so a screen reader heard
+  // "Enter password" three times, and the eye buttons had no name.
+  testWidgets('password fields are named and their eye buttons stay separate buttons', (tester) async {
+    final sem = tester.ensureSemantics();
+    await tapChangePassword(tester);
+    for (final name in ['Current password', 'New password', 'Confirm new password']) {
+      expect(find.bySemanticsLabel(RegExp('^$name')), findsOneWidget, reason: name);
+    }
+    final eyes = find.byTooltip('Show password');
+    expect(eyes, findsNWidgets(3));
+    for (var i = 0; i < 3; i++) {
+      expect(tester.getSemantics(eyes.at(i)), isSemantics(isButton: true, tooltip: 'Show password'));
+    }
+    sem.dispose();
+  });
+
   testWidgets('Google account gets a note instead of the sheet', (tester) async {
     await tapChangePassword(tester, google: true);
     expect(find.byType(BottomSheet), findsNothing);
