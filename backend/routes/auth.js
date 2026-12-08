@@ -5,6 +5,7 @@ const User = require('../models/User');
 const Otp = require('../models/Otp');
 const { authRequired, signToken } = require('../middleware/auth');
 const { sendOtpEmail } = require('../utils/mailer');
+const { logEvent, maskEmail } = require('../utils/appEvents');
 const { deleteAccount } = require('../utils/deleteAccount');
 
 const router = express.Router();
@@ -61,10 +62,13 @@ router.post('/login', passwordLimiter(), async (req, res, next) => {
     if (!email || !password) {
       return res.status(400).json({ error: 'email and password are required' });
     }
-    const user = await User.findOne({ email: email.toLowerCase().trim() });
-    if (!user) return res.status(401).json({ error: 'Invalid credentials' });
-    const ok = await user.verifyPassword(password);
-    if (!ok) return res.status(401).json({ error: 'Invalid credentials' });
+    const normalized = email.toLowerCase().trim();
+    const user = await User.findOne({ email: normalized });
+    const ok = user && await user.verifyPassword(password);
+    if (!ok) {
+      logEvent(req, { userId: user?._id ?? null, type: 'login_failed', label: maskEmail(normalized) });
+      return res.status(401).json({ error: 'Invalid credentials' });
+    }
     if (user.status === 'suspended') return res.status(403).json({ error: 'Account suspended' });
 
     const token = signToken(user._id, user.tokenVersion);
@@ -106,6 +110,7 @@ router.post('/forgot-password/request-otp', async (req, res, next) => {
       });
     }
 
+    logEvent(req, { userId: user._id, type: 'password_reset_request', label: maskEmail(normalized) });
     res.json({ ok: true, expiresInSeconds: OTP_TTL_MS / 1000 });
   } catch (err) {
     next(err);

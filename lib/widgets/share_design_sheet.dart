@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../models/design_report.dart';
 import '../screens/pdf_preview_screen.dart';
+import '../services/event_log.dart';
 import '../services/design_pdf.dart';
 import '../utils/design_share_text.dart';
 import '../utils/theme.dart';
@@ -72,6 +73,8 @@ class _ShareDesignSheetState extends State<ShareDesignSheet> {
   }
 
   Future<void> _shareImage() async {
+    EventLog.add('share_image',
+        label: widget.report.title, designId: widget.report.id);
     setState(() {
       _busy = true;
       _error = null;
@@ -96,6 +99,8 @@ class _ShareDesignSheetState extends State<ShareDesignSheet> {
   }
 
   void _openPdf() {
+    EventLog.add('share_pdf',
+        label: widget.report.title, designId: widget.report.id);
     final nav = Navigator.of(context);
     nav.pop();
     nav.push(MaterialPageRoute(
@@ -202,7 +207,11 @@ class _ShareDesignSheetState extends State<ShareDesignSheet> {
                         label: 'As text',
                         icon: Icons.notes,
                         style: ForgeButtonStyle.outline,
-                        onPressed: () => Share.share(designShareText(r)),
+                        onPressed: () {
+                          EventLog.add('share_text',
+                              label: r.title, designId: r.id);
+                          Share.share(designShareText(r));
+                        },
                       ),
                     ),
                   ],

@@ -8,6 +8,7 @@ const rateLimit = require('express-rate-limit');
 
 const authRoutes = require('./routes/auth');
 const designRoutes = require('./routes/designs');
+const eventRoutes = require('./routes/events');
 const imageRoutes = require('./routes/images');
 const announcementRoutes = require('./routes/announcements');
 const styleRoutes = require('./routes/styles');
@@ -46,6 +47,7 @@ app.get('/health', (_req, res) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/designs', designRoutes);
+app.use('/api/events', eventRoutes);
 app.use('/api/announcements', announcementRoutes);
 app.use('/api/styles', styleRoutes);
 app.use('/api/feedback', authRequired, feedbackRoutes);

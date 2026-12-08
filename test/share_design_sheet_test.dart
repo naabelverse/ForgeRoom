@@ -1,15 +1,18 @@
+import 'package:flutter/services.dart';
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:forgeroom/models/design_report.dart';
+import 'package:forgeroom/services/event_log.dart';
 import 'package:forgeroom/widgets/forge_button.dart';
 import 'package:forgeroom/widgets/share_design_sheet.dart';
 
 void main() {
+  tearDown(EventLog.reset);
+
   final png = base64Decode(
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
   const report = DesignReport(
@@ -47,6 +50,24 @@ void main() {
           .widget<ForgeButton>(find.widgetWithText(ForgeButton, 'Share image'))
           .onPressed !=
       null;
+
+  for (final c in [
+    ('As text', 'share_text'),
+    ('Share image', 'share_image'),
+    ('PDF plan', 'share_pdf'),
+  ]) {
+    testWidgets('${c.$1} records ${c.$2}', (tester) async {
+      for (final ch in ['dev.fluttercommunity.plus/share', 'plugins.flutter.io/url_launcher']) {
+        tester.binding.defaultBinaryMessenger
+            .setMockMethodCallHandler(MethodChannel(ch), (_) async => null);
+      }
+      await pumpSheet(tester);
+      await tester.tap(find.text(c.$1));
+      await tester.pump();
+      expect(EventLog.pending.first,
+          {'type': c.$2, 'label': 'Warm Japandi living room'});
+    });
+  }
 
   testWidgets('with the room photo the card is Before | After', (tester) async {
     await pumpSheet(tester, before: png);

@@ -18,12 +18,15 @@ const ApiUsage = require('../models/ApiUsage');
 const Generation = require('../models/Generation');
 const Design = require('../models/Design');
 const AppSettings = require('../models/AppSettings');
+const AppEvent = require('../models/AppEvent');
 const { installGenerationStub } = require('./helpers/generationStub');
 const { parseImageId } = require('../utils/admin');
 
 let base;
 let server;
 const saved = [];
+const userUpdates = [];
+const events = []; // what the stubbed AppEvent.create received
 const USER_ID = '64b000000000000000000001';
 const auth = { Authorization: `Bearer ${signToken(USER_ID)}` };
 const tickets = installGenerationStub(Generation);
@@ -35,6 +38,10 @@ before(async () => {
   Feedback.create = async (doc) => saved.push(doc); // no Mongo in tests
   User.findById = activeUser; // authRequired loads the user on every request
   ApiUsage.create = async () => ({});
+  User.updateOne = async (...a) => { userUpdates.push(a); return {}; };
+  AppEvent.create = async (e) => (events.push(e), {});
+  AppEvent.insertMany = async () => [];
+  AppEvent.deleteMany = async () => ({});
   AppSettings.current = async () => ({ ...AppSettings.DEFAULTS });
   server = app.listen(0);
   await new Promise((r) => server.once('listening', r));
@@ -210,6 +217,51 @@ test('login refuses a suspended account', async () => {
   }
 });
 
+test('wrong password and unknown email log a masked login_failed', async () => {
+  const { findOne } = User;
+  events.length = 0;
+  User.findOne = async ({ email }) => (email === 'aisyah@gmail.com'
+    ? { _id: USER_ID, status: 'active', verifyPassword: async () => false } : null);
+  try {
+    await post('/api/auth/login', { email: 'Aisyah@Gmail.com', password: 'bad' }, {});
+    await post('/api/auth/login', { email: 'ghost@x.co', password: 'bad' }, {});
+    assert.deepEqual(events.map((e) => [e.type, String(e.userId), e.label]),
+      [['login_failed', USER_ID, 'a***@gmail.com'], ['login_failed', 'null', 'g***@x.co']]);
+    assert.ok(!JSON.stringify(events).includes('aisyah@gmail.com'));
+    events.length = 0;
+    await post('/api/auth/login', { email: ' Aisyah@x.com', password: 'bad' }, {});
+    assert.equal(events[0].label, 'a***@x.com');
+  } finally { User.findOne = findOne; }
+});
+
+test('request-otp logs password_reset_request only after the email is sent', async () => {
+  const Otp = require('../models/Otp');
+  const orig = [User.findOne, Otp.deleteMany, Otp.hashCode, Otp.create, global.fetch];
+  const env = [process.env.RESEND_API_KEY, process.env.MAIL_FROM];
+  User.findOne = async () => ({ _id: USER_ID });
+  Otp.deleteMany = async () => ({});
+  Otp.hashCode = async () => 'h';
+  Otp.create = async () => ({});
+  const realFetch = global.fetch;
+  global.fetch = (url, init) => (String(url) === 'https://api.resend.com/emails'
+    ? Promise.resolve(new Response('{}', { status: 200 })) : realFetch(url, init));
+  events.length = 0;
+  try {
+    process.env.RESEND_API_KEY = '';
+    assert.equal((await post('/api/auth/forgot-password/request-otp', { email: 'Aisyah@gmail.com' }, {})).status, 500);
+    assert.equal(events.length, 0);
+    process.env.RESEND_API_KEY = 're_test';
+    process.env.MAIL_FROM = 'ForgeRoom <no-reply@example.com>';
+    assert.equal((await post('/api/auth/forgot-password/request-otp', { email: 'Aisyah@gmail.com' }, {})).status, 200);
+    assert.deepEqual(events.map((e) => [e.type, e.label]), [['password_reset_request', 'a***@gmail.com']]);
+  } finally {
+    [User.findOne, Otp.deleteMany, Otp.hashCode, Otp.create, global.fetch] = orig;
+    ['RESEND_API_KEY', 'MAIL_FROM'].forEach((k, i) => {
+      if (env[i] === undefined) delete process.env[k]; else process.env[k] = env[i];
+    });
+  }
+});
+
 test('DELETE /api/auth/me needs the password, refuses admins, then wipes the account', async () => {
   const Design = require('../models/Design');
   const Image = require('../models/Image');
@@ -217,7 +269,7 @@ test('DELETE /api/auth/me needs the password, refuses admins, then wipes the acc
   const SupportMessage = require('../models/SupportMessage');
   const Generation = require('../models/Generation');
   const Payment = require('../models/Payment');
-  const models = [Design, Image, Feedback, Otp, SupportMessage, Generation];
+  const models = [Design, Image, Feedback, Otp, SupportMessage, Generation, AppEvent];
   const orig = models.map((m) => m.deleteMany);
   const origDeleteOne = User.deleteOne;
   const wiped = [];
@@ -247,8 +299,10 @@ test('DELETE /api/auth/me needs the password, refuses admins, then wipes the acc
     assert.equal((await del({ password: 'right' })).status, 403);
     assert.deepEqual(wiped, []);
     role = 'user';
+    events.length = 0;
     assert.equal((await del({ password: 'right' })).status, 200);
-    assert.deepEqual(wiped.sort(), ['Design', 'Feedback', 'Generation', 'Image', 'Otp', 'SupportMessage', 'User']);
+    assert.deepEqual(events.at(-1), { type: 'account_deleted', meta: { by: 'self', designs: 0 }, platform: 'unknown', appVersion: '' });
+    assert.deepEqual(wiped.sort(), ['AppEvent', 'Design', 'Feedback', 'Generation', 'Image', 'Otp', 'SupportMessage', 'User']);
     // Payments stay for revenue but lose the link too.
     assert.equal(payUnlinked.length, 1);
     assert.deepEqual(payUnlinked[0][1], { $unset: { userId: 1 } });
@@ -257,6 +311,10 @@ test('DELETE /api/auth/me needs the password, refuses admins, then wipes the acc
     assert.deepEqual(unlinked[0][1], { $unset: { userId: 1 } });
     passwordHash = undefined; // Google-only account: no password to re-enter
     assert.equal((await del({})).status, 200);
+    // A failed tracking write after the user is gone must not turn the delete into a 500.
+    const create = AppEvent.create;
+    AppEvent.create = async () => { throw new Error('x'); };
+    try { assert.equal((await del({ password: 'right' })).status, 200); } finally { AppEvent.create = create; }
   } finally {
     models.forEach((m, i) => (m.deleteMany = orig[i]));
     User.deleteOne = origDeleteOne;
@@ -716,7 +774,8 @@ test('POST /api/designs ignores a client-supplied rating', async () => {
   const Design = require('../models/Design');
   const real = Design.create;
   let payload;
-  Design.create = async (p) => ((payload = p), p);
+  Design.create = async (p) => ((payload = p), { ...p, _id: 'd1' });
+  events.length = 0;
   try {
     const res = await fetch(`${base}/api/designs`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', ...auth },
@@ -725,6 +784,7 @@ test('POST /api/designs ignores a client-supplied rating', async () => {
     assert.equal(res.status, 201);
     assert.equal(payload.rating, undefined);
     assert.equal(payload.userId, USER_ID);
+    assert.deepEqual(events.map((e) => [e.type, e.label]), [['design_saved', 'T']]);
   } finally {
     Design.create = real;
   }
@@ -769,4 +829,14 @@ test('styles route keeps known names in catalogue order', async () => {
   } finally {
     AppSettings.current = orig;
   }
+});
+
+test('authRequired stamps last active only for app requests', async () => {
+  userUpdates.length = 0;
+  await post('/api/feedback', { rating: 5 }, { ...auth, 'X-App-Platform': 'android' });
+  await new Promise((r) => setTimeout(r, 20)); // touchActive is not awaited
+  assert.equal(userUpdates.length, 1);
+  await post('/api/feedback', { rating: 5 });
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(userUpdates.length, 1);
 });

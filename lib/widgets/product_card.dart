@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../models/furniture_product.dart';
+import '../services/event_log.dart';
 import '../utils/price_format.dart';
 import '../utils/theme.dart';
 import 'forge_card.dart';
@@ -19,6 +20,7 @@ class ProductCard extends StatelessWidget {
     if (url == null || url.isEmpty) return;
     final uri = Uri.tryParse(url);
     if (uri == null) return;
+    EventLog.add('ikea_tap', label: product.name);
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     }

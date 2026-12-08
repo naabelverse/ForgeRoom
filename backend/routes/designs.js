@@ -4,6 +4,7 @@ const Image = require('../models/Image');
 const { authRequired } = require('../middleware/auth');
 const { parseImageId } = require('../utils/admin');
 const { parseRating } = require('../utils/designRating');
+const { logEvent } = require('../utils/appEvents');
 
 const router = express.Router();
 router.use(authRequired);
@@ -43,6 +44,7 @@ router.post('/', async (req, res, next) => {
     const payload = { ...req.body, userId: req.userId };
     delete payload.rating; // set only via PATCH /:id/rating
     const design = await Design.create(payload);
+    logEvent(req, { userId: req.userId, type: 'design_saved', label: design.title, designId: design._id });
     res.status(201).json({ design });
   } catch (err) {
     next(err);

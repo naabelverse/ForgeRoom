@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../models/billing.dart';
+import '../services/event_log.dart';
 import '../utils/theme.dart';
 import 'forge_button.dart';
 
@@ -210,6 +211,7 @@ class PassTicket extends StatelessWidget {
 }
 
 Future<void> showPaywall(BuildContext context, Billing billing) {
+  EventLog.add('paywall_open');
   return showModalBottomSheet<void>(
     context: context,
     backgroundColor: ForgeColors.paper,

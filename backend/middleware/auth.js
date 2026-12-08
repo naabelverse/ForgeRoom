@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { touchActive } = require('../utils/appEvents');
 
 // Loads the user on every request (one indexed lookup) so a suspension or a
 // deleted account takes effect immediately, not when the 14-day token expires.
@@ -22,9 +23,24 @@ async function authRequired(req, res, next) {
     if (user.status === 'suspended') return res.status(403).json({ error: 'Account suspended' });
     req.userId = payload.sub;
     req.user = user;
+    touchActive(req); // fire-and-forget
     next();
   } catch (err) {
     next(err);
+  }
+}
+
+// Same checks as authRequired, but returns the user or null and never responds.
+async function optionalUser(req) {
+  const header = req.headers.authorization || '';
+  if (!header.startsWith('Bearer ')) return null;
+  try {
+    const payload = jwt.verify(header.slice(7), process.env.JWT_SECRET);
+    const user = await User.findById(payload.sub);
+    if (!user || (payload.v || 0) !== (user.tokenVersion || 0) || user.status === 'suspended') return null;
+    return user;
+  } catch (_e) {
+    return null;
   }
 }
 
@@ -44,4 +60,4 @@ function signToken(userId, version = 0) {
   return jwt.sign({ sub: userId.toString(), v: version }, process.env.JWT_SECRET, { expiresIn: '14d' });
 }
 
-module.exports = { authRequired, adminRequired, signToken };
+module.exports = { authRequired, adminRequired, optionalUser, signToken };

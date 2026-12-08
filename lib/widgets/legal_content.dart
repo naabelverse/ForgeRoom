@@ -56,7 +56,7 @@ const List<LegalClause> privacyClauses = [
   LegalClause(
     lead: 'What We Collect',
     body:
-        'Account info (name, email, a hashed password if you set one, and your Google profile photo if you sign in with Google), the design details you enter, the plans and room images we generate for you, any ratings, feedback and support messages you send us, and basic usage data needed to keep the service reliable. If you save a design, your original room photo is stored with it so you can compare before and after. Only you can see it, and it is deleted when you delete the design or your account.',
+        'Account info (name, email, a hashed password if you set one, and your Google profile photo if you sign in with Google), the design details you enter, the plans and room images we generate for you, any ratings, feedback and support messages you send us, and basic usage data needed to keep the service reliable. If you save a design, your original room photo is stored with it so you can compare before and after. Only you can see it, and it is deleted when you delete the design or your account. We also record app activity: which features you use (such as PDF downloads, shares and shop links), your device type and app version, and error reports. We keep it for 90 days to support and improve the app.',
   ),
   LegalClause(
     lead: 'How We Use It',
