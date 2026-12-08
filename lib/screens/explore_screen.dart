@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../services/hidden_styles.dart';
 import '../utils/forge_animations.dart';
 import '../utils/style_catalog.dart';
 import '../utils/style_guides.dart';
@@ -100,102 +101,127 @@ class _ExploreScreenState extends State<ExploreScreen> {
   static const _styles = <_StyleEntry>[
     // Calm & Airy
     _StyleEntry(
-      name: 'Scandinavian', icon: Icons.spa_rounded,
+      name: 'Scandinavian',
+      icon: Icons.spa_rounded,
       description: 'Light woods, soft wool, and bright Nordic simplicity built for long, dark winters.',
     ),
     _StyleEntry(
-      name: 'Minimalist', icon: Icons.spa_rounded,
+      name: 'Minimalist',
+      icon: Icons.spa_rounded,
       description: 'Pared back to the essentials — clean lines, calm negative space, and a place for everything.',
     ),
     _StyleEntry(
-      name: 'Japandi', icon: Icons.spa_rounded,
+      name: 'Japandi',
+      icon: Icons.spa_rounded,
       description: 'Scandinavian warmth meets Japanese restraint — natural wood, soft neutrals, and quiet calm.',
     ),
     _StyleEntry(
-      name: 'Coastal / Hamptons', icon: Icons.beach_access_rounded,
+      name: 'Coastal / Hamptons',
+      icon: Icons.beach_access_rounded,
       description: 'Breezy and bright — whitewashed wood, natural linen, and easy beach-house calm.',
     ),
     // Warm & Cosy
     _StyleEntry(
-      name: 'Farmhouse', icon: Icons.cabin_rounded,
+      name: 'Farmhouse',
+      icon: Icons.cabin_rounded,
       description: 'Country comfort — exposed beams, black iron accents, and easy, gather-round warmth.',
     ),
     _StyleEntry(
-      name: 'Rustic', icon: Icons.cabin_rounded,
+      name: 'Rustic',
+      icon: Icons.cabin_rounded,
       description: 'Rugged and warm — rough timber, stone, and the honest patina of the outdoors.',
     ),
     _StyleEntry(
-      name: 'Cottagecore', icon: Icons.cabin_rounded,
+      name: 'Cottagecore',
+      icon: Icons.cabin_rounded,
       description: 'Storybook countryside — florals, vintage finds, and soft homespun nostalgia.',
     ),
     // Natural & Earthy
     _StyleEntry(
-      name: 'Organic Modern', icon: Icons.spa_rounded,
+      name: 'Organic Modern',
+      icon: Icons.spa_rounded,
       description: 'Modern shapes softened by nature — curved forms, earthy tones, and natural fibres.',
     ),
     _StyleEntry(
-      name: 'Wabi-Sabi', icon: Icons.spa_rounded,
+      name: 'Wabi-Sabi',
+      icon: Icons.spa_rounded,
       description: 'Beauty in the imperfect — raw clay, aged wood, and a gentle, lived-in honesty.',
     ),
     _StyleEntry(
-      name: 'Tropical', icon: Icons.beach_access_rounded,
+      name: 'Tropical',
+      icon: Icons.beach_access_rounded,
       description: 'Lush island calm — dark timber, capiz-shell light, jungle views, and resort-cool serenity.',
     ),
     _StyleEntry(
-      name: 'Mediterranean', icon: Icons.beach_access_rounded,
+      name: 'Mediterranean',
+      icon: Icons.beach_access_rounded,
       description: 'Whitewashed and warm — rough plaster, arched doorways, terracotta, and timber beams.',
     ),
     // Moody & Bold
     _StyleEntry(
-      name: 'Industrial', icon: Icons.architecture_rounded,
+      name: 'Industrial',
+      icon: Icons.architecture_rounded,
       description: 'Raw and honest — exposed brick, black metal, and salvaged-warehouse character.',
     ),
     _StyleEntry(
-      name: 'Dark Academia', icon: Icons.auto_awesome_rounded,
+      name: 'Dark Academia',
+      icon: Icons.auto_awesome_rounded,
       description: 'Scholarly and moody — leather, dark wood, old books, and candle-lit romance.',
     ),
     _StyleEntry(
-      name: 'Art Deco', icon: Icons.diamond_rounded,
+      name: 'Art Deco',
+      icon: Icons.diamond_rounded,
       description: 'Roaring-twenties drama — bold geometry, sleek curves, rich veneers, and glamorous light.',
     ),
     // Bright & Playful
     _StyleEntry(
-      name: 'Bohemian (Boho)', icon: Icons.auto_awesome_rounded,
+      name: 'Bohemian (Boho)',
+      icon: Icons.auto_awesome_rounded,
       description: 'Layered, lived-in, and full of soul — rich textiles, plants, and globally-gathered treasures.',
     ),
     _StyleEntry(
-      name: 'Mid-Century Modern', icon: Icons.architecture_rounded,
-      description: 'Retro-fifties soul — warm teak, tapered legs, arc lamps, and cheerful mustard, orange and olive accents.',
+      name: 'Mid-Century Modern',
+      icon: Icons.architecture_rounded,
+      description:
+          'Retro-fifties soul — warm teak, tapered legs, arc lamps, and cheerful mustard, orange and olive accents.',
     ),
     _StyleEntry(
-      name: 'Maximalist', icon: Icons.diamond_rounded,
+      name: 'Maximalist',
+      icon: Icons.diamond_rounded,
       description: 'More is more — layered colour, pattern, and collected treasures with no apologies.',
     ),
     // Luxe & Polished
     _StyleEntry(
-      name: 'Quiet Luxury', icon: Icons.star_rounded,
+      name: 'Quiet Luxury',
+      icon: Icons.star_rounded,
       description: 'Understated wealth — superb materials, perfect tailoring, and zero shouting.',
     ),
     _StyleEntry(
-      name: 'Neoclassical', icon: Icons.account_balance_rounded,
+      name: 'Neoclassical',
+      icon: Icons.account_balance_rounded,
       description: 'Restrained antiquity — classical busts, panelled walls, a marble fireplace, and refined symmetry.',
     ),
     _StyleEntry(
-      name: 'Modern Glam', icon: Icons.diamond_rounded,
+      name: 'Modern Glam',
+      icon: Icons.diamond_rounded,
       description: 'Hollywood polish for now — velvet, mirrored glass, and marble sparkle on clean modern bones.',
     ),
   ];
 
   /// Throws on a name missing from [_styles], so a vibe mapping that points at
   /// a style Explore doesn't carry fails loudly (and in the vibe test).
-  static _StyleEntry _styleByName(String name) =>
-      _styles.firstWhere((s) => s.name == name);
+  static _StyleEntry _styleByName(String name) => _styles.firstWhere((s) => s.name == name);
+
+  static bool _vibeShown(String name) => StyleCatalog.moodSuggestions[name]!.any(HiddenStyles.instance.isShown);
+
+  /// The picked vibe, or null when none is picked or all its styles are hidden.
+  _Vibe? get _shownVibe => _vibe != null && _vibeShown(_vibe!.name) ? _vibe : null;
 
   /// Opens [style]'s detail page. [replace] swaps the current detail page
   /// instead of stacking, so hopping between related styles keeps Back one
   /// tap from Explore.
   void _openStyle(_StyleEntry style, {bool replace = false, _Vibe? seedVibe}) {
-    final vibe = seedVibe ?? _vibe;
+    final vibe = seedVibe ?? _shownVibe;
     final route = ForgeAnimations.fadeThrough(
       _ExploreDetailScreen(
         title: style.name,
@@ -204,13 +230,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
         icon: style.icon,
         imageUrl: style.imageUrl,
         related: [
-          for (final n in StyleCatalog.moodSuggestions[style.vibe]!)
+          for (final n in HiddenStyles.instance.visible(StyleCatalog.moodSuggestions[style.vibe]!))
             if (n != style.name) _styleByName(n),
         ],
         onOpenRelated: (s) => _openStyle(s, replace: true),
         seedStyle: style.name,
-        seedDescription:
-            vibe == null ? null : '${vibe.name} — ${vibe.description}',
+        seedDescription: vibe == null ? null : '${vibe.name} — ${vibe.description}',
         seedMood: vibe?.name,
         onStartDesign: widget.onStartDesign,
       ),
@@ -223,18 +248,22 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   Future<void> _surprise() async {
-    final fixed = _query.trim().isEmpty ? _vibe?.name : null;
+    final fixed = _query.trim().isEmpty ? _shownVibe?.name : null;
     final result = await showSurpriseWheel(
       context,
-      vibes: [for (final v in _vibes) SurpriseVibe(name: v.name, icon: v.icon)],
+      vibes: [
+        for (final v in _vibes)
+          if (_vibeShown(v.name)) SurpriseVibe(name: v.name, icon: v.icon)
+      ],
       styles: [
         for (final s in _styles)
-          SurpriseStyle(
-            name: s.name,
-            vibe: s.vibe,
-            description: s.description,
-            imageUrl: s.imageUrl,
-          ),
+          if (HiddenStyles.instance.isShown(s.name))
+            SurpriseStyle(
+              name: s.name,
+              vibe: s.vibe,
+              description: s.description,
+              imageUrl: s.imageUrl,
+            ),
       ],
       fixedVibe: fixed,
       lastPick: _lastSurprise,
@@ -259,22 +288,35 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: HiddenStyles.instance,
+        builder: (context, _) => _buildBody(context),
+      );
+
+  Widget _buildBody(BuildContext context) {
     final query = _query.trim();
     final q = query.toLowerCase();
-    final vibe = _vibe;
+    final vibe = _shownVibe;
+    final shown = [
+      for (final s in _styles)
+        if (HiddenStyles.instance.isShown(s.name)) s
+    ];
+    final vibes = [
+      for (final v in _vibes)
+        if (_vibeShown(v.name)) v
+    ];
 
     // Search spans every style; otherwise a picked vibe narrows the grid.
     final List<_StyleEntry> styles;
     final String label;
     if (q.isNotEmpty) {
-      styles = _styles.where((s) => s.name.toLowerCase().contains(q)).toList();
+      styles = shown.where((s) => s.name.toLowerCase().contains(q)).toList();
       label = "${styles.length} ${styles.length == 1 ? 'result' : 'results'} for '$query'";
     } else if (vibe != null) {
-      styles = [for (final n in StyleCatalog.suggestedFor(vibe.name)) _styleByName(n)];
+      styles = [for (final n in HiddenStyles.instance.visible(StyleCatalog.suggestedFor(vibe.name))) _styleByName(n)];
       label = 'Styles for ${vibe.name}';
     } else {
-      styles = _styles;
+      styles = shown;
       label = 'All styles';
     }
 
@@ -301,7 +343,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
         if (q.isEmpty) ...[
           const SizedBox(height: 16),
           _VibeGrid(
-            vibes: _vibes,
+            vibes: vibes,
             selected: vibe,
             onSelect: (v) => setState(() => _vibe = v == _vibe ? null : v),
           ),
@@ -361,8 +403,7 @@ class _SurprisePill extends StatelessWidget {
               const Icon(Icons.shuffle_rounded, size: 18, color: ForgeColors.forgeCream),
               const SizedBox(width: 6),
               Text('Surprise me',
-                  style: ForgeType.ui(
-                      fontSize: 13, fontWeight: FontWeight.w600, color: ForgeColors.forgeCream)),
+                  style: ForgeType.ui(fontSize: 13, fontWeight: FontWeight.w600, color: ForgeColors.forgeCream)),
             ],
           ),
         ),
@@ -402,9 +443,7 @@ class _StyleEntry {
 
   /// The one vibe this style belongs to (StyleCatalog.moodSuggestions); the
   /// vibe test guarantees every Explore style has exactly one.
-  String get vibe => StyleCatalog.moodSuggestions.entries
-      .firstWhere((e) => e.value.contains(name))
-      .key;
+  String get vibe => StyleCatalog.moodSuggestions.entries.firstWhere((e) => e.value.contains(name)).key;
 }
 
 /// Two-column grid of vibe tiles. Tapping the selected tile again clears it.
@@ -549,8 +588,7 @@ class _ExploreImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fallback =
-        _ImagePlaceholder(icon: icon, height: height, radius: radius);
+    final fallback = _ImagePlaceholder(icon: icon, height: height, radius: radius);
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: CachedNetworkImage(
@@ -591,8 +629,7 @@ class _SearchBar extends StatelessWidget {
           style: ForgeType.ui(fontSize: 14, color: ForgeColors.forgeBlack),
           decoration: InputDecoration(
             hintText: 'Search styles...',
-            hintStyle:
-                ForgeType.ui(color: ForgeColors.forgeSlate, fontSize: 14),
+            hintStyle: ForgeType.ui(color: ForgeColors.forgeSlate, fontSize: 14),
             prefixIcon: const Icon(
               Icons.search_rounded,
               color: ForgeColors.forgeSlate,
@@ -624,8 +661,7 @@ class _SearchBar extends StatelessWidget {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide:
-                  const BorderSide(color: ForgeColors.forgeAmber, width: 1.5),
+              borderSide: const BorderSide(color: ForgeColors.forgeAmber, width: 1.5),
             ),
           ),
         );
@@ -782,8 +818,7 @@ class _StyleGuideSections extends StatelessWidget {
                       Container(
                         width: 8,
                         height: 8,
-                        decoration: const BoxDecoration(
-                            color: ForgeColors.clay, shape: BoxShape.circle),
+                        decoration: const BoxDecoration(color: ForgeColors.clay, shape: BoxShape.circle),
                       ),
                       const SizedBox(width: 12),
                       Expanded(child: Text(p, style: body)),
@@ -810,8 +845,7 @@ class _StyleGuideSections extends StatelessWidget {
                 child: Text.rich(
                   TextSpan(children: [
                     const TextSpan(
-                        text: 'Tip: ',
-                        style: TextStyle(fontWeight: FontWeight.w600, color: ForgeColors.clayDeep)),
+                        text: 'Tip: ', style: TextStyle(fontWeight: FontWeight.w600, color: ForgeColors.clayDeep)),
                     TextSpan(text: guide.tip),
                   ]),
                   style: body.copyWith(fontSize: 13.5, height: 1.5),
@@ -872,7 +906,9 @@ class _StyleCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _ExploreImage(
-                imageUrl: entry.imageUrl, icon: entry.icon, height: 90,
+                imageUrl: entry.imageUrl,
+                icon: entry.icon,
+                height: 90,
                 radius: 12,
               ),
               const SizedBox(height: 10),
@@ -970,8 +1006,7 @@ class _ExploreDetailScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
         children: [
-          _ExploreImage(
-            imageUrl: imageUrl, icon: icon, height: 280, radius: 20),
+          _ExploreImage(imageUrl: imageUrl, icon: icon, height: 280, radius: 20),
           const SizedBox(height: 18),
           Text(
             title,

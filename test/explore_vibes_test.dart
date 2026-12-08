@@ -1,7 +1,11 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:forgeroom/screens/explore_screen.dart';
+import 'package:forgeroom/services/hidden_styles.dart';
+import 'package:forgeroom/widgets/surprise_wheel_sheet.dart';
 import 'package:forgeroom/utils/style_catalog.dart';
 import 'package:forgeroom/utils/style_guides.dart';
 import 'package:forgeroom/utils/style_images.dart';
@@ -10,19 +14,27 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   const vibes = [
-    'Warm & Cosy', 'Calm & Airy', 'Natural & Earthy',
-    'Moody & Bold', 'Bright & Playful', 'Luxe & Polished',
+    'Warm & Cosy',
+    'Calm & Airy',
+    'Natural & Earthy',
+    'Moody & Bold',
+    'Bright & Playful',
+    'Luxe & Polished',
   ];
 
+  tearDown(() => HiddenStyles.instance.setHidden(const []));
+
   // Tall window so the whole shrink-wrapped grid lays out.
-  Future<void> pumpExplore(WidgetTester tester) async {
+  Future<void> pumpExplore(WidgetTester tester, {Random? random}) async {
     tester.view.physicalSize = const Size(1000, 3200);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(MaterialApp(
+      key: UniqueKey(),
       home: Scaffold(
         body: ExploreScreen(
+          random: random,
           onStartDesign: ({String? style, String? roomType, String? description, String? mood}) {},
         ),
       ),
@@ -30,8 +42,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('each vibe narrows the grid to its mapped styles and toggles off',
-      (tester) async {
+  testWidgets('each vibe narrows the grid to its mapped styles and toggles off', (tester) async {
     await pumpExplore(tester);
     expect(find.text('All styles'), findsOneWidget);
 
@@ -61,18 +72,17 @@ void main() {
     }
   });
 
-  test('Browse all styles tallies with Explore: its styles plus Modern, each '
+  test(
+      'Browse all styles tallies with Explore: its styles plus Modern, each '
       'with a photo', () {
     final explore = StyleCatalog.moodSuggestions.values.expand((s) => s).toSet();
     expect(StyleCatalog.all.toSet(), {...explore, 'Modern'});
-    expect(StyleCatalog.all.toSet().length, StyleCatalog.all.length,
-        reason: 'a style is listed twice');
+    expect(StyleCatalog.all.toSet().length, StyleCatalog.all.length, reason: 'a style is listed twice');
     for (final s in StyleCatalog.all) {
       expect(styleImageUrl(s), isNotNull, reason: s);
     }
     // The five chips follow the same order as the full list.
-    expect(StyleCatalog.popular,
-        StyleCatalog.all.where(StyleCatalog.popular.contains).toList());
+    expect(StyleCatalog.popular, StyleCatalog.all.where(StyleCatalog.popular.contains).toList());
   });
 
   test('every Explore style has a full guide for its detail page', () {
@@ -86,7 +96,8 @@ void main() {
     }
   });
 
-  testWidgets('All styles shows exactly the mapped styles, each labelled with '
+  testWidgets(
+      'All styles shows exactly the mapped styles, each labelled with '
       'its vibe', (tester) async {
     await pumpExplore(tester);
     final mapped = StyleCatalog.moodSuggestions.values.expand((s) => s).toList();
@@ -102,7 +113,8 @@ void main() {
     }
   });
 
-  testWidgets('detail page shows the vibe\'s other styles; tapping one swaps '
+  testWidgets(
+      'detail page shows the vibe\'s other styles; tapping one swaps '
       'the page so Back still returns to Explore', (tester) async {
     await pumpExplore(tester);
     await tester.tap(find.text('Minimalist'));
@@ -111,8 +123,7 @@ void main() {
     expect(find.text('Start a design'), findsOneWidget);
     expect(find.text('Colour palette'), findsOneWidget);
     expect(find.text('Matte plaster'), findsOneWidget); // a Minimalist material
-    expect(find.textContaining(styleGuides['Minimalist']!.tip, findRichText: true),
-        findsOneWidget);
+    expect(find.textContaining(styleGuides['Minimalist']!.tip, findRichText: true), findsOneWidget);
     for (final s in ['Scandinavian', 'Japandi', 'Coastal / Hamptons']) {
       expect(find.text(s), findsOneWidget, reason: s);
     }
@@ -149,8 +160,7 @@ void main() {
     expect(find.byKey(const Key('modern-note')), findsNothing);
   });
 
-  testWidgets('searching "mod" or "modern" explains where plain Modern is',
-      (tester) async {
+  testWidgets('searching "mod" or "modern" explains where plain Modern is', (tester) async {
     await pumpExplore(tester);
     expect(find.byKey(const Key('modern-note')), findsNothing);
     for (final q in ['mod', 'Modern']) {
@@ -161,5 +171,70 @@ void main() {
     await tester.enterText(find.byType(TextField), 'organic modern');
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('modern-note')), findsNothing);
+  });
+
+  const warm = ['Farmhouse', 'Rustic', 'Cottagecore'];
+
+  testWidgets('hidden style is gone from all styles, search and its vibe', (tester) async {
+    HiddenStyles.instance.setHidden(const ['Tropical']);
+    await pumpExplore(tester);
+    expect(find.text('Tropical'), findsNothing);
+    expect(find.text('Wabi-Sabi'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'trop');
+    await tester.pumpAndSettle();
+    expect(find.text("0 results for 'trop'"), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Natural & Earthy').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Styles for Natural & Earthy'), findsOneWidget);
+    for (final s in ['Organic Modern', 'Wabi-Sabi', 'Mediterranean']) {
+      expect(find.text(s), findsOneWidget, reason: s);
+    }
+    expect(find.text('Tropical'), findsNothing);
+
+    await tester.tap(find.text('Wabi-Sabi'));
+    await tester.pumpAndSettle();
+    expect(find.text('More in Natural & Earthy'), findsOneWidget);
+    expect(find.text('Tropical'), findsNothing);
+    expect(find.text('Mediterranean'), findsOneWidget);
+  });
+
+  testWidgets('a vibe with every style hidden loses its chip', (tester) async {
+    HiddenStyles.instance.setHidden(warm);
+    await pumpExplore(tester);
+    expect(find.text('Warm & Cosy'), findsNothing);
+    expect(find.text('Calm & Airy'), findsWidgets);
+  });
+
+  testWidgets('the picked vibe falls back to All styles when emptied', (tester) async {
+    await pumpExplore(tester);
+    await tester.tap(find.text('Warm & Cosy').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Styles for Warm & Cosy'), findsOneWidget);
+
+    HiddenStyles.instance.setHidden(warm);
+    await tester.pumpAndSettle();
+    expect(find.text('All styles'), findsOneWidget);
+    expect(find.text('Styles for Warm & Cosy'), findsNothing);
+    expect(find.text('Clear'), findsNothing);
+  });
+
+  testWidgets('the wheel gets only shown styles and vibes', (tester) async {
+    HiddenStyles.instance.setHidden(warm);
+    // Several seeds: with Warm & Cosy still on the wheel one would land on it.
+    for (final seed in List.generate(15, (i) => i + 1)) {
+      await pumpExplore(tester, random: Random(seed));
+      await tester.tap(find.byKey(const Key('surprise-me')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('surprise-spin')));
+      await tester.pumpAndSettle();
+      await tester.pump(kSurprisePause + const Duration(milliseconds: 100));
+      await tester.pumpAndSettle();
+      expect(find.text('You landed on Warm & Cosy'), findsNothing, reason: 'seed $seed');
+      expect(find.textContaining('You landed on '), findsOneWidget, reason: 'seed $seed');
+    }
   });
 }
