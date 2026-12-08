@@ -25,6 +25,10 @@ const userSchema = new mongoose.Schema(
     // bonusUntil: the end of the free month or Pro pass they were given in.
     bonusDesigns: { type: Number, default: 0 },
     bonusUntil: { type: Date, default: null },
+    // Last time the app was open, and on what (set by touchActive).
+    lastActiveAt: { type: Date, default: null, index: true },
+    lastPlatform: { type: String, default: '' },
+    lastAppVersion: { type: String, default: '' },
   },
   { timestamps: true }
 );
