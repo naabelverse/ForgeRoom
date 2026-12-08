@@ -21,6 +21,8 @@ const auditActions = {
   'settings.update': 'Changed app settings',
   'settings.test_alert': 'Sent a test alert email',
   'design.delete': 'Deleted a design',
+  'ikea.clear': 'Cleared a saved IKEA search',
+  'ikea.clear_all': 'Cleared all saved IKEA searches',
   'announcement.create': 'Published an announcement',
   'announcement.update': 'Edited an announcement',
   'announcement.delete': 'Deleted an announcement',

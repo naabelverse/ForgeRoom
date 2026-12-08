@@ -23,7 +23,7 @@ const { deleteAccount } = require('../utils/deleteAccount');
 const alerts = require('../utils/alerts');
 const {
   pageParams, isObjectId, searchRegex, parseImageId, describeGeneration, estimateCost, toCsv, buildAttention,
-  klDates, klMidnight, klMonth, klDayRange, monthRange, TZ, IKEA_MONTHLY_QUOTA, ANTHROPIC_KEY_EXPIRES, SUPPORT_TOPICS,
+  klDates, klMidnight, klMonth, klDayRange, monthRange, lastMonths, buildFunnel, TZ, IKEA_MONTHLY_QUOTA, ANTHROPIC_KEY_EXPIRES, SUPPORT_TOPICS,
 } = require('../utils/admin');
 
 // Admin console API. Mounted at /api/admin behind adminRequired (server.js),
@@ -620,6 +620,59 @@ router.get('/usage', wrap(async (req, res) => {
     recent,
     backfilledCount,
   });
+}));
+
+// ---- Funnel ----
+
+// GET /funnel?month=YYYY-MM (default: this KL month) — sign-up -> Pro for that month's sign-ups.
+router.get('/funnel', wrap(async (req, res) => {
+  const month = req.query.month || klMonth();
+  if (!monthRange(month)) return res.status(400).json({ error: 'month must be YYYY-MM' });
+  const from = monthRange(lastMonths(month, 6)[0]).start;
+  const users = await User.find({ role: { $ne: 'admin' }, createdAt: { $gte: from, $lt: monthRange(month).end } })
+    .select('_id createdAt').lean();
+  const ids = users.map((u) => u._id);
+  const perUser = [{ $match: { userId: { $in: ids } } }, { $group: { _id: '$userId', n: { $sum: 1 } } }];
+  const [designCounts, genCounts, payments] = await Promise.all([
+    Design.aggregate(perUser),
+    Generation.aggregate([{ $match: { userId: { $in: ids }, status: 'counted', kind: { $ne: 'rerender' } } }, perUser[1]]),
+    Payment.find({ userId: { $in: ids }, status: 'paid' }).select('userId source').lean(),
+  ]);
+  res.json(buildFunnel({ month, users, designCounts, genCounts, payments }));
+}));
+
+// ---- IKEA cache ----
+
+const IKEA_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // matches the model's TTL index
+
+// GET /ikea-cache — saved IKEA searches, newest first.
+router.get('/ikea-cache', wrap(async (req, res) => {
+  const rows = await IkeaCache.find().sort({ cachedAt: -1 }).lean();
+  res.json({
+    items: rows.map((r) => ({
+      keyword: r.keyword,
+      products: r.products,
+      productCount: r.products.length,
+      cachedAt: r.cachedAt,
+      expiresAt: new Date(r.cachedAt.getTime() + IKEA_CACHE_TTL_MS).toISOString(),
+    })),
+  });
+}));
+
+// DELETE /ikea-cache/:keyword — clear one saved search.
+router.delete('/ikea-cache/:keyword', wrap(async (req, res) => {
+  const keyword = req.params.keyword;
+  const { deletedCount } = await IkeaCache.deleteOne({ keyword });
+  if (!deletedCount) return notFound(res, 'Saved search');
+  audit(req, 'ikea.clear', 'ikea', keyword, `Cleared saved IKEA search "${keyword}"`);
+  res.json({ ok: true });
+}));
+
+// DELETE /ikea-cache — clear every saved search.
+router.delete('/ikea-cache', wrap(async (req, res) => {
+  const { deletedCount } = await IkeaCache.deleteMany({});
+  audit(req, 'ikea.clear_all', 'ikea', 'all', `Cleared ${deletedCount} saved IKEA searches`);
+  res.json({ ok: true, cleared: deletedCount });
 }));
 
 // ---- Generations ----

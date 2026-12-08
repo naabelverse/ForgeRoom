@@ -61,33 +61,18 @@ class _UsageScreenState extends State<UsageScreen> {
     }
   }
 
-  void _shift(int months) {
-    setState(() => _month = DateTime(_month.year, _month.month + months));
-    _load();
-  }
-
   @override
   Widget build(BuildContext context) {
     final d = _data;
     return AdminPage(children: [
       AdminPageHeader(eyebrow: 'Monitor', title: 'API usage', actions: [
-        Container(
-          height: 44,
-          decoration: BoxDecoration(
-            color: ForgeColors.chalk,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: ForgeColors.line),
-          ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            IconButton(tooltip: 'Previous month', onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left)),
-            Text(DateFormat('MMMM yyyy').format(_month),
-                style: ForgeType.ui(fontSize: 13.5, fontWeight: FontWeight.w600, color: ForgeColors.ink)),
-            IconButton(
-              tooltip: 'Next month',
-              onPressed: _month.isBefore(_thisMonth) ? () => _shift(1) : null,
-              icon: const Icon(Icons.chevron_right),
-            ),
-          ]),
+        MonthStepper(
+          month: _month,
+          latest: _thisMonth,
+          onChanged: (m) {
+            setState(() => _month = m);
+            _load();
+          },
         ),
       ]),
       Text(

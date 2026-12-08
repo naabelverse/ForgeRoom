@@ -96,4 +96,16 @@ void main() {
     ]);
     expect(find.text('!'), findsOneWidget);
   });
+
+  testWidgets('the menu lists IKEA cache after API usage', (tester) async {
+    wide(tester);
+    await tester.pumpWidget(ChangeNotifierProvider.value(
+      value: AdminSession(),
+      child: MaterialApp(
+        home: AdminShell(section: AdminSection.overview, onSelect: (_) {}, child: const SizedBox()),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text('IKEA cache')).dy, greaterThan(tester.getTopLeft(find.text('API usage')).dy));
+  });
 }

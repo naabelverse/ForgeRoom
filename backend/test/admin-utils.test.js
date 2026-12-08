@@ -1,7 +1,7 @@
 // Pure admin helpers (no server, no Mongo). Run: npm test
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { estimateCost, toCsv, buildAttention, klDates, monthRange, klDayRange, backfillRows, describeGeneration } = require('../utils/admin');
+const { estimateCost, toCsv, buildAttention, klDates, monthRange, klDayRange, backfillRows, describeGeneration, lastMonths, buildFunnel } = require('../utils/admin');
 
 test('estimateCost prices each call kind', () => {
   assert.equal(estimateCost({ vlm: 10, llm: 10, image: 4, ikea: 50 }), 0.53);
@@ -150,4 +150,39 @@ test('describeGeneration reads each step from the ticket', () => {
   // Still running: an unfinished step waits instead of failing.
   r = describeGeneration({ status: 'reserved', vlmOk: true, steps: { vlm: 1, llm: 1 }, createdAt: new Date(now - 1000) }, now, T);
   assert.deepEqual([r.result, states(r)], ['running', 'ok wait none none']);
+});
+
+test('lastMonths crosses a year end', () => {
+  assert.deepEqual(lastMonths('2026-02', 6), ['2025-09', '2025-10', '2025-11', '2025-12', '2026-01', '2026-02']);
+});
+
+test('buildFunnel counts steps, the larger design source, paid vs gift', () => {
+  const at = '2026-11-10T04:00:00Z';
+  const users = [
+    { _id: 'u1', createdAt: at }, { _id: 'u2', createdAt: at }, { _id: 'u3', createdAt: at }, { _id: 'u4', createdAt: at },
+    { _id: 'u5', createdAt: '2026-10-31T15:30:00Z' }, // 11:30 PM KL on 31 Oct
+  ];
+  const f = buildFunnel({
+    month: '2026-11',
+    users,
+    designCounts: [{ _id: 'u1', n: 1 }, { _id: 'u2', n: 1 }],
+    genCounts: [{ _id: 'u1', n: 2 }],
+    payments: [{ userId: 'u1', source: 'fpx' }, { userId: 'u3', source: 'admin' }, { userId: 'u5', source: 'fpx' }, { userId: 'u4', source: 'test' }],
+  });
+  assert.deepEqual(f.steps, { signedUp: 4, firstDesign: 2, secondDesign: 1, pro: 1 });
+  assert.equal(f.gifted, 1);
+  assert.equal(f.trend.length, 6);
+  assert.deepEqual(f.trend.find((t) => t.month === '2026-10'), { month: '2026-10', signedUp: 1, pro: 1 });
+});
+
+test('buildFunnel does not count a gift for a user who also paid', () => {
+  const f = buildFunnel({
+    month: '2026-11',
+    users: [{ _id: 'u1', createdAt: '2026-11-10T04:00:00Z' }],
+    designCounts: [],
+    genCounts: [],
+    payments: [{ userId: 'u1', source: 'admin' }, { userId: 'u1', source: 'fpx' }],
+  });
+  assert.equal(f.steps.pro, 1);
+  assert.equal(f.gifted, 0);
 });

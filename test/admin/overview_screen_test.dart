@@ -96,6 +96,16 @@ Map<String, dynamic> statsFixture() => {
       },
     };
 
+/// Answers /api/admin/funnel with an empty cohort, anything else with [stats].
+Object _reply(http.BaseRequest req, [Map<String, dynamic>? stats]) => req.url.path == '/api/admin/funnel'
+    ? {
+        'month': '2026-11',
+        'steps': {'signedUp': 0, 'firstDesign': 0, 'secondDesign': 0, 'pro': 0},
+        'gifted': 0,
+        'trend': [],
+      }
+    : (stats ?? statsFixture());
+
 void main() {
   test('sectionForAction maps Open Settings to Settings', () {
     expect(sectionForAction('Open Settings'), AdminSection.settings);
@@ -106,7 +116,7 @@ void main() {
   Widget overview() => OverviewScreen(onNavigate: (_) {}, now: DateTime(2026, 11, 29));
 
   testWidgets('overview shows KPIs, the alert banner and attention items', (tester) async {
-    final client = MockClient((req) async => jsonResponse(statsFixture()));
+    final client = MockClient((req) async => jsonResponse(_reply(req)));
     await pumpAdmin(tester, client, overview());
 
     expect(find.text('128'), findsOneWidget);
@@ -122,7 +132,7 @@ void main() {
         'down': 1,
         'reasons': {'render_mismatch': 0, 'furniture_fit': 0, 'wrong_style': 0, 'over_budget': 1, 'other': 0},
       };
-    await pumpAdmin(tester, MockClient((req) async => jsonResponse(fx)), overview());
+    await pumpAdmin(tester, MockClient((req) async => jsonResponse(_reply(req, fx))), overview());
     expect(find.text('75%'), findsOneWidget);
     expect(find.textContaining('from 4 ratings'), findsOneWidget);
     expect(find.text('Over my budget'), findsOneWidget);
@@ -130,17 +140,14 @@ void main() {
 
   testWidgets('design ratings card empty state', (tester) async {
     final fx = statsFixture()..['designRatings'] = {'up': 0, 'down': 0, 'reasons': {}};
-    await pumpAdmin(tester, MockClient((req) async => jsonResponse(fx)), overview());
+    await pumpAdmin(tester, MockClient((req) async => jsonResponse(_reply(req, fx))), overview());
     expect(find.text('No design ratings yet.'), findsOneWidget);
   });
 
   testWidgets('design ratings View all opens the Design ratings tab', (tester) async {
-    final fx = statsFixture()
-      ..['designRatings'] = {'up': 1, 'down': 0, 'reasons': {}};
+    final fx = statsFixture()..['designRatings'] = {'up': 1, 'down': 0, 'reasons': {}};
     var opened = 0;
-    await pumpAdmin(
-        tester,
-        MockClient((req) async => jsonResponse(fx)),
+    await pumpAdmin(tester, MockClient((req) async => jsonResponse(_reply(req, fx))),
         OverviewScreen(onNavigate: (_) {}, onOpenDesignRatings: () => opened++, now: DateTime(2026, 11, 29)));
     final viewAll = find.widgetWithText(PillButton, 'View all');
     await tester.ensureVisible(viewAll.last);
@@ -149,7 +156,7 @@ void main() {
   });
 
   testWidgets('attention tabs filter by kind', (tester) async {
-    final client = MockClient((req) async => jsonResponse(statsFixture()));
+    final client = MockClient((req) async => jsonResponse(_reply(req)));
     await pumpAdmin(tester, client, overview());
 
     await tester.tap(find.byKey(const Key('attention-tab-feedback')));
@@ -178,8 +185,9 @@ void main() {
   testWidgets('overview shows an error state with retry', (tester) async {
     var calls = 0;
     final client = MockClient((req) async {
+      if (req.url.path == '/api/admin/funnel') return jsonResponse(_reply(req));
       calls++;
-      return calls == 1 ? http.Response('{"error":"Database unavailable"}', 500) : jsonResponse(statsFixture());
+      return calls == 1 ? http.Response('{"error":"Database unavailable"}', 500) : jsonResponse(_reply(req));
     });
     await pumpAdmin(tester, client, overview());
 

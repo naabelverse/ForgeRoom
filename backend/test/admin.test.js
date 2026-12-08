@@ -723,3 +723,94 @@ test('settings: test alert emails every active admin, 502 when Resend fails', as
     global.fetch = realFetch;
   }
 });
+
+test('ikea cache lists rows with product count and expiry', async () => {
+  const IkeaCache = require('../models/IkeaCache');
+  const find = IkeaCache.find;
+  let sorted;
+  IkeaCache.find = () => ({
+    sort: (s) => ((sorted = s), {
+      lean: async () => [{ keyword: 'sofa', products: [{ name: 'A' }, { name: 'B' }], cachedAt: new Date('2026-12-08T06:00:00Z') }],
+    }),
+  });
+  try {
+    const res = await call('GET', '/api/admin/ikea-cache');
+    assert.equal(res.status, 200);
+    const { items } = await res.json();
+    assert.equal(items[0].keyword, 'sofa');
+    assert.equal(items[0].productCount, 2);
+    assert.equal(items[0].expiresAt, '2026-12-09T06:00:00.000Z');
+    assert.deepEqual(sorted, { cachedAt: -1 });
+  } finally {
+    IkeaCache.find = find;
+  }
+});
+
+test('ikea cache clears one word by its encoded path and audits it', async () => {
+  const IkeaCache = require('../models/IkeaCache');
+  const deleteOne = IkeaCache.deleteOne;
+  const filters = [];
+  let deletedCount = 1;
+  IkeaCache.deleteOne = async (f) => (filters.push(f), { deletedCount });
+  audits.length = 0;
+  try {
+    const res = await call('DELETE', '/api/admin/ikea-cache/coffee%20table');
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { ok: true });
+    assert.deepEqual(filters[0], { keyword: 'coffee table' });
+    assert.equal(audits.at(-1).action, 'ikea.clear');
+    assert.match(audits.at(-1).summary, /coffee table/);
+
+    deletedCount = 0;
+    audits.length = 0;
+    const missing = await call('DELETE', '/api/admin/ikea-cache/nope');
+    assert.equal(missing.status, 404);
+    assert.deepEqual(await missing.json(), { error: 'Saved search not found' });
+    assert.equal(audits.length, 0);
+  } finally {
+    IkeaCache.deleteOne = deleteOne;
+  }
+});
+
+test('ikea cache clear all audits the count', async () => {
+  const IkeaCache = require('../models/IkeaCache');
+  const deleteMany = IkeaCache.deleteMany;
+  IkeaCache.deleteMany = async () => ({ deletedCount: 3 });
+  audits.length = 0;
+  try {
+    const res = await call('DELETE', '/api/admin/ikea-cache');
+    assert.deepEqual(await res.json(), { ok: true, cleared: 3 });
+    assert.equal(audits.at(-1).action, 'ikea.clear_all');
+    assert.match(audits.at(-1).summary, /3/);
+  } finally {
+    IkeaCache.deleteMany = deleteMany;
+  }
+});
+
+test('funnel route: 400 on a bad month; leaves out admins and reads paid payments only', async () => {
+  const Generation = require('../models/Generation');
+  const Payment = require('../models/Payment');
+  const { monthRange } = require('../utils/admin');
+  const origUser = User.find, origDesign = Design.aggregate, origGen = Generation.aggregate, origPay = Payment.find;
+  let userFilter, payFilter;
+  User.find = (f) => ((userFilter = f), { select: () => ({ lean: async () => [] }) });
+  Design.aggregate = async () => [];
+  Generation.aggregate = async () => [];
+  Payment.find = (f) => ((payFilter = f), { select: () => ({ lean: async () => [] }) });
+  try {
+    assert.equal((await call('GET', '/api/admin/funnel?month=2026-13')).status, 400);
+    const res = await call('GET', '/api/admin/funnel?month=2026-11');
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.deepEqual(userFilter.role, { $ne: 'admin' });
+    assert.equal(userFilter.createdAt.$gte.getTime(), monthRange('2026-06').start.getTime());
+    assert.equal(payFilter.status, 'paid');
+    assert.ok(body.steps && 'gifted' in body);
+    assert.equal(body.trend.length, 6);
+  } finally {
+    User.find = origUser;
+    Design.aggregate = origDesign;
+    Generation.aggregate = origGen;
+    Payment.find = origPay;
+  }
+});

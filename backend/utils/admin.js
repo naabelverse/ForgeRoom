@@ -237,6 +237,49 @@ function describeGeneration(g, now, ticketMs) {
   };
 }
 
+// The n KL months ending at 'YYYY-MM', oldest first.
+function lastMonths(month, n) {
+  const [y, m] = month.split('-').map(Number);
+  return Array.from({ length: n }, (_, i) => {
+    const d = new Date(Date.UTC(y, m - 1 - (n - 1 - i), 1));
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+  });
+}
+
+// Sign-up -> Pro funnel for users created in `month`, plus a 6-month trend.
+// A design counts from whichever is larger: saved Designs or counted Generations.
+// Pro = paid at least once; gifted = admin-granted only.
+function buildFunnel({ month, users, designCounts, genCounts, payments }) {
+  const byUser = (rows, key) => new Map(rows.map((r) => [String(r[key]), r.n]));
+  const designs = byUser(designCounts, '_id');
+  const gens = byUser(genCounts, '_id');
+  const paid = new Set(), gift = new Set();
+  for (const p of payments) {
+    if (p.source === 'admin') gift.add(String(p.userId));
+    else if (p.source === 'fpx' || p.source === 'direct_debit') paid.add(String(p.userId));
+  }
+  const steps = { signedUp: 0, firstDesign: 0, secondDesign: 0, pro: 0 };
+  let gifted = 0;
+  const trend = lastMonths(month, 6).map((m) => ({ month: m, signedUp: 0, pro: 0 }));
+  for (const u of users) {
+    const id = String(u._id);
+    const t = trend.find((x) => x.month === klMonth(new Date(u.createdAt)));
+    const isPro = paid.has(id);
+    if (t) {
+      t.signedUp++;
+      if (isPro) t.pro++;
+    }
+    if (klMonth(new Date(u.createdAt)) !== month) continue;
+    const n = Math.max(designs.get(id) || 0, gens.get(id) || 0);
+    steps.signedUp++;
+    if (n >= 1) steps.firstDesign++;
+    if (n >= 2) steps.secondDesign++;
+    if (isPro) steps.pro++;
+    else if (gift.has(id)) gifted++;
+  }
+  return { month, steps, gifted, trend };
+}
+
 module.exports = {
   SUPPORT_TOPICS,
   describeGeneration,
@@ -254,6 +297,8 @@ module.exports = {
   klMonth,
   klDayRange,
   monthRange,
+  lastMonths,
+  buildFunnel,
   backfillRows,
   toCsv,
   buildAttention,

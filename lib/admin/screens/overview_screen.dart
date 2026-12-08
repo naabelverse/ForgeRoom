@@ -8,6 +8,7 @@ import '../admin_api.dart';
 import '../widgets/admin_shell.dart';
 import '../widgets/admin_widgets.dart';
 import '../widgets/charts.dart';
+import '../widgets/funnel_card.dart';
 
 /// Where an attention item's action button goes.
 AdminSection sectionForAction(String action) => switch (action) {
@@ -20,8 +21,7 @@ AdminSection sectionForAction(String action) => switch (action) {
 
 /// Dashboard: KPIs, charts, Needs attention, latest designs, API budget.
 class OverviewScreen extends StatefulWidget {
-  const OverviewScreen(
-      {super.key, required this.onNavigate, this.now, this.onAttention, this.onOpenDesignRatings});
+  const OverviewScreen({super.key, required this.onNavigate, this.now, this.onAttention, this.onOpenDesignRatings});
 
   final ValueChanged<AdminSection> onNavigate;
 
@@ -139,6 +139,8 @@ class _OverviewScreenState extends State<OverviewScreen> {
         left: AdminCard(title: 'Top styles', child: _topList(d['topStyles'])),
         right: AdminCard(title: 'Top room types', child: _topList(d['topRoomTypes'])),
       ),
+      const SizedBox(height: 20),
+      FunnelCard(now: _now),
     ];
   }
 
@@ -244,7 +246,12 @@ class _OverviewScreenState extends State<OverviewScreen> {
     return AdminCard(
       title: 'Needs attention',
       trailing: Wrap(spacing: 6, children: [
-        for (final (key, label) in const [('all', 'All'), ('feedback', 'Feedback'), ('support', 'Support'), ('system', 'System')])
+        for (final (key, label) in const [
+          ('all', 'All'),
+          ('feedback', 'Feedback'),
+          ('support', 'Support'),
+          ('system', 'System')
+        ])
           _TabChip(
             key: Key('attention-tab-$key'),
             label: '$label ${count(key)}',
