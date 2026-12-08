@@ -963,9 +963,13 @@ test('app activity summary: counts, 30 filled days of distinct users, platforms,
   const OTHER_ID2 = '64b0000000000000000000c3';
   const today = klDates(1)[0];
   let dailyPipeline = null;
-  const orig = [User.countDocuments, User.aggregate, AppEvent.aggregate];
+  const orig = [User.countDocuments, User.aggregate, AppEvent.aggregate, User.find];
   const midnight = klMidnight(today).getTime();
+  const countFilters = [];
+  let userMatch = null;
+  User.find = (f) => ({ distinct: async () => (f.role === 'admin' ? [ADMIN_ID] : []) });
   User.countDocuments = async (f) => {
+    countFilters.push(f);
     if (!f.lastActiveAt) return 20;
     const t = f.lastActiveAt.$gte.getTime();
     return t === midnight ? 3 : t < Date.now() - 20 * 86400000 ? 8 : 5; // today / 30 days / 7 days
@@ -980,7 +984,7 @@ test('app activity summary: counts, 30 filled days of distinct users, platforms,
       { _id: 'app_error', n: 3, users: [OTHER_ID, null, OTHER_ID2] }, { _id: 'login_failed', n: 2, users: [] },
     ];
   };
-  User.aggregate = async () => [
+  User.aggregate = async (p) => (userMatch = p[0].$match) && [
     { _id: { p: 'web', v: '1.0.0+1' }, n: 5 }, { _id: { p: 'android', v: '1.0.0+1' }, n: 2 },
     { _id: { p: 'android', v: '1.0.1+2' }, n: 1 }, { _id: { p: '', v: '' }, n: 1 },
   ];
@@ -996,7 +1000,12 @@ test('app activity summary: counts, 30 filled days of distinct users, platforms,
     assert.deepEqual(b.features, { ikea_tap: 4, pdf_download: 0, share: 3, paywall_open: 0 });
     assert.deepEqual(b.errors, { count: 3, users: 2 });
     assert.deepEqual(b.security, { login_failed: 2, password_reset_request: 0, account_deleted: 0 });
+    // Admins are left out of every user count, the daily chart and the platform shares.
+    assert.equal(countFilters.length, 4);
+    for (const f of countFilters) assert.deepEqual(f.role, { $ne: 'admin' });
+    assert.deepEqual(userMatch.role, { $ne: 'admin' });
+    assert.deepEqual(dailyPipeline[0].$match.userId, { $nin: [ADMIN_ID] });
   } finally {
-    [User.countDocuments, User.aggregate, AppEvent.aggregate] = orig;
+    [User.countDocuments, User.aggregate, AppEvent.aggregate, User.find] = orig;
   }
 });
