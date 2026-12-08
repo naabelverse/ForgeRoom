@@ -16,6 +16,9 @@ Map<String, dynamic> aina({String status = 'active'}) => {
       'designCount': 3,
       'proUntil': null,
       'createdAt': '2026-10-02T08:00:00.000Z',
+      'lastActiveAt': DateTime.now().subtract(const Duration(days: 20)).toUtc().toIso8601String(),
+      'lastPlatform': 'android',
+      'lastAppVersion': '1.0.1+2',
     };
 
 /// A fake backend for the users routes that records every call.
@@ -37,8 +40,21 @@ MockClient usersBackend(List<String> calls) => MockClient((req) async {
           'feedback': [],
           'billing': {'plan': 'free', 'quota': 3, 'used': 1, 'remaining': 2, 'proUntil': null},
           'payments': [
-            {'orderNumber': 'FR-1', 'amount': 19, 'status': 'paid', 'source': 'bayarcash', 'createdAt': '2026-11-02T08:00:00.000Z'}
+            {
+              'orderNumber': 'FR-1',
+              'amount': 19,
+              'status': 'paid',
+              'source': 'bayarcash',
+              'createdAt': '2026-11-02T08:00:00.000Z'
+            }
           ],
+          'recentActivity': [
+            {
+              'type': 'pdf_download',
+              'createdAt': DateTime.now().subtract(const Duration(hours: 1)).toUtc().toIso8601String()
+            }
+          ],
+          'failedLogins30d': 2,
         });
       }
       if (req.method == 'POST' && path == '/api/admin/users/u1/pro') {
@@ -93,6 +109,46 @@ void main() {
     // The centred Designs column keeps a gap before Joined (was "DESIGNSJOINED").
     expect(tester.getTopLeft(find.text('JOINED')).dx - tester.getTopRight(find.text('DESIGNS')).dx,
         greaterThanOrEqualTo(12));
+  });
+
+  testWidgets('last active column shows time ago and a quiet mark after 14 days', (tester) async {
+    await pumpAdmin(tester, usersBackend([]), const UsersScreen());
+    expect(find.text('LAST ACTIVE'), findsOneWidget);
+    expect(find.textContaining('quiet'), findsOneWidget);
+    final now = DateTime.now();
+    String ago(int d) => now.subtract(Duration(days: d)).toUtc().toIso8601String();
+    expect(isQuiet({'lastActiveAt': ago(14)}, now), isTrue);
+    expect(isQuiet({'lastActiveAt': ago(13)}, now), isFalse);
+    expect(isQuiet({'lastActiveAt': null}, now), isFalse);
+  });
+
+  testWidgets('the panel shows last active, platform, wrong passwords and recent activity', (tester) async {
+    await pumpAdmin(tester, usersBackend([]), const UsersScreen());
+    await tester.tap(find.byKey(const Key('row-u1')));
+    await tester.pumpAndSettle();
+    expect(find.text('Android · 1.0.1+2'), findsOneWidget);
+    expect(find.text('WRONG PASSWORDS · 30 DAYS'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
+    expect(find.textContaining('Downloaded the PDF plan'), findsOneWidget);
+  });
+
+  testWidgets('See all activity calls back with the user', (tester) async {
+    (String, String)? got;
+    await pumpAdmin(tester, usersBackend([]), UsersScreen(onSeeActivity: (id, name) => got = (id, name)));
+    await tester.tap(find.byKey(const Key('row-u1')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('See all activity →'));
+    await tester.tap(find.text('See all activity →'));
+    expect(got, ('u1', 'Aina Rahman'));
+  });
+
+  testWidgets("focusUserId opens that user's panel", (tester) async {
+    final calls = <String>[];
+    await pumpAdmin(tester, usersBackend(calls), const UsersScreen(focusUserId: 'u1'));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.startsWith('GET /api/admin/users/u1')), hasLength(1));
+    expect(find.text('aina@example.com'), findsWidgets);
+    expect(find.text('WRONG PASSWORDS · 30 DAYS'), findsOneWidget);
   });
 
   testWidgets('granting Pro confirms then posts', (tester) async {
@@ -171,7 +227,12 @@ void main() {
     final queries = <Map<String, String>>[];
     final client = MockClient((req) async {
       if (req.url.path == '/api/admin/users') queries.add(req.url.queryParameters);
-      return jsonResponse({'items': [aina()], 'total': 1, 'page': 1, 'limit': 20});
+      return jsonResponse({
+        'items': [aina()],
+        'total': 1,
+        'page': 1,
+        'limit': 20
+      });
     });
     await pumpAdmin(tester, client, const UsersScreen());
     expect(queries.last['plan'] ?? '', '');

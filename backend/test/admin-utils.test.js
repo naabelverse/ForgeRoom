@@ -1,7 +1,7 @@
 // Pure admin helpers (no server, no Mongo). Run: npm test
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { estimateCost, toCsv, buildAttention, klDates, monthRange, klDayRange, backfillRows, describeGeneration, lastMonths, buildFunnel, buildStyleRows } = require('../utils/admin');
+const { estimateCost, toCsv, buildAttention, klDates, monthRange, klDayRange, backfillRows, describeGeneration, lastMonths, buildFunnel, buildStyleRows, fillDays, compareVersions } = require('../utils/admin');
 
 test('estimateCost prices each call kind', () => {
   assert.equal(estimateCost({ vlm: 10, llm: 10, image: 4, ikea: 50 }), 0.53);
@@ -198,4 +198,18 @@ test('buildStyleRows lists every name in order, zeros included, ignores unknown 
   assert.deepEqual(rows.map((r) => r.name), names);
   assert.deepEqual(rows[2], { name: names[2], designs: 5, up: 3, down: 1 });
   assert.deepEqual(rows[0], { name: names[0], designs: 0, up: 0, down: 0 });
+});
+
+test('fillDays fills missing days with 0, in date order', () => {
+  assert.deepEqual(
+    fillDays(['2026-12-06', '2026-12-07', '2026-12-08'], [{ _id: '2026-12-08', n: 2 }, { _id: '2026-11-01', n: 9 }]),
+    [{ day: '2026-12-06', n: 0 }, { day: '2026-12-07', n: 0 }, { day: '2026-12-08', n: 2 }],
+  );
+  assert.equal(fillDays(['2026-12-08'], []).length, 1);
+});
+
+test('compareVersions orders by numeric parts, build number last', () => {
+  const sorted = ['1.0.9+5', '1.0.10+2', '1.0.0+9', '1.1.0', '1.0.10+3'].sort((a, b) => compareVersions(b, a));
+  assert.deepEqual(sorted, ['1.1.0', '1.0.10+3', '1.0.10+2', '1.0.9+5', '1.0.0+9']);
+  assert.equal(compareVersions('1.0', '1.0.0'), 0);
 });

@@ -11,6 +11,7 @@ const ApiUsage = require('../models/ApiUsage');
 const IkeaCache = require('../models/IkeaCache');
 const Payment = require('../models/Payment');
 const Generation = require('../models/Generation');
+const AppEvent = require('../models/AppEvent');
 const AppSettings = require('../models/AppSettings');
 const mailer = require('../utils/mailer');
 const { TOPICS } = require('./support');
@@ -24,7 +25,7 @@ const alerts = require('../utils/alerts');
 const STYLE_NAMES = require('../data/styles.json');
 const {
   pageParams, isObjectId, searchRegex, parseImageId, describeGeneration, estimateCost, toCsv, buildAttention,
-  klDates, klMidnight, klMonth, klDayRange, monthRange, lastMonths, buildFunnel, buildStyleRows, TZ, IKEA_MONTHLY_QUOTA, ANTHROPIC_KEY_EXPIRES, SUPPORT_TOPICS,
+  klDates, klMidnight, fillDays, compareVersions, klMonth, klDayRange, monthRange, lastMonths, buildFunnel, buildStyleRows, TZ, IKEA_MONTHLY_QUOTA, ANTHROPIC_KEY_EXPIRES, SUPPORT_TOPICS,
 } = require('../utils/admin');
 
 // Admin console API. Mounted at /api/admin behind adminRequired (server.js),
@@ -108,14 +109,16 @@ router.get('/users/:id', wrap(async (req, res) => {
   const found = await targetUser(req, res);
   if (!found || res.headersSent) return;
   const id = found._id;
-  const [user, designs, feedback, payments, billing] = await Promise.all([
+  const [user, designs, feedback, payments, billing, recentActivity, failedLogins30d] = await Promise.all([
     User.findById(id).select(PUBLIC_USER).lean(),
     Design.find({ userId: id }).sort({ createdAt: -1 }).limit(100).lean(),
     Feedback.find({ userId: id }).sort({ createdAt: -1 }).limit(100).lean(),
     Payment.find({ userId: id }).sort({ createdAt: -1 }).limit(50).lean(),
     getBilling(found),
+    AppEvent.find({ userId: id, type: { $ne: 'active' } }).sort({ createdAt: -1 }).limit(10).lean(),
+    AppEvent.countDocuments({ userId: id, type: 'login_failed', createdAt: { $gte: new Date(Date.now() - 30 * 86400000) } }),
   ]);
-  res.json({ user, designs, feedback, billing, payments });
+  res.json({ user, designs, feedback, billing, payments, recentActivity, failedLogins30d });
 }));
 
 // POST /users/:id/pro — grants a free 30-day pass (replaces any active one)
@@ -693,6 +696,81 @@ router.get('/generations', wrap(async (req, res) => {
   res.json({ ...page, items: page.items.map((g) => ({ ...g, ...describeGeneration(g, now, TICKET_MS) })) });
 }));
 
+// ---- App activity ----
+
+const SHARE_TYPES = ['share_image', 'share_pdf', 'share_text'];
+const EVENT_TYPES = ['ikea_tap', 'pdf_download', 'paywall_open', 'app_error', 'login_failed', 'password_reset_request', 'account_deleted', ...SHARE_TYPES];
+
+const FEED_GROUPS = {
+  feature: ['pdf_download', 'share_image', 'share_pdf', 'share_text', 'ikea_tap', 'paywall_open', 'design_saved'],
+  error: ['app_error'],
+  security: ['login_failed', 'password_reset_request'],
+  deleted: ['account_deleted'],
+};
+const KIND_LABELS = { feature: 'Feature', error: 'Error', security: 'Security', deleted: 'Account' };
+const NOT_ACTIVE = { $ne: 'active' };
+
+// GET /app-activity?group=&platform=&days=&userId=&page=&limit= - events, newest first, never `active`.
+router.get('/app-activity', wrap(async (req, res) => {
+  const { group, platform, userId } = req.query;
+  const days = [1, 7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 7;
+  const filter = {
+    type: Object.hasOwn(FEED_GROUPS, group) ? { $in: FEED_GROUPS[group] } : NOT_ACTIVE,
+    createdAt: { $gte: new Date(Date.now() - days * 86400000) },
+  };
+  if (['web', 'android', 'ios', 'unknown'].includes(platform)) filter.platform = platform;
+  if (isObjectId(userId)) filter.userId = userId;
+  res.json(await list(AppEvent, filter, req.query, { populate: OWNER }));
+}));
+
+// GET /app-activity/summary - active users, 30 daily-active days, platforms,
+// Android versions, 7-day feature/error/security counts.
+router.get('/app-activity/summary', wrap(async (req, res) => {
+  const now = Date.now();
+  const ago = (days) => new Date(now - days * 86400000);
+  const dates = klDates(30);
+  const [activeToday, active7, active30, totalUsers, daily, events, userRows] = await Promise.all([
+    User.countDocuments({ lastActiveAt: { $gte: klMidnight(dates[29]) } }),
+    User.countDocuments({ lastActiveAt: { $gte: ago(7) } }),
+    User.countDocuments({ lastActiveAt: { $gte: ago(30) } }),
+    User.countDocuments({}),
+    AppEvent.aggregate([
+      { $match: { type: 'active', createdAt: { $gte: klMidnight(dates[0]) } } },
+      { $group: { _id: { day: klDay, userId: '$userId' } } },
+      { $group: { _id: '$_id.day', n: { $sum: 1 } } },
+    ]),
+    AppEvent.aggregate([
+      { $match: { createdAt: { $gte: ago(7) }, type: { $in: EVENT_TYPES } } },
+      { $group: { _id: '$type', n: { $sum: 1 }, users: { $addToSet: '$userId' } } },
+    ]),
+    User.aggregate([
+      { $match: { lastActiveAt: { $gte: ago(30) } } },
+      { $group: { _id: { p: '$lastPlatform', v: '$lastAppVersion' }, n: { $sum: 1 } } },
+    ]),
+  ]);
+
+  const ev = Object.fromEntries(events.map((e) => [e._id, e]));
+  const n = (t) => ev[t]?.n || 0;
+  const platforms = { web: 0, android: 0, ios: 0, unknown: 0 };
+  const versions = {};
+  for (const { _id: { p, v }, n: c } of userRows) {
+    platforms[Object.hasOwn(platforms, p) && p ? p : 'unknown'] += c;
+    if (p === 'android' && v) versions[v] = (versions[v] || 0) + c;
+  }
+  res.json({
+    activeToday, active7, active30, totalUsers,
+    dailyActive: fillDays(dates, daily),
+    platforms,
+    versions: Object.entries(versions).map(([version, c]) => ({ version, n: c })).sort((a, b) => compareVersions(b.version, a.version)),
+    features: {
+      ikea_tap: n('ikea_tap'), pdf_download: n('pdf_download'),
+      share: SHARE_TYPES.reduce((s, t) => s + n(t), 0), paywall_open: n('paywall_open'),
+    },
+    errors: { count: n('app_error'), users: (ev.app_error?.users || []).filter(Boolean).length },
+    security: { login_failed: n('login_failed'), password_reset_request: n('password_reset_request'), account_deleted: n('account_deleted') },
+  });
+}));
+
 // ---- Settings ----
 
 const settingsBody = async (s) => ({
@@ -888,6 +966,16 @@ const EXPORTS = {
       periodStart: p.periodStart, periodEnd: p.periodEnd, carryOver: p.carryOver, created: p.createdAt,
     })),
   }),
+  'app-events': async () => {
+    const kindOf = (type) => KIND_LABELS[Object.keys(FEED_GROUPS).find((g) => FEED_GROUPS[g].includes(type))] || '';
+    return {
+      columns: ['when', 'kind', 'type', 'user', 'email', 'platform', 'appVersion', 'label'],
+      rows: (await AppEvent.find({ type: NOT_ACTIVE }).populate(...OWNER).sort({ createdAt: -1 }).lean()).map((e) => ({
+        when: e.createdAt, kind: kindOf(e.type), type: e.type, user: who(e.userId).name, email: who(e.userId).email,
+        platform: e.platform, appVersion: e.appVersion, label: e.label,
+      })),
+    };
+  },
   support: async () => ({
     columns: ['topic', 'message', 'user', 'email', 'status', 'replies', 'lastReply', 'emailed', 'created'],
     rows: (await SupportMessage.find({}).select('-replies.text').populate(...OWNER).sort({ createdAt: -1 }).lean()).map((m) => ({
@@ -898,7 +986,7 @@ const EXPORTS = {
   }),
 };
 
-// GET /export/:kind — users | designs | feedback | payments | support as CSV.
+// GET /export/:kind — users | designs | feedback | payments | support | app-events as CSV.
 // ponytail: whole collection in memory; stream with a cursor if it grows past ~50k rows.
 router.get('/export/:kind', wrap(async (req, res) => {
   const build = Object.hasOwn(EXPORTS, req.params.kind) ? EXPORTS[req.params.kind] : null;

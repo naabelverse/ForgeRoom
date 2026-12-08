@@ -97,6 +97,56 @@ void main() {
     expect(find.text('!'), findsOneWidget);
   });
 
+  testWidgets('re-selecting App activity in the menu clears the user filter', (tester) async {
+    final feedUrls = <Uri>[];
+    final client = MockClient((req) async {
+      final path = req.url.path;
+      if (path == '/api/admin/users') {
+        return jsonResponse({
+          'items': [
+            {'_id': 'u1', 'name': 'Aina Rahman', 'email': 'aina@example.com', 'role': 'user', 'status': 'active'}
+          ],
+          'total': 1,
+          'page': 1,
+          'limit': 20
+        });
+      }
+      if (path == '/api/admin/users/u1') {
+        return jsonResponse({
+          'user': {'_id': 'u1', 'name': 'Aina Rahman', 'email': 'aina@example.com', 'role': 'user', 'status': 'active'},
+          'designs': [],
+          'feedback': [],
+          'payments': [],
+          'recentActivity': [],
+          'failedLogins30d': 0,
+        });
+      }
+      if (path == '/api/admin/app-activity/summary') {
+        return jsonResponse({'dailyActive': [], 'platforms': {}, 'versions': [], 'features': {}, 'errors': {}, 'security': {}});
+      }
+      if (path == '/api/admin/app-activity') {
+        feedUrls.add(req.url);
+        return jsonResponse({'items': [], 'total': 0, 'page': 1, 'limit': 20});
+      }
+      return jsonResponse({...statsFixture(), 'attention': []});
+    });
+    await pumpAdmin(tester, client, const AdminHome());
+    await tester.tap(find.text('Users').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('row-u1')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('See all activity →'));
+    await tester.tap(find.text('See all activity →'));
+    await tester.pumpAndSettle();
+    expect(feedUrls.last.queryParameters['userId'], 'u1');
+    expect(find.text('User: Aina Rahman'), findsOneWidget);
+
+    await tester.tap(find.text('App activity').first);
+    await tester.pumpAndSettle();
+    expect(feedUrls.last.queryParameters.containsKey('userId'), isFalse);
+    expect(find.textContaining('User:'), findsNothing);
+  });
+
   testWidgets('the menu lists IKEA cache after API usage', (tester) async {
     wide(tester);
     await tester.pumpWidget(ChangeNotifierProvider.value(
@@ -107,6 +157,20 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(find.text('IKEA cache')).dy, greaterThan(tester.getTopLeft(find.text('API usage')).dy));
+  });
+
+  testWidgets('the menu lists App activity right after Overview', (tester) async {
+    wide(tester);
+    await tester.pumpWidget(ChangeNotifierProvider.value(
+      value: AdminSession(),
+      child: MaterialApp(
+        home: AdminShell(section: AdminSection.overview, onSelect: (_) {}, child: const SizedBox()),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    final y = tester.getTopLeft(find.text('App activity')).dy;
+    expect(y, greaterThan(tester.getTopLeft(find.text('Overview')).dy));
+    expect(y, lessThan(tester.getTopLeft(find.text('API usage')).dy));
   });
 
   testWidgets('the menu lists Styles after Designs', (tester) async {

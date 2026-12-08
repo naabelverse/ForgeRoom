@@ -56,13 +56,16 @@ class _SparkPainter extends CustomPainter {
 
 /// Designs per day: rendered (clay) under text-only (clay tint).
 class StackedBarChart extends StatelessWidget {
-  const StackedBarChart(this.days, {super.key, this.labels, this.height = 160});
+  const StackedBarChart(this.days, {super.key, this.labels, this.tooltips, this.height = 160});
 
   /// (rendered, textOnly) per day, oldest first.
   final List<(int rendered, int textOnly)> days;
 
   /// Optional tooltip label per day (e.g. the date).
   final List<String>? labels;
+
+  /// Full tooltip text per day; replaces the rendered / text-only message.
+  final List<String>? tooltips;
   final double height;
 
   @override
@@ -77,7 +80,8 @@ class StackedBarChart extends StatelessWidget {
           for (var i = 0; i < days.length; i++)
             Expanded(
               child: Tooltip(
-                message: '${labels != null ? '${labels![i]}: ' : ''}${days[i].$1} rendered, ${days[i].$2} text-only',
+                message: tooltips?[i] ??
+                    '${labels != null ? '${labels![i]}: ' : ''}${days[i].$1} rendered, ${days[i].$2} text-only',
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: gap),
                   child: Column(
