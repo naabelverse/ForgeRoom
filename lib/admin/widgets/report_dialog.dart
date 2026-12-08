@@ -36,9 +36,11 @@ class _ReportDialogState extends State<_ReportDialog> {
       downloadBytes(reportFileName(_month), bytes, mime: 'application/pdf');
       if (mounted) Navigator.of(context).pop();
     } on AdminApiException catch (e) {
-      if (!mounted) return;
-      setState(() => _busy = false);
-      showAdminSnack(context, e.message);
+      if (mounted) showAdminSnack(context, e.message);
+    } catch (_) {
+      if (mounted) showAdminSnack(context, 'Could not make the report. Please try again.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 

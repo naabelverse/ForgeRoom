@@ -93,7 +93,7 @@ Future<Uint8List> buildReportPdf(Map<String, dynamic> report, {required DesignPd
       ? 'Figure 1. Distinct signed-in users per day, admins excluded. Peak: none.'
       : 'Figure 1. Distinct signed-in users per day, admins excluded. '
           'Peak: $peak users on ${DateFormat('d MMMM').format(dayOf(peakRow))}.';
-  final labels = daily.isEmpty ? const <int>[] : [1, 8, 15, 22, last.day];
+  final labelDays = {1, 8, 15, 22, last.day};
 
   final ratedUp = '${rt['up']} / ${rt['down']}';
   final avg = _n(rt['feedbackAvg']);
@@ -148,8 +148,17 @@ Future<Uint8List> buildReportPdf(Map<String, dynamic> report, {required DesignPd
         ),
         pw.Container(height: 0.5, color: _ink),
         pw.SizedBox(height: 3),
-        pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-          for (final l in labels) pw.Text('$l', style: sans(8, color: _grey)),
+        pw.Row(children: [
+          for (final d in daily)
+            pw.Expanded(
+              child: pw.Padding(
+                padding: const pw.EdgeInsets.symmetric(horizontal: 1),
+                child: pw.Center(
+                  child: pw.Text(labelDays.contains(dayOf(d).day) ? '${dayOf(d).day}' : '',
+                      style: sans(8, color: _grey)),
+                ),
+              ),
+            ),
         ]),
         pw.SizedBox(height: 4),
         pw.Text(caption, style: sans(8.5, color: _grey)),

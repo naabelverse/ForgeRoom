@@ -70,6 +70,17 @@ void main() {
   test('buildReportPdf builds one page from a full report', () async {
     final bytes = await buildReportPdf(reportFixture(), fonts: await DesignPdfFonts.load());
     expect(String.fromCharCodes(bytes.take(4)), '%PDF');
+    // Page objects are uncompressed, so this counts pages (not /Pages).
+    expect(RegExp(r'/Type\s*/Page(?!s)').allMatches(String.fromCharCodes(bytes)).length, 1);
+  });
+
+  test('buildReportPdf builds with a part-month (8 days) of daily rows', () async {
+    final r = reportFixture()
+      ..['daily'] = [
+        for (var i = 1; i <= 8; i++) {'date': '2026-11-0$i', 'n': i},
+      ];
+    final bytes = await buildReportPdf(r, fonts: await DesignPdfFonts.load());
+    expect(String.fromCharCodes(bytes.take(4)), '%PDF');
   });
 
   test('buildReportPdf builds with nulls and no daily rows', () async {

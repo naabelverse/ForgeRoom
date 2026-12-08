@@ -214,6 +214,25 @@ void main() {
     expect(find.text('Download'), findsNothing); // dialog closed
   });
 
+  testWidgets('monthly report: a malformed report shows a snack and re-enables Download', (tester) async {
+    final client = MockClient((req) async =>
+        req.url.path == '/api/admin/report' ? jsonResponse({'month': '2026-11'}) : jsonResponse(_reply(req)));
+    await pumpAdmin(tester, client, overview());
+
+    await tester.tap(find.text('Monthly report'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Download'));
+      await Future<void>.delayed(const Duration(seconds: 1));
+    });
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not make the report. Please try again.'), findsOneWidget);
+    final btn = tester.widget<PillButton>(find.widgetWithText(PillButton, 'Download'));
+    expect(btn.onPressed, isNotNull);
+    expect(btn.busy, isFalse);
+  });
+
   testWidgets('overview shows an error state with retry', (tester) async {
     var calls = 0;
     final client = MockClient((req) async {
