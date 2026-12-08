@@ -1,4 +1,5 @@
 const AppEvent = require('../models/AppEvent');
+const User = require('../models/User');
 
 const CLIENT_TYPES = ['pdf_download', 'share_image', 'share_pdf', 'share_text', 'ikea_tap', 'paywall_open', 'app_error'];
 const SERVER_TYPES = ['active', 'design_saved', 'login_failed', 'password_reset_request', 'account_deleted'];
@@ -36,4 +37,21 @@ function logEvent(req, { userId, type, label, designId, meta } = {}) {
   }
 }
 
-module.exports = { CLIENT_TYPES, SERVER_TYPES, clientInfo, maskEmail, myDay, logEvent };
+// Stamps lastActive (throttled to 5 min) and one 'active' event per Malaysian day.
+// Only app requests carry X-App-Platform. Never rejects.
+async function touchActive(req, now = new Date()) {
+  try {
+    if (!req.headers['x-app-platform'] || !req.user) return;
+    const last = req.user.lastActiveAt;
+    if (last && now - last < 5 * 60 * 1000) return;
+    const { platform, appVersion } = clientInfo(req);
+    await User.updateOne({ _id: req.user._id }, { $set: { lastActiveAt: now, lastPlatform: platform, lastAppVersion: appVersion } });
+    if (!last || myDay(last) !== myDay(now)) {
+      await AppEvent.create({ userId: req.user._id, type: 'active', platform, appVersion });
+    }
+  } catch (err) {
+    console.error('[appEvents] touchActive', err.message);
+  }
+}
+
+module.exports = { CLIENT_TYPES, SERVER_TYPES, clientInfo, maskEmail, myDay, logEvent, touchActive };

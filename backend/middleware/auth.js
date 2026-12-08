@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { touchActive } = require('../utils/appEvents');
 
 // Loads the user on every request (one indexed lookup) so a suspension or a
 // deleted account takes effect immediately, not when the 14-day token expires.
@@ -22,6 +23,7 @@ async function authRequired(req, res, next) {
     if (user.status === 'suspended') return res.status(403).json({ error: 'Account suspended' });
     req.userId = payload.sub;
     req.user = user;
+    touchActive(req); // fire-and-forget
     next();
   } catch (err) {
     next(err);

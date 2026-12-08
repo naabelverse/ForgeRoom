@@ -18,12 +18,14 @@ const ApiUsage = require('../models/ApiUsage');
 const Generation = require('../models/Generation');
 const Design = require('../models/Design');
 const AppSettings = require('../models/AppSettings');
+const AppEvent = require('../models/AppEvent');
 const { installGenerationStub } = require('./helpers/generationStub');
 const { parseImageId } = require('../utils/admin');
 
 let base;
 let server;
 const saved = [];
+const userUpdates = [];
 const USER_ID = '64b000000000000000000001';
 const auth = { Authorization: `Bearer ${signToken(USER_ID)}` };
 const tickets = installGenerationStub(Generation);
@@ -35,6 +37,10 @@ before(async () => {
   Feedback.create = async (doc) => saved.push(doc); // no Mongo in tests
   User.findById = activeUser; // authRequired loads the user on every request
   ApiUsage.create = async () => ({});
+  User.updateOne = async (...a) => { userUpdates.push(a); return {}; };
+  AppEvent.create = async () => ({});
+  AppEvent.insertMany = async () => [];
+  AppEvent.deleteMany = async () => ({});
   AppSettings.current = async () => ({ ...AppSettings.DEFAULTS });
   server = app.listen(0);
   await new Promise((r) => server.once('listening', r));
@@ -769,4 +775,14 @@ test('styles route keeps known names in catalogue order', async () => {
   } finally {
     AppSettings.current = orig;
   }
+});
+
+test('authRequired stamps last active only for app requests', async () => {
+  userUpdates.length = 0;
+  await post('/api/feedback', { rating: 5 }, { ...auth, 'X-App-Platform': 'android' });
+  await new Promise((r) => setTimeout(r, 20)); // touchActive is not awaited
+  assert.equal(userUpdates.length, 1);
+  await post('/api/feedback', { rating: 5 });
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(userUpdates.length, 1);
 });

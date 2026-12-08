@@ -1,7 +1,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const AppEvent = require('../models/AppEvent');
-const { clientInfo, maskEmail, myDay, logEvent } = require('../utils/appEvents');
+const User = require('../models/User');
+const { clientInfo, maskEmail, myDay, logEvent, touchActive } = require('../utils/appEvents');
 
 test('clientInfo allow-lists platform and caps version', () => {
   const r = (h) => ({ headers: h });
@@ -53,4 +54,42 @@ test('AppEvent has the TTL, the three indexes and the enums', () => {
   assert.ok(idx.some(([k]) => k.type === 1 && k.createdAt === -1));
   assert.ok(new AppEvent({ type: 'active', platform: 'mac' }).validateSync());
   assert.ok(new AppEvent({ type: 'page_view' }).validateSync());
+});
+
+test('touchActive: needs the app header, throttles 5 min, one active event per Malaysian day', async () => {
+  const updates = []; const events = [];
+  User.updateOne = async (_q, u) => updates.push(u.$set);
+  AppEvent.create = async (d) => events.push(d);
+  const user = { _id: 'u1', lastActiveAt: null };
+  const req = (h = { 'x-app-platform': 'web', 'x-app-version': '1.0.0+1' }) => ({ headers: h, user });
+  const t0 = new Date('2026-12-08T02:00:00Z'); // 10:00 MYT
+
+  await touchActive(req({}), t0);                                  // admin console: no header
+  assert.equal(updates.length, 0);
+
+  await touchActive(req(), t0);                                    // first ever
+  assert.equal(updates.length, 1); assert.equal(events.length, 1);
+  assert.deepEqual(updates[0], { lastActiveAt: t0, lastPlatform: 'web', lastAppVersion: '1.0.0+1' });
+  user.lastActiveAt = t0;
+
+  await touchActive(req(), new Date(t0.getTime() + 4 * 60e3));    // inside 5 min
+  assert.equal(updates.length, 1);
+
+  const t1 = new Date(t0.getTime() + 6 * 60e3);                    // same day, after 5 min
+  await touchActive(req(), t1);
+  assert.equal(updates.length, 2); assert.equal(events.length, 1);
+  user.lastActiveAt = t1;
+
+  await touchActive(req(), new Date('2026-12-08T16:30:00Z'));      // 00:30 MYT next day
+  assert.equal(events.length, 2); assert.equal(events[1].type, 'active');
+
+  User.updateOne = async () => { throw new Error('db down'); };
+  user.lastActiveAt = null;
+  const orig = console.error;
+  console.error = () => {};
+  try {
+    await assert.doesNotReject(touchActive(req(), t0));
+  } finally {
+    console.error = orig;
+  }
 });
