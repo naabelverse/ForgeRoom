@@ -1070,7 +1070,9 @@ test('app activity summary: counts, 30 filled days of distinct users, platforms,
 // ---- GET /report ----
 test('report rejects a bad or future month', async () => {
   const { klMonth } = require('../utils/admin');
-  const next = `${klMonth().slice(0, 4) * 1 + 1}-01`;
+  const [y, m] = klMonth().split('-').map(Number);
+  const d = new Date(Date.UTC(y, m, 1));
+  const next = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
   for (const m of ['abc', '2026-13', next]) {
     assert.equal((await call('GET', `/api/admin/report?month=${m}`)).status, 400, m);
   }
@@ -1086,12 +1088,16 @@ function stubReport({ adminIds = [] } = {}) {
   const keys = ['find', 'countDocuments', 'aggregate', 'distinct'];
   const saved = models.map((m) => keys.map((k) => m[k]));
   const realCurrent = AppSettings.current;
-  const cap = { users: [], events: [] };
+  const cap = { users: [], events: [], other: [] };
   User.find = () => ({ distinct: async () => adminIds });
   User.countDocuments = async (f) => (cap.users.push(f), 0);
   AppEvent.aggregate = async (p) => (cap.events.push(p), []);
-  for (const m of [Design, Feedback, SupportMessage, ApiUsage]) m.aggregate = async () => [];
-  for (const m of [Design, Feedback, SupportMessage, Generation]) m.countDocuments = async () => 0;
+  for (const m of [Design, Feedback, SupportMessage, ApiUsage]) {
+    m.aggregate = async (p) => (m === ApiUsage || cap.other.push([m.modelName, p[0].$match]), []);
+  }
+  for (const m of [Design, Feedback, SupportMessage, Generation]) {
+    m.countDocuments = async (f) => (cap.other.push([m.modelName, f]), 0);
+  }
   AppSettings.current = async () => ({ ...AppSettings.DEFAULTS, aiBudget: null });
   cap.restore = () => {
     models.forEach((m, i) => keys.forEach((k, j) => { m[k] = saved[i][j]; }));
@@ -1144,6 +1150,9 @@ test('report leaves admins out', async () => {
     for (const f of cap.users) assert.deepEqual(f.role, { $ne: 'admin' });
     assert.ok(cap.events.length >= 1);
     for (const p of cap.events) assert.deepEqual(p[0].$match.userId, { $nin: [ADMIN_ID] });
+    const seen = new Set(cap.other.map(([name]) => name));
+    assert.deepEqual([...seen].sort(), ['Design', 'Feedback', 'Generation', 'SupportMessage']);
+    for (const [name, f] of cap.other) assert.deepEqual(f.userId, { $nin: [ADMIN_ID] }, name);
   } finally {
     cap.restore();
   }

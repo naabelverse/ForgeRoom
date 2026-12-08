@@ -630,6 +630,9 @@ router.get('/report', wrap(async (req, res) => {
     return res.status(400).json({ error: 'month must be YYYY-MM, not in the future' });
   }
   const adminIds = await User.find({ role: 'admin' }).distinct('_id');
+  const notAdmin = { $nin: adminIds };
+  // Admins are left out of every count except the AI numbers (cost, calls, okRate, avgMs, budget):
+  // those are real spend and must match the Usage page and the budget cap.
 
   async function monthSummary(m) {
     const { start, end } = monthRange(m);
@@ -644,10 +647,10 @@ router.get('/report', wrap(async (req, res) => {
         { $group: { _id: '$_id.day', n: { $sum: 1 } } },
       ]) : [],
       kept ? AppEvent.aggregate([activeMatch, { $group: { _id: '$userId' } }, { $count: 'n' }]) : [],
-      Generation.countDocuments({ kind: 'design', status: 'counted', createdAt: inMonth }),
+      Generation.countDocuments({ kind: 'design', status: 'counted', userId: notAdmin, createdAt: inMonth }),
       ApiUsage.monthCalls(m),
       Design.aggregate([
-        { $match: { 'rating.ratedAt': inMonth } },
+        { $match: { 'rating.ratedAt': inMonth, userId: notAdmin } },
         { $group: { _id: '$rating.value', n: { $sum: 1 } } },
       ]),
     ]);
@@ -680,13 +683,13 @@ router.get('/report', wrap(async (req, res) => {
       { $group: { _id: null, n: { $sum: 1 }, ok: { $sum: { $cond: ['$ok', 1, 0] } }, ms: { $sum: { $ifNull: ['$ms', 0] } } } },
     ]),
     Feedback.aggregate([
-      { $match: { createdAt: inMonth } },
+      { $match: { createdAt: inMonth, userId: notAdmin } },
       { $group: { _id: null, n: { $sum: 1 }, avg: { $avg: '$rating' } } },
     ]),
-    SupportMessage.countDocuments({ createdAt: inMonth }),
-    SupportMessage.countDocuments({ createdAt: inMonth, resolvedAt: { $ne: null } }),
+    SupportMessage.countDocuments({ createdAt: inMonth, userId: notAdmin }),
+    SupportMessage.countDocuments({ createdAt: inMonth, userId: notAdmin, resolvedAt: { $ne: null } }),
     Design.aggregate([
-      { $match: { createdAt: inMonth } },
+      { $match: { createdAt: inMonth, userId: notAdmin } },
       { $group: { _id: '$style', n: { $sum: 1 } } },
       { $sort: { n: -1 } },
       { $limit: 1 },
