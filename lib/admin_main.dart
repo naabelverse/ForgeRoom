@@ -93,7 +93,6 @@ class _AdminHomeState extends State<AdminHome> {
         _focusUserId = null;
       });
 
-  // Not used until the Users screen gets onSeeActivity.
   void _openActivityFor(String id, String name) => setState(() {
         _activityUser = (id: id, name: name);
         _section = AdminSection.appActivity;
@@ -128,7 +127,7 @@ class _AdminHomeState extends State<AdminHome> {
       section: _section,
       onSelect: _go,
       badges: _badges,
-      child: KeyedSubtree(key: ValueKey(_section), child: _screen(_section)),
+      child: KeyedSubtree(key: ValueKey((_section, _activityUser, _focusUserId)), child: _screen(_section)),
     );
   }
 

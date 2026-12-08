@@ -75,7 +75,8 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
   Future<void> _focus(String id) async {
     try {
       final detail = await api.get('/api/admin/users/$id');
-      if (!mounted) return;
+      // An admin row click while this loads wins, like _select's guard.
+      if (!mounted || (_selected != null && _selected!['_id'] != id)) return;
       setState(() {
         _selected = (detail['user'] as Map).cast<String, dynamic>();
         _detail = detail;
@@ -366,8 +367,8 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
                         TextSpan(text: ' quiet', style: ForgeType.ui(fontSize: 12, color: ForgeColors.inkSoft)),
                     ]))),
             AdminColumn('Role', width: 60, (u) => Text(u['role'] == 'admin' ? 'Admin' : 'User')),
-            AdminColumn('Plan', width: 108, (u) => Text(planText(u))),
-            const AdminColumn('Status', width: 88, statusChip),
+            AdminColumn('Plan', width: 100, (u) => Text(planText(u))),
+            const AdminColumn('Status', width: 84, statusChip),
           ],
         )),
         detail: _selected == null ? null : _detailPanel(_selected!),
