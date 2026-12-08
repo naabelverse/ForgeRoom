@@ -366,7 +366,7 @@ router.post('/generations', async (req, res) => {
     }
     // ponytail: not atomic; designs already running can pass the budget by a few cents.
     if (settings.aiBudget != null && estimateCost(await ApiUsage.monthCalls(klMonth())) >= settings.aiBudget) {
-      return res.status(503).json({ error: PAUSED_MESSAGE, code: 'ai_budget' });
+      return res.status(503).json({ error: settings.pauseMessage || PAUSED_MESSAGE, code: 'ai_budget' });
     }
     const out = await withUserLock(req.userId, async () => {
       const billing = await getBilling(req.user);

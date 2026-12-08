@@ -442,3 +442,10 @@ test('admins are blocked by the budget too', () => withSpend(async () => {
   settings = { aiBudget: 1 };
   assert.equal((await gen()).status, 503);
 }));
+
+test('the budget block shows the admin pause message', () => withSpend(async () => {
+  settings = { aiBudget: 1, pauseMessage: 'Back soon' };
+  const res = await gen();
+  assert.equal(res.status, 503);
+  assert.equal((await res.json()).error, 'Back soon');
+}));
