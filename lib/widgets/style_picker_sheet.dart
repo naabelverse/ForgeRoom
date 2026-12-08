@@ -69,7 +69,8 @@ class _StylePickerSheetState extends State<_StylePickerSheet> {
     final media = MediaQuery.of(context);
     return CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(context).maybePop(),
+        const SingleActivator(LogicalKeyboardKey.escape): () =>
+            Navigator.of(context).maybePop(),
       },
       child: SafeArea(
         top: false,
@@ -147,18 +148,22 @@ class _StylePickerSheetState extends State<_StylePickerSheet> {
                             ),
                       filled: true,
                       fillColor: ForgeColors.forgeSurface,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                      contentPadding:
+                          const EdgeInsets.symmetric(vertical: 14),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: ForgeColors.forgeBorder),
+                        borderSide:
+                            const BorderSide(color: ForgeColors.forgeBorder),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: ForgeColors.forgeBorder),
+                        borderSide:
+                            const BorderSide(color: ForgeColors.forgeBorder),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(color: ForgeColors.forgeRust, width: 1.5),
+                        borderSide: const BorderSide(
+                            color: ForgeColors.forgeRust, width: 1.5),
                       ),
                     ),
                   ),
@@ -171,13 +176,15 @@ class _StylePickerSheetState extends State<_StylePickerSheet> {
                               style: ForgeType.display(
                                 color: ForgeColors.forgeSlate,
                                 fontSize: 13,
+
                               ),
                             ),
                           )
                         : ListView.separated(
                             padding: const EdgeInsets.only(bottom: 8),
                             itemCount: filtered.length,
-                            separatorBuilder: (_, __) => const SizedBox(height: 10),
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 10),
                             itemBuilder: (_, i) {
                               final name = filtered[i];
                               return _StyleRow(
@@ -227,10 +234,13 @@ class _StyleRow extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: selected ? ForgeColors.forgeAmber.withValues(alpha: 0.08) : ForgeColors.forgeSurface,
+              color: selected
+                  ? ForgeColors.forgeAmber.withValues(alpha: 0.08)
+                  : ForgeColors.forgeSurface,
               borderRadius: BorderRadius.circular(ForgeRadius.card),
               border: Border.all(
-                color: selected ? ForgeColors.forgeRust : ForgeColors.forgeBorder,
+                color:
+                    selected ? ForgeColors.forgeRust : ForgeColors.forgeBorder,
                 width: selected ? 1.5 : 1,
               ),
             ),
@@ -239,7 +249,8 @@ class _StyleRow extends StatelessWidget {
                 // Same clay star as the Input screen's Modern chip: the one
                 // all-round style with no Explore page.
                 if (name == 'Modern') ...[
-                  const Icon(Icons.star_rounded, color: ForgeColors.clay, size: 18),
+                  const Icon(Icons.star_rounded,
+                      color: ForgeColors.clay, size: 18),
                   const SizedBox(width: 8),
                 ],
                 Expanded(
@@ -257,7 +268,8 @@ class _StyleRow extends StatelessWidget {
                       if (name == 'Modern')
                         Text(
                           'All-round look, not in Explore',
-                          style: ForgeType.ui(color: ForgeColors.inkSoft, fontSize: 12.5),
+                          style: ForgeType.ui(
+                              color: ForgeColors.inkSoft, fontSize: 12.5),
                         ),
                     ],
                   ),
@@ -269,7 +281,10 @@ class _StyleRow extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: selected ? ForgeColors.ink : null,
-                    border: selected ? null : Border.all(color: ForgeColors.forgeBorder, width: 1.5),
+                    border: selected
+                        ? null
+                        : Border.all(
+                            color: ForgeColors.forgeBorder, width: 1.5),
                   ),
                   child: selected
                       ? const Icon(
@@ -301,7 +316,8 @@ Future<bool?> showStylePreviewDialog(
     barrierDismissible: true,
     builder: (ctx) => CallbackShortcuts(
       bindings: {
-        const SingleActivator(LogicalKeyboardKey.escape): () => Navigator.of(ctx).pop(),
+        const SingleActivator(LogicalKeyboardKey.escape): () =>
+            Navigator.of(ctx).pop(),
       },
       child: Dialog(
         backgroundColor: Colors.white,
@@ -343,7 +359,8 @@ class _StylePreview extends StatelessWidget {
                   onTap: () => Navigator.of(context).pop(false),
                   child: const Padding(
                     padding: EdgeInsets.all(6),
-                    child: Icon(Icons.close_rounded, color: Colors.white, size: 20),
+                    child: Icon(Icons.close_rounded,
+                        color: Colors.white, size: 20),
                   ),
                 ),
               ),
@@ -468,7 +485,9 @@ class _PreviewButton extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
-            border: filled ? null : Border.all(color: ForgeColors.forgeBorder),
+            border: filled
+                ? null
+                : Border.all(color: ForgeColors.forgeBorder),
           ),
           child: Text(
             label,

@@ -137,26 +137,28 @@ class AdminTable<T> extends StatelessWidget {
         ),
         if (rows.isEmpty) EmptyPanel(emptyText),
         for (final r in _sorted) _row(r),
-        Container(
-          height: 52,
-          padding: const EdgeInsets.only(left: 16, right: 6),
-          child: Row(children: [
-            Expanded(
-              child: Text(total == 0 ? '' : '$first–$last of $total',
-                  style: ForgeType.ui(fontSize: 12.5, color: ForgeColors.inkSoft, fontFeatures: ForgeType.tabular)),
-            ),
-            IconButton(
-              tooltip: 'Previous page',
-              onPressed: page > 1 && onPage != null ? () => onPage!(page - 1) : null,
-              icon: const Icon(Icons.chevron_left),
-            ),
-            IconButton(
-              tooltip: 'Next page',
-              onPressed: last < total && onPage != null ? () => onPage!(page + 1) : null,
-              icon: const Icon(Icons.chevron_right),
-            ),
-          ]),
-        ),
+        // No pager on a table that never pages (Styles shows every row).
+        if (onPage != null)
+          Container(
+            height: 52,
+            padding: const EdgeInsets.only(left: 16, right: 6),
+            child: Row(children: [
+              Expanded(
+                child: Text(total == 0 ? '' : '$first–$last of $total',
+                    style: ForgeType.ui(fontSize: 12.5, color: ForgeColors.inkSoft, fontFeatures: ForgeType.tabular)),
+              ),
+              IconButton(
+                tooltip: 'Previous page',
+                onPressed: page > 1 && onPage != null ? () => onPage!(page - 1) : null,
+                icon: const Icon(Icons.chevron_left),
+              ),
+              IconButton(
+                tooltip: 'Next page',
+                onPressed: last < total && onPage != null ? () => onPage!(page + 1) : null,
+                icon: const Icon(Icons.chevron_right),
+              ),
+            ]),
+          ),
       ]),
     );
   }

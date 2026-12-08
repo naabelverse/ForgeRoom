@@ -49,6 +49,7 @@ void main() {
     expect(find.text('80% liked'), findsOneWidget); // Japandi 4 / 5
     expect(find.text('25% liked'), findsOneWidget); // Coastal 1 / 4
     expect(find.text('Counts are from saved designs. Deleted designs are not counted.'), findsOneWidget);
+    expect(find.byTooltip('Next page'), findsNothing); // was a "1–21 of 21" pager
   });
 
   testWidgets('tiles say All shown and Not enough ratings yet', (tester) async {

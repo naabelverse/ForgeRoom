@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -34,5 +35,28 @@ void main() {
       await hs.load(client: c);
       expect(hs.isShown('Tropical'), isTrue);
     }
+  });
+
+  testWidgets('load gives up after 5 s and keeps the current set', (tester) async {
+    hs.setHidden(['Rustic']);
+    var done = false;
+    hs.load(client: MockClient((_) => Completer<http.Response>().future)).then((_) => done = true);
+    await tester.pump(const Duration(seconds: 4));
+    expect(done, isFalse);
+    await tester.pump(const Duration(seconds: 2));
+    expect(done, isTrue);
+    expect(hs.isShown('Rustic'), isFalse);
+  });
+
+  test('notifies only when the hidden set changes', () {
+    var calls = 0;
+    void count() => calls++;
+    hs.addListener(count);
+    addTearDown(() => hs.removeListener(count));
+    hs.setHidden(['Rustic', 'Tropical']);
+    hs.setHidden(['Tropical', 'Rustic']);
+    expect(calls, 1);
+    hs.setHidden(const []);
+    expect(calls, 2);
   });
 }

@@ -179,10 +179,13 @@ class _StyleOptionCard extends StatelessWidget {
             duration: const Duration(milliseconds: 160),
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: selected ? ForgeColors.forgeAmber.withValues(alpha: 0.08) : ForgeColors.forgeSurface,
+              color: selected
+                  ? ForgeColors.forgeAmber.withValues(alpha: 0.08)
+                  : ForgeColors.forgeSurface,
               borderRadius: BorderRadius.circular(ForgeRadius.card),
               border: Border.all(
-                color: selected ? ForgeColors.forgeRust : ForgeColors.forgeBorder,
+                color:
+                    selected ? ForgeColors.forgeRust : ForgeColors.forgeBorder,
                 width: selected ? 1.5 : 1,
               ),
             ),
@@ -223,6 +226,7 @@ class _StyleOptionCard extends StatelessWidget {
                           style: ForgeType.display(
                             color: ForgeColors.forgeSlate,
                             fontSize: 11.5,
+
                           ),
                         ),
                       ],
@@ -255,7 +259,9 @@ class _SelectIndicator extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: selected ? ForgeColors.ink : null,
-        border: selected ? null : Border.all(color: ForgeColors.forgeBorder, width: 1.5),
+        border: selected
+            ? null
+            : Border.all(color: ForgeColors.forgeBorder, width: 1.5),
       ),
       child: selected
           ? const Icon(
