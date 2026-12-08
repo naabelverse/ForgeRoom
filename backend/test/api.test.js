@@ -253,7 +253,9 @@ test('request-otp logs password_reset_request only after the email is sent', asy
     assert.deepEqual(events.map((e) => [e.type, e.label]), [['password_reset_request', 'a***@gmail.com']]);
   } finally {
     [User.findOne, Otp.deleteMany, Otp.hashCode, Otp.create, global.fetch] = orig;
-    [process.env.RESEND_API_KEY, process.env.MAIL_FROM] = env;
+    ['RESEND_API_KEY', 'MAIL_FROM'].forEach((k, i) => {
+      if (env[i] === undefined) delete process.env[k]; else process.env[k] = env[i];
+    });
   }
 });
 
