@@ -27,6 +27,8 @@ const auditActions = {
   'announcement.update': 'Edited an announcement',
   'announcement.delete': 'Deleted an announcement',
   'feedback.review': 'Reviewed feedback',
+  'style.hide': 'Hid style',
+  'style.show': 'Showed style',
 };
 
 /// Activity log: who did what, filterable by admin and action.

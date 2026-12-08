@@ -12,6 +12,7 @@ import 'admin/screens/designs_screen.dart';
 import 'admin/screens/feedback_screen.dart';
 import 'admin/screens/generations_screen.dart';
 import 'admin/screens/ikea_cache_screen.dart';
+import 'admin/screens/styles_screen.dart';
 import 'admin/screens/overview_screen.dart';
 import 'admin/screens/sign_in_screen.dart';
 import 'admin/screens/support_screen.dart';
@@ -120,6 +121,7 @@ class _AdminHomeState extends State<AdminHome> {
           OverviewScreen(onNavigate: _go, onAttention: _setBadges, onOpenDesignRatings: _openDesignRatings),
         AdminSection.users => const UsersScreen(),
         AdminSection.designs => const DesignsScreen(),
+        AdminSection.styles => const StylesScreen(),
         AdminSection.announcements => const AnnouncementsScreen(),
         AdminSection.feedback => FeedbackScreen(designTab: _feedbackDesignTab),
         AdminSection.support => const SupportScreen(),
