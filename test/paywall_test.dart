@@ -9,6 +9,7 @@ import 'package:forgeroom/models/billing.dart';
 import 'package:forgeroom/providers/design_flow_provider.dart';
 import 'package:forgeroom/screens/input_screen.dart';
 import 'package:forgeroom/services/auth_service.dart';
+import 'package:forgeroom/services/event_log.dart';
 import 'package:forgeroom/services/billing_service.dart';
 import 'package:forgeroom/utils/theme.dart';
 import 'package:forgeroom/widgets/paywall_sheet.dart';
@@ -41,6 +42,17 @@ Billing _pro(int remaining) => Billing(
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  tearDown(EventLog.reset);
+
+  testWidgets('showPaywall records paywall_open', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(builder: (c) => TextButton(onPressed: () => showPaywall(c, _free(0)), child: const Text('go'))),
+    ));
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    expect(EventLog.pending.single, {'type': 'paywall_open'});
+  });
 
   test('quotaLine copy', () {
     expect(quotaLine(_free(2)), '');

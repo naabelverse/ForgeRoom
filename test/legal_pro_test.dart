@@ -3,6 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:forgeroom/widgets/legal_content.dart';
 
 void main() {
+  test('Privacy discloses app activity logging', () {
+    final c = privacyClauses.firstWhere((c) => c.lead == 'What We Collect');
+    expect(c.body, contains('We keep it for 90 days to support and improve the app.'));
+  });
+
   testWidgets('legal content states the Pro refund policy and names Bayarcash', (tester) async {
     tester.view.physicalSize = const Size(1080, 20000);
     tester.view.devicePixelRatio = 1;

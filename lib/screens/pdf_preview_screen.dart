@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../models/design_report.dart';
 import '../services/design_pdf.dart';
+import '../services/event_log.dart';
 import '../utils/design_share_text.dart';
 import '../utils/theme.dart';
 import '../widgets/forge_button.dart';
@@ -76,6 +77,8 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
   }
 
   Future<void> _download() async {
+    EventLog.add('pdf_download',
+        label: widget.report.title, designId: widget.report.id);
     final bytes = await _pdf;
     if (kIsWeb) {
       await Printing.sharePdf(bytes: bytes, filename: _name);
