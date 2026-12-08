@@ -1,12 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import 'package:forgeroom/utils/price_format.dart';
+
 import '../../utils/constants.dart';
 import '../../utils/theme.dart';
 import '../admin_api.dart';
 import '../widgets/admin_shell.dart';
 import '../widgets/admin_table.dart';
 import '../widgets/admin_widgets.dart';
+
+/// "4.2 × 3.6 × 2.8 m" from the dimensions that are set; null when none are.
+String? sizeText(Map? dimensions) {
+  String n(num v) => v == v.roundToDouble() ? '${v.round()}' : '$v';
+  final parts = [
+    for (final k in const ['lengthM', 'widthM', 'heightM'])
+      if (dimensions?[k] is num) n(dimensions![k] as num),
+  ];
+  return parts.isEmpty ? null : '${parts.join(' × ')} m';
+}
 
 /// Designs: filter by style, room and date; detail shows the whole report.
 class DesignsScreen extends StatefulWidget {
@@ -232,6 +244,18 @@ class _DesignsScreenState extends State<DesignsScreen> with PagedList<DesignsScr
     final owner = d['userId'];
     final palette = (d['colorPalette'] as List? ?? const []).cast<Map>();
     final furniture = (d['furniture'] as List? ?? const []).cast<Map>();
+    final budget = (d['budgetRm'] as num?)?.toInt();
+    final size = sizeText(d['dimensions'] as Map?);
+    final rating = d['rating'] as Map?;
+    final reasons = (rating?['reasons'] as List? ?? const []).join(', ');
+    final comment = '${rating?['comment'] ?? ''}';
+    final chips = [
+      if (size != null) StateChip(size, ChipTone.neutral),
+      if (budget != null) StateChip('Budget ${formatRm(budget)}', ChipTone.neutral),
+      if (d['isFavourite'] == true) const StateChip('Favourite', ChipTone.neutral),
+      if (rating?['value'] == 'up') const StateChip('Rated up', ChipTone.ok),
+      if (rating?['value'] == 'down') StateChip('Rated down${reasons.isEmpty ? '' : ' · $reasons'}', ChipTone.warning),
+    ];
     return AdminCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         _image(d['generatedImageUrl'], 200),
@@ -239,6 +263,19 @@ class _DesignsScreenState extends State<DesignsScreen> with PagedList<DesignsScr
         Text('${d['title'] ?? 'Untitled'}', style: ForgeType.display(fontSize: 20, color: ForgeColors.ink)),
         Text([d['roomType'], d['style']].whereType<String>().join(' · '),
             style: ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft)),
+        if (chips.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Wrap(spacing: 6, runSpacing: 6, children: chips),
+        ],
+        if (comment.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(comment, style: ForgeType.ui(fontSize: 12, color: ForgeColors.inkSoft)),
+        ],
+        if ('${d['roomPhotoUrl'] ?? ''}'.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text('Room photo: saved, only the owner can see it',
+              style: ForgeType.ui(fontSize: 12, color: ForgeColors.inkSoft)),
+        ],
         const SizedBox(height: 14),
         DetailLine('Owner', owner is Map ? '${owner['name'] ?? ''} · ${owner['email'] ?? ''}' : ''),
         DetailLine('Created', fmtDate(d['createdAt'], pattern: 'd MMM yyyy, h:mm a')),
@@ -265,19 +302,7 @@ class _DesignsScreenState extends State<DesignsScreen> with PagedList<DesignsScr
           ],
           _bullets('Layout', d['layoutRecommendations']),
           _bullets('Decoration ideas', d['decorationIdeas']),
-          if (furniture.isNotEmpty) ...[
-            eyebrowText('Furniture'),
-            const SizedBox(height: 6),
-            for (final f in furniture)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(
-                  [f['name'], f['price'], f['retailer']].where((v) => v != null && '$v'.isNotEmpty).join(' · '),
-                  style: ForgeType.ui(fontSize: 13, color: ForgeColors.ink),
-                ),
-              ),
-            const SizedBox(height: 10),
-          ],
+          if (furniture.isNotEmpty) ..._furniture(furniture, budget),
         ],
         const Divider(height: 24, color: ForgeColors.line),
         Align(
@@ -286,5 +311,64 @@ class _DesignsScreenState extends State<DesignsScreen> with PagedList<DesignsScr
         ),
       ]),
     );
+  }
+
+  List<Widget> _furniture(List<Map> furniture, int? budget) {
+    final prices = [for (final f in furniture) f['price'] as String?];
+    final total = formatEstimatedTotal(prices);
+    final sum = prices.fold<double>(0, (a, p) => a + (parsePrice(p) ?? 0));
+    final heading = total == null
+        ? 'Furniture'
+        : budget == null
+            ? 'Furniture · $total'
+            : 'Furniture · $total of ${formatRm(budget)}';
+    return [
+      eyebrowText(heading),
+      if (total != null && budget != null && budget > 0) ...[
+        const SizedBox(height: 6),
+        LinearProgressIndicator(
+          value: (sum / budget).clamp(0, 1).toDouble(),
+          minHeight: 4,
+          color: sum > budget ? ForgeColors.clay : ForgeColors.ink,
+          backgroundColor: ForgeColors.chalk,
+        ),
+      ],
+      const SizedBox(height: 8),
+      for (final f in furniture)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: Image.network(
+                '${f['imageUrl'] ?? ''}',
+                width: 34,
+                height: 34,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(width: 34, height: 34, color: ForgeColors.chalk),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('${f['name'] ?? ''}',
+                    style: ForgeType.ui(fontSize: 13, color: ForgeColors.ink, fontWeight: FontWeight.w600)),
+                Text(
+                  [
+                    if ('${f['price'] ?? ''}'.isNotEmpty) showPrice('${f['price']}'),
+                    if ('${f['retailer'] ?? ''}'.isNotEmpty) '${f['retailer']}',
+                  ].join(' · '),
+                  style: ForgeType.ui(fontSize: 12, color: ForgeColors.inkSoft),
+                ),
+                if ((f['alternatives'] as List?)?.isNotEmpty ?? false)
+                  Text('${(f['alternatives'] as List).length} alternatives',
+                      style: ForgeType.ui(fontSize: 12, color: ForgeColors.inkSoft)),
+              ]),
+            ),
+            if (f['bought'] == true) const StateChip('Bought', ChipTone.ok),
+          ]),
+        ),
+      const SizedBox(height: 10),
+    ];
   }
 }
