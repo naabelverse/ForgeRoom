@@ -36,14 +36,20 @@ class _FunnelCardState extends State<FunnelCard> {
     _load();
   }
 
+  int _req = 0;
+
   Future<void> _load() async {
-    setState(() => _error = null);
+    final id = ++_req;
+    setState(() {
+      _error = null;
+      _data = null;
+    });
     try {
       final data =
           await context.read<AdminApi>().get('/api/admin/funnel', {'month': DateFormat('yyyy-MM').format(_month)});
-      if (mounted) setState(() => _data = data);
+      if (mounted && id == _req) setState(() => _data = data);
     } on AdminApiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted && id == _req) setState(() => _error = e.message);
     }
   }
 
@@ -74,7 +80,7 @@ class _FunnelCardState extends State<FunnelCard> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (_error != null) ErrorPanel(message: _error!, onRetry: _load),
         if (d == null && _error == null) const LoadingPanel(),
-        if (d != null) ...[
+        if (d != null && _error == null) ...[
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             for (var i = 0; i < 4; i++)
               Expanded(
