@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forgeroom/admin/screens/designs_screen.dart';
+import 'package:forgeroom/utils/theme.dart';
 import 'package:http/testing.dart';
 
 import 'admin_test_utils.dart';
@@ -56,8 +57,9 @@ void main() {
     expect(find.textContaining('Rated down'), findsOneWidget);
     expect(find.textContaining('Too dark'), findsOneWidget);
     expect(find.text('Needs light'), findsOneWidget);
-    expect(find.textContaining('RM 1,691'), findsOneWidget);
-    expect(find.textContaining('RM 3,000'), findsWidgets);
+    expect(find.text('FURNITURE · RM 1,691 OF RM 3,000'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    expect(tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).color, ForgeColors.ink);
     expect(find.text('Bought'), findsOneWidget);
     expect(find.text('2 alternatives'), findsOneWidget);
   });
@@ -73,6 +75,34 @@ void main() {
     expect(find.textContaining('Rated'), findsNothing);
     expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(find.text('FURNITURE'), findsOneWidget);
+  });
+
+  testWidgets('total-only heading has no bar, one alternative is singular, zero budget is no budget', (tester) async {
+    await _open(tester, {
+      'budgetRm': 0,
+      'furniture': [
+        {
+          'name': 'Sofa',
+          'price': 'RM1,299',
+          'alternatives': [{}]
+        },
+      ],
+    });
+    expect(find.text('FURNITURE · RM 1,299'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.textContaining('Budget'), findsNothing);
+    expect(find.text('1 alternative'), findsOneWidget);
+  });
+
+  testWidgets('over budget colours the bar', (tester) async {
+    await _open(tester, {
+      'budgetRm': 1000,
+      'furniture': [
+        {'name': 'Sofa', 'price': 'RM1,691'}
+      ],
+    });
+    expect(find.text('FURNITURE · RM 1,691 OF RM 1,000'), findsOneWidget);
+    expect(tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).color, ForgeColors.clay);
   });
 
   test('sizeText', () {

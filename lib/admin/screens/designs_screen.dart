@@ -244,7 +244,8 @@ class _DesignsScreenState extends State<DesignsScreen> with PagedList<DesignsScr
     final owner = d['userId'];
     final palette = (d['colorPalette'] as List? ?? const []).cast<Map>();
     final furniture = (d['furniture'] as List? ?? const []).cast<Map>();
-    final budget = (d['budgetRm'] as num?)?.toInt();
+    final rawBudget = (d['budgetRm'] as num?)?.toInt();
+    final budget = rawBudget != null && rawBudget > 0 ? rawBudget : null;
     final size = sizeText(d['dimensions'] as Map?);
     final rating = d['rating'] as Map?;
     final reasons = (rating?['reasons'] as List? ?? const []).join(', ');
@@ -329,7 +330,7 @@ class _DesignsScreenState extends State<DesignsScreen> with PagedList<DesignsScr
         LinearProgressIndicator(
           value: (sum / budget).clamp(0, 1).toDouble(),
           minHeight: 4,
-          color: sum > budget ? ForgeColors.clay : ForgeColors.ink,
+          color: checkBudget(budget, prices)?.over ?? false ? ForgeColors.clay : ForgeColors.ink,
           backgroundColor: ForgeColors.chalk,
         ),
       ],
@@ -340,13 +341,15 @@ class _DesignsScreenState extends State<DesignsScreen> with PagedList<DesignsScr
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(6),
-              child: Image.network(
-                '${f['imageUrl'] ?? ''}',
-                width: 34,
-                height: 34,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(width: 34, height: 34, color: ForgeColors.chalk),
-              ),
+              child: '${f['imageUrl'] ?? ''}'.isEmpty
+                  ? Container(width: 34, height: 34, color: ForgeColors.chalk)
+                  : Image.network(
+                      '${f['imageUrl']}',
+                      width: 34,
+                      height: 34,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(width: 34, height: 34, color: ForgeColors.chalk),
+                    ),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -361,7 +364,8 @@ class _DesignsScreenState extends State<DesignsScreen> with PagedList<DesignsScr
                   style: ForgeType.ui(fontSize: 12, color: ForgeColors.inkSoft),
                 ),
                 if ((f['alternatives'] as List?)?.isNotEmpty ?? false)
-                  Text('${(f['alternatives'] as List).length} alternatives',
+                  Text(
+                      '${(f['alternatives'] as List).length} alternative${(f['alternatives'] as List).length == 1 ? '' : 's'}',
                       style: ForgeType.ui(fontSize: 12, color: ForgeColors.inkSoft)),
               ]),
             ),
