@@ -407,3 +407,38 @@ test('an OpenAI "no credits" answer is logged with errorCode openai_credits', as
   }
   assert.deepEqual(rows.map((r) => [r.kind, r.ok, r.errorCode]), [['image', false, 'openai_credits'], ['image', false, undefined]]);
 });
+
+// ---- admin Settings: monthly AI budget ----
+const withSpend = async (fn) => {
+  const orig = ApiUsage.aggregate;
+  let calls = 0;
+  ApiUsage.aggregate = async () => (calls++, [{ _id: 'image', n: 100 }]); // $4.50
+  try { await fn(() => calls); } finally { ApiUsage.aggregate = orig; }
+};
+
+test('generations is blocked with ai_budget once the budget is reached', () => withSpend(async () => {
+  settings = { aiBudget: 4.5 };
+  const res = await gen();
+  const text = await res.text();
+  assert.equal(res.status, 503);
+  assert.equal(JSON.parse(text).code, 'ai_budget');
+  assert.ok(!text.includes('4.5'));
+  assert.equal(created.length, 0);
+}));
+
+test('generations runs under the budget', () => withSpend(async () => {
+  settings = { aiBudget: 4.51 };
+  assert.equal((await gen()).status, 201);
+}));
+
+test('generations ignores a budget that is off', () => withSpend(async (calls) => {
+  settings = { aiBudget: null };
+  assert.equal((await gen()).status, 201);
+  assert.equal(calls(), 0);
+}));
+
+test('admins are blocked by the budget too', () => withSpend(async () => {
+  role = 'admin';
+  settings = { aiBudget: 1 };
+  assert.equal((await gen()).status, 503);
+}));

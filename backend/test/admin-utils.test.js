@@ -213,3 +213,24 @@ test('compareVersions orders by numeric parts, build number last', () => {
   assert.deepEqual(sorted, ['1.1.0', '1.0.10+3', '1.0.10+2', '1.0.9+5', '1.0.0+9']);
   assert.equal(compareVersions('1.0', '1.0.0'), 0);
 });
+
+test('budget item: none when off or under 80%', () => {
+  const find = (o) => buildAttention({ now: new Date('2026-12-08T04:00:00Z'), ...o }).find((i) => i.key === 'budget');
+  assert.equal(find({ aiCost: 50 }), undefined);
+  assert.equal(find({ aiCost: 7.9, aiBudget: 10 }), undefined);
+});
+
+test('budget item: warning at 80%', () => {
+  const it = buildAttention({ aiCost: 8.4, aiBudget: 10, now: new Date('2026-12-08T04:00:00Z') }).find((i) => i.key === 'budget');
+  assert.equal(it.level, 'warning');
+  assert.equal(it.title, 'AI budget at 84%');
+  assert.equal(it.body, '$8.40 of $10.00 estimated this month.');
+  assert.equal(it.meta, 'Settings');
+});
+
+test('budget item: critical at 100%', () => {
+  const it = buildAttention({ aiCost: 10, aiBudget: 10, now: new Date('2026-12-08T04:00:00Z') }).find((i) => i.key === 'budget');
+  assert.equal(it.level, 'critical');
+  assert.equal(it.title, 'AI budget reached');
+  assert.match(it.body, /1 Jan/);
+});

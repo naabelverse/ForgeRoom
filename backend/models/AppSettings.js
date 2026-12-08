@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 
 // One document (_id 'app'): switches the admin console's Settings page edits.
 // Quotas and price stay in utils/billing.js because the Terms promise them.
-const DEFAULTS = { aiPaused: false, pauseMessage: '', imageQuality: 'low', alertsOn: true, alertState: {}, lastAlert: null, hiddenStyles: [] };
+const DEFAULTS = { aiPaused: false, pauseMessage: '', imageQuality: 'low', alertsOn: true, aiBudget: null, alertState: {}, lastAlert: null, hiddenStyles: [] };
 const IMAGE_QUALITIES = ['low', 'medium'];
 
 const appSettingsSchema = new mongoose.Schema(
@@ -11,6 +11,8 @@ const appSettingsSchema = new mongoose.Schema(
     aiPaused: { type: Boolean, default: false },
     pauseMessage: { type: String, default: '', maxlength: 200 },
     imageQuality: { type: String, enum: IMAGE_QUALITIES, default: 'low' },
+    // Monthly AI spend cap in USD (estimated); null = no cap. New designs stop once reached.
+    aiBudget: { type: Number, default: null, min: 0.01, max: 1000 },
     // Alert emails (utils/alerts.js): on/off, the level last emailed per alert
     // key ({ renders: 'critical' }), and the newest email sent.
     alertsOn: { type: Boolean, default: true },

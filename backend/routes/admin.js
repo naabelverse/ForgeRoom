@@ -464,18 +464,6 @@ const top5 = (field) => Design.aggregate([
 const klDay = { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: TZ } };
 const hasRender = { $gt: [{ $strLenCP: { $ifNull: ['$generatedImageUrl', ''] } }, 0] };
 
-// Calls per kind this KL month (ok, non-cached), for the budget card.
-async function monthCalls(now) {
-  const { start, end } = monthRange(klMonth(now));
-  const rows = await ApiUsage.aggregate([
-    { $match: { createdAt: { $gte: start, $lt: end }, ok: true, cached: { $ne: true } } },
-    { $group: { _id: '$kind', n: { $sum: 1 } } },
-  ]);
-  const by = { vlm: 0, llm: 0, image: 0, ikea: 0 };
-  for (const r of rows) by[r._id] = r.n;
-  return by;
-}
-
 // GET /stats?days=7|30|90 (default 30)
 router.get('/stats', wrap(async (req, res) => {
   const days = [7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 30;
@@ -516,7 +504,7 @@ router.get('/stats', wrap(async (req, res) => {
     // ponytail: newest 20 open only, so the sidebar badge tops out at 20.
     SupportMessage.find({ resolvedAt: null }).populate(...OWNER).sort({ createdAt: -1 }).limit(20).lean(),
     count(ApiUsage, { kind: 'image', ok: false, backfilled: { $ne: true }, createdAt: { $gte: dayAgo } }),
-    monthCalls(now),
+    ApiUsage.monthCalls(klMonth(now)),
     count(User, { proUntil: { $gt: now } }),
     // ponytail: loads every rated design; switch to $group if ratings pass ~10k
     Design.find(RATED).select('style rating').lean(),
@@ -555,7 +543,8 @@ router.get('/stats', wrap(async (req, res) => {
     latestDesigns,
     comments,
     attention: buildAttention({ lowFeedback, openSupport, failedRenders24h, ikeaUsed: calls.ikea, openaiCreditsOut,
-      aiPaused: settings.aiPaused, pauseMessage: settings.pauseMessage, now }),
+      aiPaused: settings.aiPaused, pauseMessage: settings.pauseMessage,
+      aiCost: estimateCost(calls), aiBudget: settings.aiBudget, now }),
     budget: {
       month: klMonth(now),
       claudeCalls: calls.vlm + calls.llm,
@@ -791,9 +780,11 @@ const settingsBody = async (s) => ({
     pauseMessage: s.pauseMessage,
     imageQuality: s.imageQuality,
     alertsOn: s.alertsOn,
+    aiBudget: s.aiBudget ?? null,
     lastAlert: s.lastAlert?.at ? s.lastAlert : null,
     updatedAt: s.updatedAt || null,
   },
+  aiCost: estimateCost(await ApiUsage.monthCalls(klMonth())),
   alertRecipients: await alerts.adminEmails(),
   plan: { freeQuota: FREE_QUOTA, proQuota: PRO_QUOTA, price: PRICE, passDays: PASS_MS / 86400000 },
 });
@@ -805,7 +796,7 @@ router.get('/settings', wrap(async (_req, res) => {
 
 // PATCH /settings { aiPaused?, pauseMessage?, imageQuality?, alertsOn? }
 router.patch('/settings', wrap(async (req, res) => {
-  const { aiPaused, pauseMessage, imageQuality, alertsOn } = req.body || {};
+  const { aiPaused, pauseMessage, imageQuality, alertsOn, aiBudget } = req.body || {};
   const update = {};
   if (aiPaused !== undefined) {
     if (typeof aiPaused !== 'boolean') return res.status(400).json({ error: 'aiPaused must be true or false' });
@@ -814,6 +805,12 @@ router.patch('/settings', wrap(async (req, res) => {
   if (alertsOn !== undefined) {
     if (typeof alertsOn !== 'boolean') return res.status(400).json({ error: 'alertsOn must be true or false' });
     update.alertsOn = alertsOn;
+  }
+  if (aiBudget !== undefined) {
+    const ok = aiBudget === null || (typeof aiBudget === 'number' && Number.isFinite(aiBudget)
+      && aiBudget >= 0.01 && aiBudget <= 1000 && Math.abs(aiBudget * 100 - Math.round(aiBudget * 100)) < 1e-6);
+    if (!ok) return res.status(400).json({ error: 'aiBudget must be empty or an amount from 0.01 to 1000' });
+    update.aiBudget = aiBudget;
   }
   if (pauseMessage !== undefined) {
     if (typeof pauseMessage !== 'string' || pauseMessage.trim().length > 200) {
@@ -833,6 +830,7 @@ router.patch('/settings', wrap(async (req, res) => {
   if ('aiPaused' in update) parts.push(update.aiPaused ? 'AI designs paused' : 'AI designs on');
   if ('imageQuality' in update) parts.push(`render quality ${update.imageQuality}`);
   if ('pauseMessage' in update) parts.push('pause message edited');
+  if ('aiBudget' in update) parts.push(update.aiBudget === null ? 'AI budget off' : `AI budget set to $${update.aiBudget.toFixed(2)}`);
   if ('alertsOn' in update) parts.push(update.alertsOn ? 'alert emails on' : 'alert emails off');
   audit(req, 'settings.update', 'settings', 'app', parts.join(', '));
   res.json(await settingsBody({ ...AppSettings.DEFAULTS, ...saved }));

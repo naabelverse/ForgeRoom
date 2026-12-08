@@ -777,7 +777,9 @@ test('users list rows carry last active fields', async () => {
 
 test('settings: read with defaults, validated partial update, audited', async () => {
   const AppSettings = require('../models/AppSettings');
-  const orig = [AppSettings.current, AppSettings.findByIdAndUpdate, User.find];
+  const ApiUsage = require('../models/ApiUsage');
+  const orig = [AppSettings.current, AppSettings.findByIdAndUpdate, User.find, ApiUsage.aggregate];
+  ApiUsage.aggregate = async () => [];
   let update = null;
   AppSettings.current = async () => ({ ...AppSettings.DEFAULTS });
   User.find = () => chainOf([{ email: 'admin@example.com' }]);
@@ -786,8 +788,9 @@ test('settings: read with defaults, validated partial update, audited', async ()
   try {
     const got = await (await call('GET', '/api/admin/settings')).json();
     assert.deepEqual(got.settings, {
-      aiPaused: false, pauseMessage: '', imageQuality: 'low', alertsOn: true, lastAlert: null, updatedAt: null,
+      aiPaused: false, pauseMessage: '', imageQuality: 'low', alertsOn: true, aiBudget: null, lastAlert: null, updatedAt: null,
     });
+    assert.equal(got.aiCost, 0);
     assert.deepEqual(got.alertRecipients, ['admin@example.com']);
     assert.deepEqual(got.plan, { freeQuota: 2, proQuota: 25, price: '9.90', passDays: 30 });
 
@@ -809,7 +812,38 @@ test('settings: read with defaults, validated partial update, audited', async ()
     assert.deepEqual(update, { alertsOn: false });
     assert.equal(audits.at(-1).summary, 'alert emails off');
   } finally {
-    [AppSettings.current, AppSettings.findByIdAndUpdate, User.find] = orig;
+    [AppSettings.current, AppSettings.findByIdAndUpdate, User.find, ApiUsage.aggregate] = orig;
+  }
+});
+
+test('PATCH /settings validates aiBudget and audits it', async () => {
+  const ApiUsage = require('../models/ApiUsage');
+  const AppSettings = require('../models/AppSettings');
+  const orig = [AppSettings.current, AppSettings.findByIdAndUpdate, User.find, ApiUsage.aggregate];
+  let update = null;
+  AppSettings.current = async () => ({ ...AppSettings.DEFAULTS, aiBudget: 10 });
+  User.find = () => chainOf([]);
+  ApiUsage.aggregate = async () => [{ _id: 'image', n: 100 }];
+  AppSettings.findByIdAndUpdate = (_id, u) => ((update = u), { lean: async () => ({ _id, ...u }) });
+  audits.length = 0;
+  try {
+    for (const bad of ['10', 0, -1, 10.005, 1000.01]) {
+      assert.equal((await call('PATCH', '/api/admin/settings', { aiBudget: bad })).status, 400, String(bad));
+    }
+    assert.equal(update, null);
+    const res = await call('PATCH', '/api/admin/settings', { aiBudget: 10 });
+    assert.equal(res.status, 200);
+    assert.deepEqual(update, { aiBudget: 10 });
+    assert.equal(audits.at(-1).summary, 'AI budget set to $10.00');
+    assert.equal((await res.json()).settings.aiBudget, 10);
+    await call('PATCH', '/api/admin/settings', { aiBudget: null });
+    assert.deepEqual(update, { aiBudget: null });
+    assert.equal(audits.at(-1).summary, 'AI budget off');
+    const got = await (await call('GET', '/api/admin/settings')).json();
+    assert.equal(got.settings.aiBudget, 10);
+    assert.equal(got.aiCost, 4.5);
+  } finally {
+    [AppSettings.current, AppSettings.findByIdAndUpdate, User.find, ApiUsage.aggregate] = orig;
   }
 });
 

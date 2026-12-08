@@ -4,6 +4,7 @@ const IkeaCache = require('../models/IkeaCache');
 const ApiUsage = require('../models/ApiUsage');
 const Generation = require('../models/Generation');
 const AppSettings = require('../models/AppSettings');
+const { estimateCost, klMonth } = require('../utils/admin');
 const { getBilling } = require('../utils/plan');
 const { withUserLock } = require('../utils/userLock');
 const { STEP_LIMITS, TICKET_MS } = require('../utils/billing');
@@ -362,6 +363,10 @@ router.post('/generations', async (req, res) => {
     const settings = await AppSettings.current();
     if (settings.aiPaused) {
       return res.status(503).json({ error: settings.pauseMessage || PAUSED_MESSAGE, code: 'ai_paused' });
+    }
+    // ponytail: not atomic; designs already running can pass the budget by a few cents.
+    if (settings.aiBudget != null && estimateCost(await ApiUsage.monthCalls(klMonth())) >= settings.aiBudget) {
+      return res.status(503).json({ error: PAUSED_MESSAGE, code: 'ai_budget' });
     }
     const out = await withUserLock(req.userId, async () => {
       const billing = await getBilling(req.user);

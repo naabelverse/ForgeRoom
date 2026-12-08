@@ -1,7 +1,7 @@
 const ApiUsage = require('../models/ApiUsage');
 const User = require('../models/User');
 const AppSettings = require('../models/AppSettings');
-const { buildAttention, klMonth, monthRange } = require('./admin');
+const { buildAttention, estimateCost, klMonth, monthRange } = require('./admin');
 const { sendEmail } = require('./mailer');
 
 // Alert emails: every hour the server checks the Overview's system alerts and
@@ -24,12 +24,15 @@ async function openaiCreditsOut(now) {
 // The Overview's system items (renders, OpenAI, IKEA, Anthropic key) for now.
 async function systemAlerts(now) {
   const { start, end } = monthRange(klMonth(now));
-  const [failedRenders24h, ikeaUsed, creditsOut] = await Promise.all([
+  const settings = await AppSettings.current();
+  const [failedRenders24h, ikeaUsed, creditsOut, calls] = await Promise.all([
     ApiUsage.countDocuments({ kind: 'image', ok: false, backfilled: { $ne: true }, createdAt: { $gte: new Date(now - DAY_MS) } }),
     ApiUsage.countDocuments({ kind: 'ikea', ok: true, cached: { $ne: true }, createdAt: { $gte: start, $lt: end } }),
     openaiCreditsOut(now),
+    settings.aiBudget != null ? ApiUsage.monthCalls(klMonth(now)) : null, // only needed with a budget
   ]);
-  return buildAttention({ failedRenders24h, ikeaUsed, openaiCreditsOut: creditsOut, now })
+  const aiCost = calls ? estimateCost(calls) : 0;
+  return buildAttention({ failedRenders24h, ikeaUsed, openaiCreditsOut: creditsOut, aiCost, aiBudget: settings.aiBudget, now })
     .filter((i) => i.kind === 'system');
 }
 
@@ -102,4 +105,4 @@ function startAlerts() {
   setInterval(run, HOUR_MS).unref();
 }
 
-module.exports = { checkAlerts, pickAlerts, alertEmail, sendAlert, adminEmails, openaiCreditsOut, startAlerts };
+module.exports = { checkAlerts, pickAlerts, alertEmail, sendAlert, adminEmails, openaiCreditsOut, systemAlerts, startAlerts };

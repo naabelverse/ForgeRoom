@@ -115,7 +115,7 @@ const SUPPORT_TOPICS = { design: 'Design', bug: 'Bug', idea: 'Suggestion' };
 
 function buildAttention({
   lowFeedback = [], openSupport = [], failedRenders24h = 0, ikeaUsed = 0, openaiCreditsOut = false, aiPaused = false,
-  pauseMessage = '', now = new Date(),
+  pauseMessage = '', aiCost = 0, aiBudget = null, now = new Date(),
 }) {
   const items = [];
   if (openaiCreditsOut) {
@@ -182,6 +182,21 @@ function buildAttention({
       key: 'paused',
       title: 'AI designs are paused',
       body: `Users can't start new designs.${pauseMessage ? ` Message shown: "${pauseMessage}"` : ''}`,
+      meta: 'Settings',
+      action: 'Open Settings',
+    });
+  }
+  if (aiBudget != null && aiCost >= aiBudget * 0.8) {
+    const pct = Math.floor((aiCost / aiBudget) * 100);
+    const reached = aiCost >= aiBudget;
+    items.push({
+      level: reached ? 'critical' : 'warning',
+      kind: 'system',
+      key: 'budget',
+      title: reached ? 'AI budget reached' : `AI budget at ${pct}%`,
+      body: reached
+        ? `New designs are blocked until ${shortDate(monthRange(klMonth(now)).end)} or until the budget is raised.`
+        : `$${aiCost.toFixed(2)} of $${aiBudget.toFixed(2)} estimated this month.`,
       meta: 'Settings',
       action: 'Open Settings',
     });

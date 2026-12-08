@@ -101,3 +101,18 @@ test('checkAlerts ignores the AI pause', async () => {
     global.fetch = realFetch;
   }
 });
+
+test('systemAlerts includes the budget item', async () => {
+  const saved = [AppSettings.current, ApiUsage.countDocuments, ApiUsage.findOne, ApiUsage.aggregate];
+  AppSettings.current = async () => ({ ...AppSettings.DEFAULTS, aiBudget: 1 });
+  ApiUsage.countDocuments = async () => 0;
+  ApiUsage.findOne = () => ({ lean: async () => null });
+  ApiUsage.aggregate = async () => [{ _id: 'image', n: 100 }];
+  try {
+    const items = await require('../utils/alerts').systemAlerts(new Date('2026-12-08T04:00:00Z'));
+    const b = items.find((i) => i.key === 'budget');
+    assert.equal(b.level, 'critical');
+  } finally {
+    [AppSettings.current, ApiUsage.countDocuments, ApiUsage.findOne, ApiUsage.aggregate] = saved;
+  }
+});
