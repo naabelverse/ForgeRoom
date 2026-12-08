@@ -15,7 +15,8 @@ const Announcement = require('../models/Announcement');
 const Design = require('../models/Design');
 const Image = require('../models/Image');
 const Feedback = require('../models/Feedback');
-const { pageParams } = require('../utils/admin');
+const AppEvent = require('../models/AppEvent');
+const { pageParams, klDates, klMidnight } = require('../utils/admin');
 
 const ADMIN_ID = '64b0000000000000000000a1';
 const OTHER_ID = '64b0000000000000000000b2';
@@ -857,5 +858,47 @@ test('styles: list with counts, hide/show, guards, audited', async () => {
     assert.deepEqual((await again.json()).hidden, [names[0]]);
   } finally {
     [AppSettings.current, AppSettings.findByIdAndUpdate, Design.aggregate] = orig;
+  }
+});
+
+test('app activity summary: counts, 30 filled days of distinct users, platforms, android versions, 7-day groups', async () => {
+  const OTHER_ID2 = '64b0000000000000000000c3';
+  const today = klDates(1)[0];
+  let dailyPipeline = null;
+  const orig = [User.countDocuments, User.aggregate, AppEvent.aggregate];
+  const midnight = klMidnight(today).getTime();
+  User.countDocuments = async (f) => {
+    if (!f.lastActiveAt) return 20;
+    const t = f.lastActiveAt.$gte.getTime();
+    return t === midnight ? 3 : t < Date.now() - 20 * 86400000 ? 8 : 5; // today / 30 days / 7 days
+  };
+  AppEvent.aggregate = async (p) => {
+    if (p[0].$match.type === 'active') {
+      dailyPipeline = p;
+      return [{ _id: today, n: 2 }];
+    }
+    return [
+      { _id: 'ikea_tap', n: 4, users: [] }, { _id: 'share_text', n: 1, users: [] }, { _id: 'share_pdf', n: 2, users: [] },
+      { _id: 'app_error', n: 3, users: [OTHER_ID, null, OTHER_ID2] }, { _id: 'login_failed', n: 2, users: [] },
+    ];
+  };
+  User.aggregate = async () => [
+    { _id: { p: 'web', v: '1.0.0+1' }, n: 5 }, { _id: { p: 'android', v: '1.0.0+1' }, n: 2 },
+    { _id: { p: 'android', v: '1.0.1+2' }, n: 1 }, { _id: { p: '', v: '' }, n: 1 },
+  ];
+  try {
+    const b = await (await call('GET', '/api/admin/app-activity/summary')).json();
+    assert.deepEqual([b.activeToday, b.active7, b.active30, b.totalUsers], [3, 5, 8, 20]);
+    assert.equal(b.dailyActive.length, 30);
+    assert.deepEqual(b.dailyActive.at(-1), { day: today, n: 2 });
+    assert.equal(b.dailyActive[0].n, 0);
+    assert.deepEqual(Object.keys(dailyPipeline[1].$group._id).sort(), ['day', 'userId']); // distinct users
+    assert.deepEqual(b.platforms, { web: 5, android: 3, ios: 0, unknown: 1 });
+    assert.deepEqual(b.versions, [{ version: '1.0.1+2', n: 1 }, { version: '1.0.0+1', n: 2 }]);
+    assert.deepEqual(b.features, { ikea_tap: 4, pdf_download: 0, share: 3, paywall_open: 0 });
+    assert.deepEqual(b.errors, { count: 3, users: 2 });
+    assert.deepEqual(b.security, { login_failed: 2, password_reset_request: 0, account_deleted: 0 });
+  } finally {
+    [User.countDocuments, User.aggregate, AppEvent.aggregate] = orig;
   }
 });

@@ -289,7 +289,26 @@ function buildStyleRows(names, groups) {
   });
 }
 
+// One {day, n} per date, in date order; 0 where rows has no entry.
+function fillDays(dates, rows) {
+  const by = new Map(rows.map((r) => [r._id, r.n]));
+  return dates.map((day) => ({ day, n: by.get(day) || 0 }));
+}
+
+// Numeric compare of '1.0.10+2'-style versions (split on . and +); missing part = 0.
+function compareVersions(a, b) {
+  const pa = String(a).split(/[.+]/).map(Number);
+  const pb = String(b).split(/[.+]/).map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] || 0) - (pb[i] || 0);
+    if (d) return d;
+  }
+  return 0;
+}
+
 module.exports = {
+  fillDays,
+  compareVersions,
   buildStyleRows,
   SUPPORT_TOPICS,
   describeGeneration,

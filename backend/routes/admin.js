@@ -11,6 +11,7 @@ const ApiUsage = require('../models/ApiUsage');
 const IkeaCache = require('../models/IkeaCache');
 const Payment = require('../models/Payment');
 const Generation = require('../models/Generation');
+const AppEvent = require('../models/AppEvent');
 const AppSettings = require('../models/AppSettings');
 const mailer = require('../utils/mailer');
 const { TOPICS } = require('./support');
@@ -24,7 +25,7 @@ const alerts = require('../utils/alerts');
 const STYLE_NAMES = require('../data/styles.json');
 const {
   pageParams, isObjectId, searchRegex, parseImageId, describeGeneration, estimateCost, toCsv, buildAttention,
-  klDates, klMidnight, klMonth, klDayRange, monthRange, lastMonths, buildFunnel, buildStyleRows, TZ, IKEA_MONTHLY_QUOTA, ANTHROPIC_KEY_EXPIRES, SUPPORT_TOPICS,
+  klDates, klMidnight, fillDays, compareVersions, klMonth, klDayRange, monthRange, lastMonths, buildFunnel, buildStyleRows, TZ, IKEA_MONTHLY_QUOTA, ANTHROPIC_KEY_EXPIRES, SUPPORT_TOPICS,
 } = require('../utils/admin');
 
 // Admin console API. Mounted at /api/admin behind adminRequired (server.js),
@@ -691,6 +692,59 @@ router.get('/generations', wrap(async (req, res) => {
   const page = await list(Generation, filter, req.query, { populate: OWNER });
   const now = Date.now();
   res.json({ ...page, items: page.items.map((g) => ({ ...g, ...describeGeneration(g, now, TICKET_MS) })) });
+}));
+
+// ---- App activity ----
+
+const SHARE_TYPES = ['share_image', 'share_pdf', 'share_text'];
+const EVENT_TYPES = ['ikea_tap', 'pdf_download', 'paywall_open', 'app_error', 'login_failed', 'password_reset_request', 'account_deleted', ...SHARE_TYPES];
+
+// GET /app-activity/summary — active users, 30 daily-active days, platforms,
+// Android versions, 7-day feature/error/security counts.
+router.get('/app-activity/summary', wrap(async (req, res) => {
+  const now = Date.now();
+  const ago = (days) => new Date(now - days * 86400000);
+  const dates = klDates(30);
+  const [activeToday, active7, active30, totalUsers, daily, events, userRows] = await Promise.all([
+    User.countDocuments({ lastActiveAt: { $gte: klMidnight(dates[29]) } }),
+    User.countDocuments({ lastActiveAt: { $gte: ago(7) } }),
+    User.countDocuments({ lastActiveAt: { $gte: ago(30) } }),
+    User.countDocuments({}),
+    AppEvent.aggregate([
+      { $match: { type: 'active', createdAt: { $gte: klMidnight(dates[0]) } } },
+      { $group: { _id: { day: klDay, userId: '$userId' } } },
+      { $group: { _id: '$_id.day', n: { $sum: 1 } } },
+    ]),
+    AppEvent.aggregate([
+      { $match: { createdAt: { $gte: ago(7) }, type: { $in: EVENT_TYPES } } },
+      { $group: { _id: '$type', n: { $sum: 1 }, users: { $addToSet: '$userId' } } },
+    ]),
+    User.aggregate([
+      { $match: { lastActiveAt: { $gte: ago(30) } } },
+      { $group: { _id: { p: '$lastPlatform', v: '$lastAppVersion' }, n: { $sum: 1 } } },
+    ]),
+  ]);
+
+  const ev = Object.fromEntries(events.map((e) => [e._id, e]));
+  const n = (t) => ev[t]?.n || 0;
+  const platforms = { web: 0, android: 0, ios: 0, unknown: 0 };
+  const versions = {};
+  for (const { _id: { p, v }, n: c } of userRows) {
+    platforms[Object.hasOwn(platforms, p) && p ? p : 'unknown'] += c;
+    if (p === 'android' && v) versions[v] = (versions[v] || 0) + c;
+  }
+  res.json({
+    activeToday, active7, active30, totalUsers,
+    dailyActive: fillDays(dates, daily),
+    platforms,
+    versions: Object.entries(versions).map(([version, c]) => ({ version, n: c })).sort((a, b) => compareVersions(b.version, a.version)),
+    features: {
+      ikea_tap: n('ikea_tap'), pdf_download: n('pdf_download'),
+      share: SHARE_TYPES.reduce((s, t) => s + n(t), 0), paywall_open: n('paywall_open'),
+    },
+    errors: { count: n('app_error'), users: (ev.app_error?.users || []).filter(Boolean).length },
+    security: { login_failed: n('login_failed'), password_reset_request: n('password_reset_request'), account_deleted: n('account_deleted') },
+  });
 }));
 
 // ---- Settings ----
