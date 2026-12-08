@@ -699,7 +699,7 @@ router.get('/generations', wrap(async (req, res) => {
 const SHARE_TYPES = ['share_image', 'share_pdf', 'share_text'];
 const EVENT_TYPES = ['ikea_tap', 'pdf_download', 'paywall_open', 'app_error', 'login_failed', 'password_reset_request', 'account_deleted', ...SHARE_TYPES];
 
-// GET /app-activity/summary — active users, 30 daily-active days, platforms,
+// GET /app-activity/summary - active users, 30 daily-active days, platforms,
 // Android versions, 7-day feature/error/security counts.
 router.get('/app-activity/summary', wrap(async (req, res) => {
   const now = Date.now();
