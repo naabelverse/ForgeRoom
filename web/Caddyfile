@@ -23,6 +23,9 @@
 	# kept serving old icons. Always revalidate the page and the manifest.
 	@revalidate path / /index.html /manifest.json
 	header @revalidate Cache-Control "no-cache"
+	# The admin console (another origin) draws these style photos on its canvas, which needs CORS.
+	@styles path /styles/*
+	header @styles Access-Control-Allow-Origin "https://admin.forgeroom.naabel.com"
 	root * .
 	encode gzip
 	file_server {
