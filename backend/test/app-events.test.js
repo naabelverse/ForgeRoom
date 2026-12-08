@@ -21,7 +21,7 @@ test('myDay uses Malaysian time', () => {
   assert.equal(myDay(new Date('2026-12-08T16:00:00Z')), '2026-12-09');
 });
 
-test('logEvent truncates the label, adds client info, and never throws', () => {
+test('logEvent truncates the label, adds client info, and never throws', async () => {
   const docs = [];
   AppEvent.create = async (d) => docs.push(d);
   logEvent({ headers: { 'x-app-platform': 'web' } }, { type: 'design_saved', label: 'x'.repeat(300) });
@@ -33,6 +33,7 @@ test('logEvent truncates the label, adds client info, and never throws', () => {
   assert.doesNotThrow(() => logEvent(null, { type: 'account_deleted' }));
   AppEvent.create = async () => { throw new Error('async'); };
   assert.doesNotThrow(() => logEvent(null, { type: 'account_deleted' }));
+  await new Promise((r) => setImmediate(r)); // let the async rejection log
   console.error = err;
 });
 
