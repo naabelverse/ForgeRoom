@@ -24,8 +24,8 @@ const { deleteAccount } = require('../utils/deleteAccount');
 const alerts = require('../utils/alerts');
 const STYLE_NAMES = require('../data/styles.json');
 const {
-  pageParams, isObjectId, searchRegex, parseImageId, describeGeneration, estimateCost, toCsv, buildAttention,
-  klDates, klMidnight, fillDays, compareVersions, klMonth, klDayRange, monthRange, lastMonths, buildFunnel, buildStyleRows, TZ, IKEA_MONTHLY_QUOTA, ANTHROPIC_KEY_EXPIRES, SUPPORT_TOPICS,
+  pageParams, isObjectId, searchRegex, parseImageId, describeGeneration, estimateCost, COST, toCsv, buildAttention,
+  klDates, klMidnight, fillDays, activityKept, monthDays, dailyActive, compareVersions, klMonth, klDayRange, monthRange, lastMonths, buildFunnel, buildStyleRows, TZ, IKEA_MONTHLY_QUOTA, ANTHROPIC_KEY_EXPIRES, SUPPORT_TOPICS,
 } = require('../utils/admin');
 
 // Admin console API. Mounted at /api/admin behind adminRequired (server.js),
@@ -616,6 +616,112 @@ router.get('/usage', wrap(async (req, res) => {
     ikea: { used: byKind.ikea, cached, quota: IKEA_MONTHLY_QUOTA },
     recent,
     backfilledCount,
+  });
+}));
+
+// ---- Report ----
+
+// GET /report?month=YYYY-MM (default: this KL month) - that month's numbers
+// and the month before, for the monthly PDF. Real users only (no admins).
+router.get('/report', wrap(async (req, res) => {
+  const now = new Date();
+  const month = req.query.month || klMonth(now);
+  if (!monthRange(month) || month > klMonth(now)) {
+    return res.status(400).json({ error: 'month must be YYYY-MM, not in the future' });
+  }
+  const adminIds = await User.find({ role: 'admin' }).distinct('_id');
+
+  async function monthSummary(m) {
+    const { start, end } = monthRange(m);
+    const inMonth = { $gte: start, $lt: end };
+    const kept = activityKept(m, now);
+    const activeMatch = { $match: { type: 'active', userId: { $nin: adminIds }, createdAt: inMonth } };
+    const [newUsers, activeRows, activeCount, designs, calls, liked] = await Promise.all([
+      User.countDocuments({ role: { $ne: 'admin' }, createdAt: inMonth }),
+      kept ? AppEvent.aggregate([
+        activeMatch,
+        { $group: { _id: { day: klDay, userId: '$userId' } } },
+        { $group: { _id: '$_id.day', n: { $sum: 1 } } },
+      ]) : [],
+      kept ? AppEvent.aggregate([activeMatch, { $group: { _id: '$userId' } }, { $count: 'n' }]) : [],
+      Generation.countDocuments({ kind: 'design', status: 'counted', createdAt: inMonth }),
+      ApiUsage.monthCalls(m),
+      Design.aggregate([
+        { $match: { 'rating.ratedAt': inMonth } },
+        { $group: { _id: '$rating.value', n: { $sum: 1 } } },
+      ]),
+    ]);
+    const up = liked.find((r) => r._id === 'up')?.n || 0;
+    const rated = liked.reduce((t, r) => t + r.n, 0);
+    const { daily, avg } = dailyActive(activeRows, monthDays(m, now));
+    return {
+      calls,
+      up,
+      rated,
+      daily: kept ? daily : [],
+      stats: {
+        newUsers,
+        activeUsers: kept ? activeCount[0]?.n || 0 : null,
+        avgDailyActive: kept ? avg : null,
+        designs,
+        cost: estimateCost(calls),
+        likedPct: rated ? Math.round((up / rated) * 100) : null,
+      },
+    };
+  }
+
+  const current = monthRange(month);
+  const inMonth = { $gte: current.start, $lt: current.end };
+  const [cur, prev, uptime, fb, support, supportResolved, top, settings] = await Promise.all([
+    monthSummary(month),
+    monthSummary(lastMonths(month, 2)[0]),
+    ApiUsage.aggregate([
+      { $match: { createdAt: inMonth, backfilled: { $ne: true }, cached: { $ne: true } } },
+      { $group: { _id: null, n: { $sum: 1 }, ok: { $sum: { $cond: ['$ok', 1, 0] } }, ms: { $sum: { $ifNull: ['$ms', 0] } } } },
+    ]),
+    Feedback.aggregate([
+      { $match: { createdAt: inMonth } },
+      { $group: { _id: null, n: { $sum: 1 }, avg: { $avg: '$rating' } } },
+    ]),
+    SupportMessage.countDocuments({ createdAt: inMonth }),
+    SupportMessage.countDocuments({ createdAt: inMonth, resolvedAt: { $ne: null } }),
+    Design.aggregate([
+      { $match: { createdAt: inMonth } },
+      { $group: { _id: '$style', n: { $sum: 1 } } },
+      { $sort: { n: -1 } },
+      { $limit: 1 },
+    ]),
+    AppSettings.current(),
+  ]);
+
+  const live = uptime[0]?.n || 0;
+  const cost = {};
+  for (const k of Object.keys(COST)) cost[k] = Math.round(COST[k] * cur.calls[k] * 100) / 100;
+  const amount = settings.aiBudget ?? null;
+  res.json({
+    month,
+    generatedAt: now.toISOString(),
+    current: cur.stats,
+    previous: prev.stats,
+    daily: cur.daily,
+    ai: {
+      calls: cur.calls,
+      cost,
+      total: cur.stats.cost,
+      okRate: live ? Math.round((uptime[0].ok / live) * 1000) / 10 : null,
+      avgMs: live ? Math.round(uptime[0].ms / live) : null,
+    },
+    ratings: {
+      rated: cur.rated,
+      up: cur.up,
+      down: cur.rated - cur.up,
+      feedbackCount: fb[0]?.n || 0,
+      feedbackAvg: fb[0] ? Math.round(fb[0].avg * 10) / 10 : null,
+      support,
+      supportResolved,
+      topStyle: top[0] ? { name: top[0]._id, n: top[0].n } : null,
+    },
+    budget: amount === null ? null : { amount, pct: Math.floor((cur.stats.cost / amount) * 100) },
   });
 }));
 

@@ -69,6 +69,27 @@ function klDayRange(from, to) {
   return range;
 }
 
+// ---- Monthly report ----
+
+// AppEvent rows expire after 90 days, so older months have no activity numbers.
+const ACTIVITY_DAYS = 90;
+const activityKept = (month, now = new Date()) => monthRange(month).start >= now - ACTIVITY_DAYS * DAY_MS;
+
+// The KL dates of `month`, stopping at today for the current month.
+function monthDays(month, now = new Date()) {
+  const { start, end } = monthRange(month);
+  const last = new Date(Math.min(end.getTime() - 1, now.getTime()));
+  return klDates(Math.floor((last - start) / DAY_MS) + 1, last);
+}
+
+// rows [{ _id: 'YYYY-MM-DD', n }] over `days` -> { daily: [{ date, n }], avg } (avg: 1 decimal, null with no days).
+function dailyActive(rows, days) {
+  const by = new Map(rows.map((r) => [r._id, r.n]));
+  const daily = days.map((date) => ({ date, n: by.get(date) || 0 }));
+  const sum = daily.reduce((t, d) => t + d.n, 0);
+  return { daily, avg: days.length ? Math.round((sum / days.length) * 10) / 10 : null };
+}
+
 // ---- Usage backfill ----
 
 // Estimated ApiUsage rows for designs made before live logging began
@@ -322,6 +343,9 @@ function compareVersions(a, b) {
 }
 
 module.exports = {
+  activityKept,
+  monthDays,
+  dailyActive,
   fillDays,
   compareVersions,
   buildStyleRows,

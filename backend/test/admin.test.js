@@ -1066,3 +1066,98 @@ test('app activity summary: counts, 30 filled days of distinct users, platforms,
     [User.countDocuments, User.aggregate, AppEvent.aggregate, User.find] = orig;
   }
 });
+
+// ---- GET /report ----
+test('report rejects a bad or future month', async () => {
+  const { klMonth } = require('../utils/admin');
+  const next = `${klMonth().slice(0, 4) * 1 + 1}-01`;
+  for (const m of ['abc', '2026-13', next]) {
+    assert.equal((await call('GET', `/api/admin/report?month=${m}`)).status, 400, m);
+  }
+});
+
+// Stubs every model the report reads; returns the captured calls and a restore().
+function stubReport({ adminIds = [] } = {}) {
+  const SupportMessage = require('../models/SupportMessage');
+  const ApiUsage = require('../models/ApiUsage');
+  const Generation = require('../models/Generation');
+  const AppSettings = require('../models/AppSettings');
+  const models = [User, AppEvent, Design, Feedback, SupportMessage, ApiUsage, Generation];
+  const keys = ['find', 'countDocuments', 'aggregate', 'distinct'];
+  const saved = models.map((m) => keys.map((k) => m[k]));
+  const realCurrent = AppSettings.current;
+  const cap = { users: [], events: [] };
+  User.find = () => ({ distinct: async () => adminIds });
+  User.countDocuments = async (f) => (cap.users.push(f), 0);
+  AppEvent.aggregate = async (p) => (cap.events.push(p), []);
+  for (const m of [Design, Feedback, SupportMessage, ApiUsage]) m.aggregate = async () => [];
+  for (const m of [Design, Feedback, SupportMessage, Generation]) m.countDocuments = async () => 0;
+  AppSettings.current = async () => ({ ...AppSettings.DEFAULTS, aiBudget: null });
+  cap.restore = () => {
+    models.forEach((m, i) => keys.forEach((k, j) => { m[k] = saved[i][j]; }));
+    AppSettings.current = realCurrent;
+  };
+  return cap;
+}
+
+test('report on an empty month has nulls, not NaN', async () => {
+  const cap = stubReport();
+  try {
+    const { klMonth, monthDays } = require('../utils/admin');
+    const res = await call('GET', '/api/admin/report');
+    assert.equal(res.status, 200);
+    const b = await res.json();
+    assert.equal(b.month, klMonth());
+    assert.equal(b.current.likedPct, null);
+    assert.equal(b.ratings.feedbackAvg, null);
+    assert.equal(b.ratings.topStyle, null);
+    assert.equal(b.ai.okRate, null);
+    assert.equal(b.ai.avgMs, null);
+    assert.equal(b.budget, null);
+    assert.deepEqual(b.daily.map((d) => d.date), monthDays(klMonth(), new Date()));
+    assert.ok(b.daily.every((d) => d.n === 0));
+    assert.equal(b.current.avgDailyActive, 0);
+    assert.deepEqual(b.ai.calls, { vlm: 0, llm: 0, image: 0, ikea: 0 });
+    assert.equal(b.previous.designs, 0);
+  } finally {
+    cap.restore();
+  }
+});
+
+test('report of January compares with December', async () => {
+  const cap = stubReport();
+  try {
+    const { monthRange } = require('../utils/admin');
+    assert.equal((await call('GET', '/api/admin/report?month=2026-01')).status, 200);
+    const dec = monthRange('2025-12').start.getTime();
+    assert.ok(cap.users.some((f) => f.createdAt.$gte.getTime() === dec));
+  } finally {
+    cap.restore();
+  }
+});
+
+test('report leaves admins out', async () => {
+  const cap = stubReport({ adminIds: [ADMIN_ID] });
+  try {
+    assert.equal((await call('GET', '/api/admin/report')).status, 200);
+    assert.ok(cap.users.length >= 2);
+    for (const f of cap.users) assert.deepEqual(f.role, { $ne: 'admin' });
+    assert.ok(cap.events.length >= 1);
+    for (const p of cap.events) assert.deepEqual(p[0].$match.userId, { $nin: [ADMIN_ID] });
+  } finally {
+    cap.restore();
+  }
+});
+
+test('report of an old month has no activity', async () => {
+  const cap = stubReport();
+  try {
+    const b = await (await call('GET', '/api/admin/report?month=2026-01')).json();
+    assert.equal(b.current.activeUsers, null);
+    assert.equal(b.current.avgDailyActive, null);
+    assert.deepEqual(b.daily, []);
+    assert.equal(cap.events.length, 0);
+  } finally {
+    cap.restore();
+  }
+});

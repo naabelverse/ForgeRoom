@@ -1,7 +1,7 @@
 // Pure admin helpers (no server, no Mongo). Run: npm test
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { estimateCost, toCsv, buildAttention, klDates, monthRange, klDayRange, backfillRows, describeGeneration, lastMonths, buildFunnel, buildStyleRows, fillDays, compareVersions } = require('../utils/admin');
+const { estimateCost, toCsv, buildAttention, klDates, monthRange, klDayRange, backfillRows, describeGeneration, lastMonths, buildFunnel, buildStyleRows, fillDays, compareVersions, monthDays, dailyActive, activityKept } = require('../utils/admin');
 
 test('estimateCost prices each call kind', () => {
   assert.equal(estimateCost({ vlm: 10, llm: 10, image: 4, ikea: 50 }), 0.53);
@@ -233,4 +233,32 @@ test('budget item: critical at 100%', () => {
   assert.equal(it.level, 'critical');
   assert.equal(it.title, 'AI budget reached');
   assert.match(it.body, /1 Jan/);
+});
+
+test('monthDays stops at today in the current month', () => {
+  const d = monthDays('2026-12', new Date('2026-12-08T04:00:00Z'));
+  assert.equal(d.length, 8);
+  assert.equal(d.at(-1), '2026-12-08');
+  assert.equal(d[0], '2026-12-01');
+});
+
+test('monthDays covers a whole past month', () => {
+  const now = new Date('2026-12-08T04:00:00Z');
+  assert.equal(monthDays('2026-11', now).length, 30);
+  assert.equal(monthDays('2024-02', now).length, 29);
+});
+
+test('dailyActive fills gaps and averages', () => {
+  const { daily, avg } = dailyActive([{ _id: '2026-11-02', n: 4 }], ['2026-11-01', '2026-11-02', '2026-11-03']);
+  assert.equal(daily[0].n, 0);
+  assert.deepEqual(daily[1], { date: '2026-11-02', n: 4 });
+  assert.equal(avg, 1.3);
+  assert.equal(dailyActive([], []).avg, null);
+});
+
+test('activityKept is false for a month that starts more than 90 days back', () => {
+  const now = new Date('2026-12-08T04:00:00Z');
+  assert.equal(activityKept('2026-12', now), true);
+  assert.equal(activityKept('2026-10', now), true);
+  assert.equal(activityKept('2026-09', now), false);
 });
