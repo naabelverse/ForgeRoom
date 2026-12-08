@@ -150,9 +150,128 @@ A card on the Overview called "Sign-up → Pro", with a month picker that defaul
 
 Where the funnel card sits on the Overview, the exact copy, how bars are drawn (plain widgets are fine), and test file placement.
 
-## PR C (outline; details after the mockups)
+## PR C: Styles page (5a)
 
-- **5a:** a Styles page listing the 21 styles from the app catalogue with their photos, designs per style and 👍/👎 ratings, plus a Hide/Show switch. Hidden names are stored in `AppSettings`, and the app filters them out. How the app reads the list is designed after the mockup.
+Mockup canvas: https://claude.ai/artifact/6wy3YXaspcLUxUuyF1AwZE. On 2026-12-08 the user picked:
+
+- **Layout B**: tiles on top, then a sortable table.
+- **What hiding means (a)**: a hidden style is taken out of every place the app offers styles. Nothing is blocked on the server. Existing designs and their re-renders keep their style.
+- **How the app reads the list (approach 1)**: a small public route of its own, fetched once when the app starts.
+
+PR C is the first PR in this round that changes the user app.
+
+### Approaches (decided 2026-12-08)
+
+- **How the app gets the hidden list:**
+  - **(1) `GET /api/styles` (picked).** A route of its own. It works signed in or out, and keeps an app setting out of user data.
+  - (2) Add `hiddenStyles` to `/api/auth/me`. This mixes a setting into the profile, and the list only updates when the profile reloads.
+  - (3) Put the list in the app build. An admin switch would then need a new app release.
+- **What "hidden" means:**
+  - **(a) Hidden from choosing (picked).**
+  - (b) Also rejected by `/api/ai`. That needs more code, and it could break an app that hasn't fetched the list yet.
+- **When a change reaches users:** the next time they open the app. There is no live push. The demo is: hide a style in the console, then reload the app.
+
+### Data
+
+- **`AppSettings.hiddenStyles: [String]`**, default `[]`. Add it to `DEFAULTS`.
+- **The backend's copy of the 21 style names.** Put them in `backend/data/styles.json`, in the same order as `StyleCatalog.all`. The backend needs them to:
+  - check names on PATCH
+  - list styles that have no designs yet
+  - enforce the last-style rule
+
+  A Flutter test reads that JSON and checks it equals `StyleCatalog.all`, so the two lists can't drift apart.
+- **Vibe and photo come from the app code.** The console imports `StyleCatalog.moodSuggestions` for each style's vibe ("No vibe" for Modern) and `styleImageUrl()` for its photo. The admin app already imports app code such as `AppConstants`.
+
+### Backend
+
+- **`GET /api/styles`**, public with no auth, under the existing `/api/` rate limiter.
+  - Returns `{ hidden: [...] }`, keeping only known names.
+  - Uses `AppSettings.current()`, so a failed read gives `[]` and the app shows every style.
+- **`GET /api/admin/styles`** returns `{ styles: [{ name, designs, up, down }], hidden }`.
+  - One `Design` aggregate, grouped by `style`, counts:
+    - all designs
+    - `rating.value === 'up'`
+    - `rating.value === 'down'`
+  - Every catalogue name is listed, in catalogue order, with zeros when it has no designs.
+  - Designs with a style name not in the catalogue are left out.
+  - Counts are **saved designs** only. Deleted designs drop out, and `Generation` has no style field. The page says so in one line.
+- **`PATCH /api/admin/styles/:name`** takes `{ hidden: true|false }`.
+  - 404 for a name not in the catalogue.
+  - 400 when `hidden` isn't a boolean.
+  - 409 for hiding the last shown style, with "At least one style must stay shown".
+  - Uses `$addToSet` / `$pull` with upsert, so two quick clicks can't lose an update. Hiding a hidden style, or showing a shown one, succeeds with no change.
+  - Audits `style.hide` / `style.show`, with target `style` and the name.
+  - Returns the same body as the GET.
+
+### Console: the Styles page
+
+- **Where it sits:** a menu item **Styles** after Designs, in the screen `lib/admin/screens/styles_screen.dart`.
+- **Tiles:**
+  - **Shown to users** "N / 21", with the hidden names underneath, or "All shown".
+  - **Most used:** the style with the most designs. A tie goes to catalogue order. "—" when there are no designs.
+  - **Best liked / Least liked:** the highest and lowest % of 👍, among styles with **at least 3 ratings**. When none has 3, the tile says "Not enough ratings yet". (The threshold is my call, so one rating can't make a style "100% liked".)
+- **Table columns:**
+  - photo thumbnail
+  - Style
+  - Vibe
+  - Designs
+  - ↑
+  - ↓
+  - Liked: a bar plus the %, or "—" with no ratings
+  - Users see it: a button reading "Shown · Hide" or "Hidden · Show"
+- **Table behaviour:**
+  - Clicking Style, Designs or Liked sorts by that column. The default is Designs, most first.
+  - Hidden rows are faded.
+- **Hide asks first:** "Hide `<name>` from users? It goes away from Explore, the style picker, the Surprise wheel and Home. Designs already made with `<name>` keep it and can still be edited. Users with `<name>` as their default style pick a style themselves instead."
+- **Show doesn't ask.**
+- **While saving, and on errors:** the button shows it's busy. On an error a snackbar shows the server's message and nothing changes.
+- **Activity log:** "Hid style" / "Showed style".
+
+### App: where styles are offered
+
+- **A `HiddenStyles` ChangeNotifier**, added with the app's other providers.
+  - On start it calls `GET /api/styles` with a 5-second timeout.
+  - On any failure it keeps an empty set, so every style shows.
+  - Its helpers are `isShown(name)` and `visible(list)`.
+- **The six places:**
+  1. **Explore grid** (all / vibe / search):
+     - Hidden styles are filtered out.
+     - A vibe chip with no shown styles is removed. If the vibe that's already picked loses all its styles, Explore acts as if no vibe is picked (my call).
+     - The detail page's "related" row leaves out hidden styles.
+  2. **Surprise wheel:** Explore passes only shown styles, and only vibes that still have one.
+  3. **Input "featured" row:**
+     - Popular and mood suggestions are filtered.
+     - When every suggestion for a mood is hidden, it falls back to the filtered Popular set. There is no top-up to replace hidden ones.
+     - The chosen `flow.style` is put in front only if it's shown.
+  4. **"Browse all" sheet:** `StyleCatalog.all` is filtered.
+  5. **Default style (Profile):**
+     - The options leave out hidden styles.
+     - A saved default that is now hidden resolves to **Auto**, the same as an unknown saved value today: no style is pre-picked.
+     - The saved value is **not** overwritten, so if the admin shows the style again, the user's default comes back.
+  6. **Home style chips:** the 4 fixed chips are filtered.
+- **Not changed:** existing designs, Edit / re-render, the report, PDF and share, and `/api/ai`.
+
+### Tests (PR C)
+
+- **Backend:**
+  - The public route: empty, some hidden, unknown names dropped, defaults on a failed read.
+  - The admin GET: zeros for unused styles, up/down counts, unknown style names ignored, catalogue order.
+  - PATCH: hide, show, doing it twice, 404, 400, 409 on the last style, the audit entries.
+- **Flutter:**
+  - `styles.json` equals `StyleCatalog.all`.
+  - `HiddenStyles` loads and fails safely.
+  - Each of the six places leaves out a hidden style.
+  - A hidden default resolves to Auto, and the saved value is kept.
+  - Styles page:
+    - the tiles, including the 3-rating rule and the empty states
+    - the sort
+    - Hide asks first and Show doesn't
+    - a 409 message is shown
+    - the new menu item exists
+
+### Left to the builder (PR C)
+
+Exact copy, thumbnail size, how the liked bar is drawn, where the provider's `load()` is called, test file placement.
 
 ## Left to the builder
 
