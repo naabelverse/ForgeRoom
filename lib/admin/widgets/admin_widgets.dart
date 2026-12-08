@@ -349,3 +349,36 @@ class AdminField extends StatelessWidget {
     );
   }
 }
+
+/// The ‹ Month yyyy › pill. Next is disabled once [month] reaches [latest].
+class MonthStepper extends StatelessWidget {
+  const MonthStepper({super.key, required this.month, required this.latest, required this.onChanged});
+  final DateTime month;
+  final DateTime latest;
+  final ValueChanged<DateTime> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 44,
+      decoration: BoxDecoration(
+        color: ForgeColors.chalk,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: ForgeColors.line),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        IconButton(
+            tooltip: 'Previous month',
+            onPressed: () => onChanged(DateTime(month.year, month.month - 1)),
+            icon: const Icon(Icons.chevron_left)),
+        Text(DateFormat('MMMM yyyy').format(month),
+            style: ForgeType.ui(fontSize: 13.5, fontWeight: FontWeight.w600, color: ForgeColors.ink)),
+        IconButton(
+          tooltip: 'Next month',
+          onPressed: month.isBefore(latest) ? () => onChanged(DateTime(month.year, month.month + 1)) : null,
+          icon: const Icon(Icons.chevron_right),
+        ),
+      ]),
+    );
+  }
+}
