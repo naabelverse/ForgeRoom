@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -10,6 +11,7 @@ import 'providers/design_flow_provider.dart';
 import 'providers/notifications_provider.dart';
 import 'screens/splash_screen.dart';
 import 'services/auth_service.dart';
+import 'services/event_log.dart';
 import 'services/hidden_styles.dart';
 import 'services/notification_service.dart';
 import 'utils/theme.dart';
@@ -40,6 +42,18 @@ Future<void> main() async {
 
   final auth = AuthService();
   await auth.loadSession();
+  EventLog.start(auth);
+
+  final prevOnError = FlutterError.onError;
+  FlutterError.onError = (details) {
+    EventLog.addError(details.exception);
+    prevOnError?.call(details);
+  };
+  // false keeps the default reporting.
+  PlatformDispatcher.instance.onError = (error, _) {
+    EventLog.addError(error);
+    return false;
+  };
 
   // Notifications: init the OS channel (no-op off Android), load persisted
   // state, then fetch announcements in the background so we don't block launch.
@@ -84,6 +98,10 @@ class _ForgeRoomAppState extends State<ForgeRoomApp>
     // Re-check for new announcements whenever the app returns to the foreground.
     if (state == AppLifecycleState.resumed) {
       widget.notifications.refreshAnnouncements();
+    }
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      EventLog.flush();
     }
   }
 
