@@ -19,6 +19,17 @@ void main() {
     }
   });
 
+  test('wheelTarget and sliceAtPointer agree for 5 slices', () {
+    for (final current in [0.0, 37.5, 2000.0]) {
+      for (var slice = 0; slice < 5; slice++) {
+        for (final jitter in [-20.0, 0.0, 20.0]) {
+          final to = wheelTarget(current: current, slice: slice, jitter: jitter, slices: 5);
+          expect(sliceAtPointer(to, slices: 5), slice);
+        }
+      }
+    }
+  });
+
   test('pickSurprise never repeats the last pick', () {
     final r = Random(1);
     const pool = ['Industrial', 'Dark Academia', 'Art Deco'];

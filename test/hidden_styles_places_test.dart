@@ -16,8 +16,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   tearDown(() => HiddenStyles.instance.setHidden(const []));
 
-  Future<DesignFlowProvider> pumpInput(WidgetTester tester, {String? mood}) async {
-    SharedPreferences.setMockInitialValues({});
+  Future<DesignFlowProvider> pumpInput(WidgetTester tester, {String? mood, String? savedDefault}) async {
+    SharedPreferences.setMockInitialValues({if (savedDefault != null) 'forge_default_style': savedDefault});
     tester.view.physicalSize = const Size(1000, 3200);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -55,6 +55,24 @@ void main() {
     HiddenStyles.instance.setHidden(['Industrial']);
     await tester.pumpAndSettle();
     expect(find.text('Industrial'), findsNothing);
+  });
+
+  testWidgets('a seeded default that is hidden later is dropped', (tester) async {
+    final flow = await pumpInput(tester, savedDefault: 'Japandi');
+    expect(flow.style, 'Japandi');
+    HiddenStyles.instance.setHidden(['Japandi']);
+    await tester.pumpAndSettle();
+    expect(flow.style, '');
+  });
+
+  testWidgets('a style the user tapped stays when hidden later', (tester) async {
+    final flow = await pumpInput(tester);
+    await tester.tap(find.text('Industrial'));
+    await tester.pumpAndSettle();
+    expect(flow.style, 'Industrial');
+    HiddenStyles.instance.setHidden(['Industrial']);
+    await tester.pumpAndSettle();
+    expect(flow.style, 'Industrial');
   });
 
   testWidgets('home chips leave out hidden styles', (tester) async {

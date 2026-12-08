@@ -6,12 +6,13 @@ import 'package:flutter/services.dart';
 
 import '../utils/theme.dart';
 
-/// Index (0-5) of the wheel slice under the top pointer when rotated [degrees] clockwise.
-int sliceAtPointer(double degrees) => (((-degrees % 360) + 360) % 360 ~/ 60) % 6;
+/// Index (0..[slices]-1) of the wheel slice under the top pointer when rotated [degrees] clockwise.
+int sliceAtPointer(double degrees, {int slices = 6}) => (((-degrees % 360) + 360) % 360 ~/ (360 / slices)) % slices;
 
 /// Final rotation that lands [slice] under the pointer, at least 4 full turns past [current].
-double wheelTarget({required double current, required int slice, required double jitter}) {
-  final base = -(slice * 60 + 30 + jitter);
+double wheelTarget({required double current, required int slice, required double jitter, int slices = 6}) {
+  final width = 360 / slices;
+  final base = -(slice * width + width / 2 + jitter);
   return base + 360 * ((current + 1440 - base) / 360).ceil();
 }
 
@@ -169,14 +170,14 @@ class _SurpriseSheetState extends State<_SurpriseSheet> with TickerProviderState
     final index = widget.random.nextInt(widget.vibes.length);
     final jitter = widget.random.nextDouble() * 40 - 20;
     final from = _rotation;
-    final to = wheelTarget(current: from, slice: index, jitter: jitter);
+    final to = wheelTarget(current: from, slice: index, jitter: jitter, slices: widget.vibes.length);
     if (MediaQuery.disableAnimationsOf(context)) {
       setState(() => _rotation = to);
     } else {
-      var lastSlice = sliceAtPointer(from);
+      var lastSlice = sliceAtPointer(from, slices: widget.vibes.length);
       void tick() {
         setState(() => _rotation = from + (to - from) * Curves.easeOutQuart.transform(_spin.value));
-        final slice = sliceAtPointer(_rotation);
+        final slice = sliceAtPointer(_rotation, slices: widget.vibes.length);
         if (slice != lastSlice) {
           lastSlice = slice;
           HapticFeedback.selectionClick();
@@ -496,15 +497,16 @@ class _WheelPainter extends CustomPainter {
     final c = size.center(Offset.zero);
     final r = size.width / 2 - 3;
     final rect = Rect.fromCircle(center: c, radius: r);
+    final sweep = 2 * pi / vibes.length;
     for (var i = 0; i < vibes.length; i++) {
       final alpha = winner != null && winner != i ? 0.32 : 1.0;
-      final start = (i * 60 - 90) * pi / 180;
-      canvas.drawArc(rect, start, pi / 3, true,
+      final start = i * sweep - pi / 2;
+      canvas.drawArc(rect, start, sweep, true,
           Paint()..color = _sliceFills[i].withValues(alpha: alpha));
       final textColor = (i == 3 || i == 5 ? ForgeColors.forgeCream : ForgeColors.ink)
           .withValues(alpha: alpha);
       // Label sits on the slice's mid-angle, upright along the radius.
-      final mid = start + pi / 6;
+      final mid = start + sweep / 2;
       canvas.save();
       canvas.translate(c.dx + cos(mid) * r * 0.64, c.dy + sin(mid) * r * 0.64);
       canvas.rotate(mid + pi / 2);

@@ -119,7 +119,9 @@ class _InputScreenState extends State<InputScreen> {
   }
 
   void _onHiddenChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    context.read<DesignFlowProvider>().dropSeededStyleIf((s) => !HiddenStyles.instance.isShown(s));
+    setState(() {});
   }
 
   @override

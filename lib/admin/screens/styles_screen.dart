@@ -180,7 +180,7 @@ class _StylesScreenState extends State<StylesScreen> {
               'Designs', key: 'designs', width: 110, sortValue: (r) => _n(r, 'designs'), (r) => num(r, 'designs')),
           AdminColumn('👍', key: 'up', width: 70, sortValue: (r) => _n(r, 'up'), (r) => num(r, 'up')),
           AdminColumn('👎', key: 'down', width: 70, sortValue: (r) => _n(r, 'down'), (r) => num(r, 'down')),
-          AdminColumn('Liked', key: 'liked', width: 80, sortValue: (r) => likedPercent(_n(r, 'up'), _n(r, 'down')),
+          AdminColumn('Liked', key: 'liked', width: 80, sortValue: (r) => likedPercent(_n(r, 'up'), _n(r, 'down')) ?? -1,
               (r) {
             final p = likedPercent(_n(r, 'up'), _n(r, 'down'));
             return dim(r, Text(p == null ? '—' : '$p%'));

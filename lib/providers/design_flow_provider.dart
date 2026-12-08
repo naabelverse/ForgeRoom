@@ -165,6 +165,15 @@ class DesignFlowProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Drops a style that was only seeded from the saved default (never chosen by
+  /// the user) once it turns out to be hidden, back to the no-style fallback.
+  void dropSeededStyleIf(bool Function(String) isHidden) {
+    if (_styleChosen || !isHidden(style)) return;
+    style = DefaultStylePreference.fallbackStyle;
+    _defaultStyle = style;
+    notifyListeners();
+  }
+
   /// True when the design form holds in-progress work that would be lost on
   /// leaving — any input diverged from the initial defaults (mirrors [reset]).
   /// Used to decide whether closing the Design page needs a confirmation prompt.

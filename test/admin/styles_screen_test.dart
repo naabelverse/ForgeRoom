@@ -72,6 +72,15 @@ void main() {
     expect(y(names.first), lessThan(y(names[1])));
   });
 
+  testWidgets('Liked sorts highest first and puts unrated rows last', (tester) async {
+    await pumpAdmin(tester, MockClient((_) async => jsonResponse(body())), const StylesScreen());
+    double y(String n) => tester.getTopLeft(find.byKey(Key('row-$n'))).dy;
+    await tester.tap(find.text('LIKED'));
+    await tester.pumpAndSettle();
+    expect(y('Japandi'), lessThan(y('Coastal / Hamptons')));
+    expect(y('Coastal / Hamptons'), lessThan(y('Modern')));
+  });
+
   testWidgets('hide asks first, then sends the encoded PATCH', (tester) async {
     final calls = <String>[];
     final client = MockClient((req) async {

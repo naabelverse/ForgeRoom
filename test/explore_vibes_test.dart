@@ -237,4 +237,10 @@ void main() {
       expect(find.textContaining('You landed on '), findsOneWidget, reason: 'seed $seed');
     }
   });
+
+  testWidgets('no Surprise pill when every Explore style is hidden', (tester) async {
+    HiddenStyles.instance.setHidden([for (final l in StyleCatalog.moodSuggestions.values) ...l]);
+    await pumpExplore(tester);
+    expect(find.byKey(const Key('surprise-me')), findsNothing);
+  });
 }

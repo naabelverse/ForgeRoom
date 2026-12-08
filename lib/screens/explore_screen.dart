@@ -327,7 +327,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
         EditorialPageHeader(
           title: 'Explore',
           eyebrow: 'How should your room feel?',
-          trailing: _SurprisePill(onTap: _surprise),
+          trailing: vibes.isEmpty ? null : _SurprisePill(onTap: _surprise),
         ),
         const SizedBox(height: 16),
         _SearchBar(
