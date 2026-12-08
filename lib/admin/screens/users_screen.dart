@@ -366,9 +366,9 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
                       if (isQuiet(u, DateTime.now()))
                         TextSpan(text: ' quiet', style: ForgeType.ui(fontSize: 12, color: ForgeColors.inkSoft)),
                     ]))),
-            AdminColumn('Role', width: 60, (u) => Text(u['role'] == 'admin' ? 'Admin' : 'User')),
-            AdminColumn('Plan', width: 100, (u) => Text(planText(u))),
-            const AdminColumn('Status', width: 84, statusChip),
+            // No Role column: Plan already reads "Admin" for admins, and Name needs the room.
+            AdminColumn('Plan', width: 108, (u) => Text(planText(u))),
+            const AdminColumn('Status', width: 88, statusChip),
           ],
         )),
         detail: _selected == null ? null : _detailPanel(_selected!),
