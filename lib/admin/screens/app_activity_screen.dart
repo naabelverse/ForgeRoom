@@ -8,6 +8,9 @@ import '../widgets/admin_table.dart';
 import '../widgets/admin_widgets.dart';
 import '../widgets/charts.dart';
 
+/// '1 design', '2 designs'.
+String plural(int n, String one) => '$n $one${n == 1 ? '' : 's'}';
+
 const _groups = [
   ('', 'All'),
   ('feature', 'Used a feature'),
@@ -45,8 +48,8 @@ String eventText(Json e) {
     'app_error' => 'App error',
     'login_failed' => 'Wrong password',
     'password_reset_request' => 'Asked for a password reset',
-    'account_deleted' =>
-      'Account deleted by ${meta['by'] == 'admin' ? 'an admin' : 'the user'}, ${meta['designs'] ?? 0} designs',
+    'account_deleted' => 'Account deleted by ${meta['by'] == 'admin' ? 'an admin' : 'the user'}, '
+        '${plural((meta['designs'] as num?)?.toInt() ?? 0, 'design')}',
     final other => '$other',
   };
 }
@@ -226,8 +229,8 @@ class _AppActivityScreenState extends State<AppActivityScreen> with PagedList<Ap
       return '${day == null ? d['day'] : DateFormat('d MMM').format(day)}: ${n(d['n'])} active';
     }
 
-    Widget tile(String label, String value, String sub) => SizedBox(
-          width: 230,
+    Widget tile(double width, String label, String value, String sub) => SizedBox(
+          width: width,
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             eyebrowText(label),
             const SizedBox(height: 6),
@@ -255,28 +258,36 @@ class _AppActivityScreenState extends State<AppActivityScreen> with PagedList<Ap
         ]),
       ),
       const SizedBox(height: 20),
-      Wrap(spacing: 32, runSpacing: 20, children: [
-        tile('Active today', '${n(s['activeToday'])}', 'of $total users'),
-        tile(
-          'Platform',
-          platSum == 0 ? '—' : '${pct('web')} web',
-          '${platSum == 0 ? '—' : '${pct('android')} Android'}'
-              '${versions.isEmpty ? '' : ' · latest ${(versions.first as Map)['version']}'}',
-        ),
-        tile(
-          'Most used feature',
-          topKey == null ? '—' : _featureNames[topKey]!,
-          'IKEA ${n(features['ikea_tap'])} · PDF ${n(features['pdf_download'])} · Share ${n(features['share'])}'
-              ' · Pro offer ${n(features['paywall_open'])} · 7 days',
-        ),
-        tile('App errors', '${n(errors['count'])}', '${n(errors['users'])} users affected · 7 days'),
-        tile(
-          'Sign-in & security',
-          '${n(security['login_failed'])}',
-          'wrong passwords · ${n(security['password_reset_request'])} resets · '
-              '${n(security['account_deleted'])} accounts deleted · 7 days',
-        ),
-      ]),
+      // Five tiles share one row when there is room (min 180 px each), else they wrap.
+      LayoutBuilder(builder: (context, box) {
+        final w = (box.maxWidth - 4 * 24) / 5 < 180 ? 180.0 : (box.maxWidth - 4 * 24) / 5;
+        return Wrap(spacing: 24, runSpacing: 20, children: [
+          tile(w, 'Active today', '${n(s['activeToday'])}', 'of $total users'),
+          tile(
+            w,
+            'Platform',
+            platSum == 0 ? '—' : '${pct('web')} web',
+            '${platSum == 0 ? '—' : '${pct('android')} Android'}'
+                '${versions.isEmpty ? '' : ' · latest ${(versions.first as Map)['version']}'}',
+          ),
+          tile(
+            w,
+            'Most used feature',
+            topKey == null ? '—' : _featureNames[topKey]!,
+            'IKEA ${n(features['ikea_tap'])} · PDF ${n(features['pdf_download'])} · Share ${n(features['share'])}'
+                ' · Pro offer ${n(features['paywall_open'])} · 7 days',
+          ),
+          tile(w, 'App errors', '${n(errors['count'])}', '${plural(n(errors['users']), 'user')} affected · 7 days'),
+          tile(
+            w,
+            'Sign-in & security',
+            '${n(security['login_failed'])}',
+            '${n(security['login_failed']) == 1 ? 'wrong password' : 'wrong passwords'} · '
+                '${plural(n(security['password_reset_request']), 'reset')} · '
+                '${plural(n(security['account_deleted']), 'account')} deleted · 7 days',
+          ),
+        ]);
+      }),
       const SizedBox(height: 28),
     ];
   }

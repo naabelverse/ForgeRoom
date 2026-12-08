@@ -80,6 +80,24 @@ void main() {
     });
   }
 
+  test('plural uses the singular for exactly one', () {
+    expect(plural(0, 'design'), '0 designs');
+    expect(plural(1, 'design'), '1 design');
+    expect(plural(2, 'account'), '2 accounts');
+    expect(eventText({'type': 'account_deleted', 'meta': {'by': 'self', 'designs': 1}}),
+        'Account deleted by the user, 1 design');
+  });
+
+  testWidgets('the five tiles share one row on a laptop', (tester) async {
+    await pumpAdmin(tester, client(), const AppActivityScreen());
+    tester.view.physicalSize = const Size(1208, 1000); // a 1440 px laptop minus the 232 px sidebar
+    await tester.pumpAndSettle();
+    final y = tester.getTopLeft(find.text('ACTIVE TODAY')).dy;
+    for (final label in ['PLATFORM', 'MOST USED FEATURE', 'APP ERRORS', 'SIGN-IN & SECURITY']) {
+      expect(tester.getTopLeft(find.text(label).first).dy, y, reason: label);
+    }
+  });
+
   testWidgets('shows the chart caption, tiles and feed rows', (tester) async {
     await pumpAdmin(tester, client(), const AppActivityScreen());
     expect(find.text('Today 1 · this week 2 · this month 4 of 10 users'), findsOneWidget);

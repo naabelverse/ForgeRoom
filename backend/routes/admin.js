@@ -729,13 +729,16 @@ router.get('/app-activity/summary', wrap(async (req, res) => {
   const now = Date.now();
   const ago = (days) => new Date(now - days * 86400000);
   const dates = klDates(30);
+  // Real users only: admins testing the app would inflate the demo numbers.
+  const NOT_ADMIN = { role: { $ne: 'admin' } };
+  const adminIds = await User.find({ role: 'admin' }).distinct('_id');
   const [activeToday, active7, active30, totalUsers, daily, events, userRows] = await Promise.all([
-    User.countDocuments({ lastActiveAt: { $gte: klMidnight(dates[29]) } }),
-    User.countDocuments({ lastActiveAt: { $gte: ago(7) } }),
-    User.countDocuments({ lastActiveAt: { $gte: ago(30) } }),
-    User.countDocuments({}),
+    User.countDocuments({ ...NOT_ADMIN, lastActiveAt: { $gte: klMidnight(dates[29]) } }),
+    User.countDocuments({ ...NOT_ADMIN, lastActiveAt: { $gte: ago(7) } }),
+    User.countDocuments({ ...NOT_ADMIN, lastActiveAt: { $gte: ago(30) } }),
+    User.countDocuments(NOT_ADMIN),
     AppEvent.aggregate([
-      { $match: { type: 'active', createdAt: { $gte: klMidnight(dates[0]) } } },
+      { $match: { type: 'active', userId: { $nin: adminIds }, createdAt: { $gte: klMidnight(dates[0]) } } },
       { $group: { _id: { day: klDay, userId: '$userId' } } },
       { $group: { _id: '$_id.day', n: { $sum: 1 } } },
     ]),
@@ -744,7 +747,7 @@ router.get('/app-activity/summary', wrap(async (req, res) => {
       { $group: { _id: '$type', n: { $sum: 1 }, users: { $addToSet: '$userId' } } },
     ]),
     User.aggregate([
-      { $match: { lastActiveAt: { $gte: ago(30) } } },
+      { $match: { ...NOT_ADMIN, lastActiveAt: { $gte: ago(30) } } },
       { $group: { _id: { p: '$lastPlatform', v: '$lastAppVersion' }, n: { $sum: 1 } } },
     ]),
   ]);
