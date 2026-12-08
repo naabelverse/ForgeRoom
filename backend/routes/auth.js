@@ -62,10 +62,11 @@ router.post('/login', passwordLimiter(), async (req, res, next) => {
     if (!email || !password) {
       return res.status(400).json({ error: 'email and password are required' });
     }
-    const user = await User.findOne({ email: email.toLowerCase().trim() });
+    const normalized = email.toLowerCase().trim();
+    const user = await User.findOne({ email: normalized });
     const ok = user && await user.verifyPassword(password);
     if (!ok) {
-      logEvent(req, { userId: user?._id ?? null, type: 'login_failed', label: maskEmail(email) });
+      logEvent(req, { userId: user?._id ?? null, type: 'login_failed', label: maskEmail(normalized) });
       return res.status(401).json({ error: 'Invalid credentials' });
     }
     if (user.status === 'suspended') return res.status(403).json({ error: 'Account suspended' });

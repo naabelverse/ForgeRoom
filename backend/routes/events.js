@@ -27,6 +27,8 @@ router.post('/', async (req, res, next) => {
         ...info,
       });
     }
+    // Signed-out flood guard: the app sends at most 20 errors a session.
+    if (!user) docs.splice(3);
     if (docs.length) await AppEvent.insertMany(docs);
     res.json({ saved: docs.length });
   } catch (err) {

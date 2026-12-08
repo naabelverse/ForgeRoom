@@ -228,6 +228,9 @@ test('wrong password and unknown email log a masked login_failed', async () => {
     assert.deepEqual(events.map((e) => [e.type, String(e.userId), e.label]),
       [['login_failed', USER_ID, 'a***@gmail.com'], ['login_failed', 'null', 'g***@x.co']]);
     assert.ok(!JSON.stringify(events).includes('aisyah@gmail.com'));
+    events.length = 0;
+    await post('/api/auth/login', { email: ' Aisyah@x.com', password: 'bad' }, {});
+    assert.equal(events[0].label, 'a***@x.com');
   } finally { User.findOne = findOne; }
 });
 

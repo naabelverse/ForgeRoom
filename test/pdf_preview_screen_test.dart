@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -35,6 +36,19 @@ void main() {
     await tester.pump();
     expect(EventLog.pending.first,
         {'type': 'pdf_download', 'label': 'Calm Japandi living room'});
+  });
+
+  testWidgets('As text records share_text with the design id', (tester) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('dev.fluttercommunity.plus/share'), (_) async => null);
+    await tester.pumpWidget(const MaterialApp(
+      home: PdfPreviewScreen(
+          report: _report, previewOverride: SizedBox()),
+    ));
+    await tester.tap(find.text('Share as text'));
+    await tester.pump();
+    expect(EventLog.pending.first['type'], 'share_text');
+    expect(EventLog.pending.first['label'], 'Calm Japandi living room');
   });
 
   group('fetchRender', () {

@@ -60,6 +60,12 @@ test('batch size must be 1 to 20', async () => {
   assert.equal((await post('/api/events', { events: Array(20).fill({ type: 'share_text' }) })).status, 200);
 });
 
+test('anonymous batches keep at most 3 app_error; signed-in are uncapped', async () => {
+  const five = (type) => ({ events: Array(5).fill({ type }) });
+  assert.deepEqual(await (await post('/api/events', five('app_error'), {})).json(), { saved: 3 });
+  assert.deepEqual(await (await post('/api/events', five('share_text'))).json(), { saved: 5 });
+});
+
 test('no token or a bad token: only app_error is kept, with no userId', async () => {
   for (const headers of [{}, { Authorization: 'Bearer not-a-jwt' }]) {
     inserted.length = 0;

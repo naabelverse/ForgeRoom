@@ -101,7 +101,7 @@ class _ForgeRoomAppState extends State<ForgeRoomApp>
     }
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
-      EventLog.flush();
+      unawaited(EventLog.flush());
     }
   }
 

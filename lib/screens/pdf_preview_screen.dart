@@ -152,7 +152,11 @@ class _PdfPreviewScreenState extends State<PdfPreviewScreen> {
                 label: 'Share as text',
                 style: ForgeButtonStyle.ghost,
                 expand: false,
-                onPressed: () => Share.share(designShareText(widget.report)),
+                onPressed: () {
+                  EventLog.add('share_text',
+                      label: widget.report.title, designId: widget.report.id);
+                  Share.share(designShareText(widget.report));
+                },
               ),
             ],
           ),
