@@ -7,7 +7,10 @@ import 'package:forgeroom/admin/widgets/admin_widgets.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'package:forgeroom/admin/report_pdf.dart';
+
 import 'admin_test_utils.dart';
+import 'report_pdf_test.dart' show reportFixture;
 
 Map<String, dynamic> statsFixture() => {
       'kpis': {
@@ -180,6 +183,35 @@ void main() {
 
     expect(calls, contains('PATCH /api/admin/feedback/f1 {"reviewed":true}'));
     expect(find.text('2★ feedback from Aina'), findsNothing);
+  });
+
+  testWidgets('overview: Monthly report opens a month picker and asks for that month', (tester) async {
+    final now = DateTime(2026, 11, 29);
+    final asked = <String>[];
+    final client = MockClient((req) async {
+      if (req.url.path == '/api/admin/report') {
+        asked.add('${req.method} ${req.url.path}?${req.url.query}');
+        return jsonResponse(reportFixture());
+      }
+      return jsonResponse(_reply(req));
+    });
+    await pumpAdmin(tester, client, overview());
+
+    await tester.tap(find.text('Monthly report'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButton<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('October 2026').last);
+    await tester.pumpAndSettle();
+    // The PDF build loads fonts through rootBundle, which needs real async.
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Download'));
+      await Future<void>.delayed(const Duration(seconds: 2));
+    });
+    await tester.pumpAndSettle();
+
+    expect(asked, ['GET /api/admin/report?month=${reportMonths(now)[1]}']);
+    expect(find.text('Download'), findsNothing); // dialog closed
   });
 
   testWidgets('overview shows an error state with retry', (tester) async {

@@ -9,6 +9,7 @@ import '../widgets/admin_shell.dart';
 import '../widgets/admin_widgets.dart';
 import '../widgets/charts.dart';
 import '../widgets/funnel_card.dart';
+import '../widgets/report_dialog.dart';
 
 /// Where an attention item's action button goes.
 AdminSection sectionForAction(String action) => switch (action) {
@@ -96,6 +97,11 @@ class _OverviewScreenState extends State<OverviewScreen> {
               setState(() => _days = d);
               _load();
             },
+          ),
+          PillButton(
+            label: 'Monthly report',
+            style: PillStyle.outline,
+            onPressed: () => showReportDialog(context, now: widget.now),
           ),
           PillButton(
             label: 'New announcement',
