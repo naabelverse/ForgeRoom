@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user.dart';
 import '../utils/constants.dart';
+import 'app_info.dart';
 
 /// The one Google sign-in client, shared by login, register and [AuthService.logout].
 final googleSignIn = GoogleSignIn(scopes: const ['email', 'profile', 'openid']);
@@ -44,7 +45,7 @@ class AuthService {
   }) async {
     final res = await http.post(
       Uri.parse('${AppConstants.apiBaseUrl}/api/auth/register'),
-      headers: {'Content-Type': 'application/json'},
+      headers: {'Content-Type': 'application/json', ...appHeaders},
       body: jsonEncode({'name': name, 'email': email, 'password': password}),
     );
     return _handleAuth(res);
@@ -53,7 +54,7 @@ class AuthService {
   Future<AppUser> login({required String email, required String password}) async {
     final res = await http.post(
       Uri.parse('${AppConstants.apiBaseUrl}/api/auth/login'),
-      headers: {'Content-Type': 'application/json'},
+      headers: {'Content-Type': 'application/json', ...appHeaders},
       body: jsonEncode({'email': email, 'password': password}),
     );
     return _handleAuth(res);
@@ -70,7 +71,7 @@ class AuthService {
     }
     final res = await http.post(
       Uri.parse('${AppConstants.apiBaseUrl}/api/auth/google'),
-      headers: {'Content-Type': 'application/json'},
+      headers: {'Content-Type': 'application/json', ...appHeaders},
       body: jsonEncode(body),
     );
     return _handleAuth(res);
@@ -98,7 +99,7 @@ class AuthService {
     final res = await http.post(
       Uri.parse(
           '${AppConstants.apiBaseUrl}/api/auth/forgot-password/request-otp'),
-      headers: {'Content-Type': 'application/json'},
+      headers: {'Content-Type': 'application/json', ...appHeaders},
       body: jsonEncode({'email': email}),
     );
     final body = _decodeBody(res);
@@ -114,7 +115,7 @@ class AuthService {
     final res = await http.post(
       Uri.parse(
           '${AppConstants.apiBaseUrl}/api/auth/forgot-password/verify-otp'),
-      headers: {'Content-Type': 'application/json'},
+      headers: {'Content-Type': 'application/json', ...appHeaders},
       body: jsonEncode({'email': email, 'code': code}),
     );
     final body = _decodeBody(res);
@@ -130,7 +131,7 @@ class AuthService {
   }) async {
     final res = await http.post(
       Uri.parse('${AppConstants.apiBaseUrl}/api/auth/reset-password'),
-      headers: {'Content-Type': 'application/json'},
+      headers: {'Content-Type': 'application/json', ...appHeaders},
       body: jsonEncode({'email': email, 'code': code, 'password': password}),
     );
     final body = _decodeBody(res);
@@ -263,6 +264,7 @@ class AuthService {
       if (json) 'Content-Type': 'application/json',
       if (_token != null) 'Authorization': 'Bearer $_token',
       if (generationId != null) 'X-Generation-Id': generationId!,
+      ...appHeaders,
     };
   }
 
