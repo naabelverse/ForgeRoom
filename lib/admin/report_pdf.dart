@@ -92,7 +92,7 @@ Future<Uint8List> buildReportPdf(Map<String, dynamic> report, {required DesignPd
   final caption = peakRow == null
       ? 'Figure 1. Distinct signed-in users per day, admins excluded. Peak: none.'
       : 'Figure 1. Distinct signed-in users per day, admins excluded. '
-          'Peak: $peak users on ${DateFormat('d MMMM').format(dayOf(peakRow))}.';
+          'Peak: $peak ${peak == 1 ? 'user' : 'users'} on ${DateFormat('d MMMM').format(dayOf(peakRow))}.';
   final labelDays = {1, 8, 15, 22, last.day};
 
   final ratedUp = '${rt['up']} / ${rt['down']}';
@@ -189,7 +189,7 @@ Future<Uint8List> buildReportPdf(Map<String, dynamic> report, {required DesignPd
       pw.Container(height: 0.5, color: _rule),
       pw.SizedBox(height: 4),
       pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-        pw.Text('AI cost is estimated from fixed per-call rates and is not the provider\'s invoice.',
+        pw.Text('AI cost is estimated from fixed per-call rates and is not the provider\'s invoice. AI figures include all accounts.',
             style: sans(8, color: _grey)),
         pw.Text('Page 1 of 1', style: sans(8, color: _grey)),
       ]),

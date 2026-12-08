@@ -365,7 +365,13 @@ router.post('/generations', async (req, res) => {
       return res.status(503).json({ error: settings.pauseMessage || PAUSED_MESSAGE, code: 'ai_paused' });
     }
     // ponytail: not atomic; designs already running can pass the budget by a few cents.
-    if (settings.aiBudget != null && estimateCost(await ApiUsage.monthCalls(klMonth())) >= settings.aiBudget) {
+    let spent = 0;
+    if (settings.aiBudget != null) {
+      try { spent = estimateCost(await ApiUsage.monthCalls(klMonth())); } catch (e) {
+        console.error('[generations] budget check skipped:', e.message); // a failed read never blocks designs
+      }
+    }
+    if (settings.aiBudget != null && spent >= settings.aiBudget) {
       return res.status(503).json({ error: settings.pauseMessage || PAUSED_MESSAGE, code: 'ai_budget' });
     }
     const out = await withUserLock(req.userId, async () => {

@@ -122,7 +122,7 @@ void main() {
     expect(find.text('Off · no alert emails are sent'), findsOneWidget);
   });
 
-  Future<List<String>> pumpBudget(WidgetTester tester, num? budget) async {
+  Future<List<String>> pumpBudget(WidgetTester tester, num? budget, {Object? cost = 5.29}) async {
     final patches = <String>[];
     final backend = MockClient((req) async {
       if (req.method == 'PATCH') patches.add(req.body);
@@ -135,7 +135,7 @@ void main() {
           'updatedAt': null,
           'aiBudget': budget,
         },
-        'aiCost': 5.29,
+        'aiCost': cost,
         'alertRecipients': ['admin@example.com'],
         'plan': {'freeQuota': 2, 'proQuota': 25, 'price': '9.90', 'passDays': 30},
       });
@@ -170,6 +170,20 @@ void main() {
     await pumpBudget(tester, null);
     expect(find.text('No budget set: designs are never blocked for cost.'), findsOneWidget);
     expect(find.text('Turn off'), findsNothing);
+  });
+
+  testWidgets('settings: a missing cost says it is not available', (tester) async {
+    await pumpBudget(tester, 10, cost: null);
+    expect(find.text('Cost this month is not available right now.'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+  });
+
+  testWidgets('settings: NaN is not sent', (tester) async {
+    final patches = await pumpBudget(tester, 10);
+    await tester.enterText(find.widgetWithText(TextField, 'Monthly AI budget (USD)'), 'NaN');
+    await tapText(tester, 'Save budget');
+    expect(find.text('Enter an amount like 10 or 12.50'), findsOneWidget);
+    expect(patches, isEmpty);
   });
 
   testWidgets('settings: a bad amount is not sent', (tester) async {

@@ -74,7 +74,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _saveBudget() async {
     final v = double.tryParse(_budget.text.trim());
-    if (v == null || v <= 0 || v > 1000) {
+    if (v == null || !(v > 0 && v <= 1000)) {
       showAdminSnack(context, 'Enter an amount like 10 or 12.50');
       return;
     }
@@ -118,8 +118,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final lastAlert = s['lastAlert'] as Map?;
     final recipients = (_body!['alertRecipients'] as List? ?? const []).join(', ');
     final budget = s['aiBudget'] as num?;
-    final cost = (_body!['aiCost'] as num?) ?? 0;
-    final used = budget == null ? 0.0 : cost / budget;
+    final cost = _body!['aiCost'] as num?;
+    final used = budget == null || cost == null ? 0.0 : cost / budget;
     final muted = ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft, height: 1.45);
     final title = ForgeType.ui(fontSize: 15, fontWeight: FontWeight.w700, color: ForgeColors.ink);
     return AdminPage(children: [
@@ -174,6 +174,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: 4),
                 if (budget == null)
                   Text('No budget set: designs are never blocked for cost.', style: muted)
+                else if (cost == null)
+                  Text('Cost this month is not available right now.', style: muted)
                 else ...[
                   Text(
                       '\$${cost.toStringAsFixed(2)} of \$${budget.toStringAsFixed(2)} used this month '

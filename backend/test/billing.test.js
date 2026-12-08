@@ -443,6 +443,17 @@ test('admins are blocked by the budget too', () => withSpend(async () => {
   assert.equal((await gen()).status, 503);
 }));
 
+test('a failed spend read never blocks designs', async () => {
+  const orig = ApiUsage.aggregate;
+  ApiUsage.aggregate = async () => { throw new Error('db down'); };
+  const err = console.error;
+  console.error = () => {};
+  try {
+    settings = { aiBudget: 1 };
+    assert.equal((await gen()).status, 201);
+  } finally { ApiUsage.aggregate = orig; console.error = err; }
+});
+
 test('the budget block shows the admin pause message', () => withSpend(async () => {
   settings = { aiBudget: 1, pauseMessage: 'Back soon' };
   const res = await gen();

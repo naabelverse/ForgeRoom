@@ -816,6 +816,23 @@ test('settings: read with defaults, validated partial update, audited', async ()
   }
 });
 
+test('GET /settings still works with aiCost null when the usage read fails', async () => {
+  const ApiUsage = require('../models/ApiUsage');
+  const AppSettings = require('../models/AppSettings');
+  const orig = [AppSettings.current, User.find, ApiUsage.aggregate, console.error];
+  AppSettings.current = async () => ({ ...AppSettings.DEFAULTS });
+  User.find = () => chainOf([]);
+  ApiUsage.aggregate = async () => { throw new Error('db down'); };
+  console.error = () => {};
+  try {
+    const res = await call('GET', '/api/admin/settings');
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).aiCost, null);
+  } finally {
+    [AppSettings.current, User.find, ApiUsage.aggregate, console.error] = orig;
+  }
+});
+
 test('PATCH /settings validates aiBudget and audits it', async () => {
   const ApiUsage = require('../models/ApiUsage');
   const AppSettings = require('../models/AppSettings');

@@ -83,6 +83,15 @@ void main() {
     expect(String.fromCharCodes(bytes.take(4)), '%PDF');
   });
 
+  test('buildReportPdf builds with a peak of 1 user', () async {
+    final r = reportFixture()
+      ..['daily'] = [
+        {'date': '2026-11-01', 'n': 1},
+      ];
+    final bytes = await buildReportPdf(r, fonts: await DesignPdfFonts.load());
+    expect(String.fromCharCodes(bytes.take(4)), '%PDF');
+  });
+
   test('buildReportPdf builds with nulls and no daily rows', () async {
     final empty = {'newUsers': 0, 'activeUsers': null, 'avgDailyActive': null, 'designs': 0, 'cost': 0, 'likedPct': null};
     final r = {

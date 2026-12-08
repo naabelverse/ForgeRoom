@@ -37,7 +37,8 @@ class _ReportDialogState extends State<_ReportDialog> {
       if (mounted) Navigator.of(context).pop();
     } on AdminApiException catch (e) {
       if (mounted) showAdminSnack(context, e.message);
-    } catch (_) {
+    } catch (e, st) {
+      debugPrint('report failed: $e\n$st');
       if (mounted) showAdminSnack(context, 'Could not make the report. Please try again.');
     } finally {
       if (mounted) setState(() => _busy = false);

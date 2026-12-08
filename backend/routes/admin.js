@@ -689,7 +689,7 @@ router.get('/report', wrap(async (req, res) => {
     SupportMessage.countDocuments({ createdAt: inMonth, userId: notAdmin }),
     SupportMessage.countDocuments({ createdAt: inMonth, userId: notAdmin, resolvedAt: { $ne: null } }),
     Design.aggregate([
-      { $match: { createdAt: inMonth, userId: notAdmin } },
+      { $match: { createdAt: inMonth, userId: notAdmin, style: { $nin: [null, ''] } } },
       { $group: { _id: '$style', n: { $sum: 1 } } },
       { $sort: { n: -1 } },
       { $limit: 1 },
@@ -883,7 +883,12 @@ router.get('/app-activity/summary', wrap(async (req, res) => {
 
 // ---- Settings ----
 
-const settingsBody = async (s) => ({
+const settingsBody = async (s) => {
+  let aiCost = null; // a failed read hides the cost, it never fails the page
+  try { aiCost = estimateCost(await ApiUsage.monthCalls(klMonth())); } catch (e) {
+    console.error('[settings] cost unavailable:', e.message);
+  }
+  return {
   settings: {
     aiPaused: s.aiPaused,
     pauseMessage: s.pauseMessage,
@@ -893,10 +898,11 @@ const settingsBody = async (s) => ({
     lastAlert: s.lastAlert?.at ? s.lastAlert : null,
     updatedAt: s.updatedAt || null,
   },
-  aiCost: estimateCost(await ApiUsage.monthCalls(klMonth())),
+  aiCost,
   alertRecipients: await alerts.adminEmails(),
   plan: { freeQuota: FREE_QUOTA, proQuota: PRO_QUOTA, price: PRICE, passDays: PASS_MS / 86400000 },
-});
+  };
+};
 
 // GET /settings -> { settings, alertRecipients, plan } (plan numbers are fixed in code)
 router.get('/settings', wrap(async (_req, res) => {
@@ -918,7 +924,7 @@ router.patch('/settings', wrap(async (req, res) => {
   if (aiBudget !== undefined) {
     const ok = aiBudget === null || (typeof aiBudget === 'number' && Number.isFinite(aiBudget)
       && aiBudget >= 0.01 && aiBudget <= 1000 && Math.abs(aiBudget * 100 - Math.round(aiBudget * 100)) < 1e-6);
-    if (!ok) return res.status(400).json({ error: 'aiBudget must be empty or an amount from 0.01 to 1000' });
+    if (!ok) return res.status(400).json({ error: 'The budget must be empty or an amount from 0.01 to 1000.' });
     update.aiBudget = aiBudget;
   }
   if (pauseMessage !== undefined) {
