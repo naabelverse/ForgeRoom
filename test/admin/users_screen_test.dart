@@ -223,6 +223,30 @@ void main() {
     expect(calls.where((c) => c.startsWith('DELETE')), isEmpty);
     expect(find.byKey(const Key('row-u1')), findsOneWidget);
   });
+  testWidgets('Last active sorts on the server; another column drops the server sort', (tester) async {
+    final queries = <Map<String, String>>[];
+    final client = MockClient((req) async {
+      if (req.url.path == '/api/admin/users') queries.add(req.url.queryParameters);
+      return jsonResponse({
+        'items': [aina()],
+        'total': 1,
+        'page': 1,
+        'limit': 20
+      });
+    });
+    await pumpAdmin(tester, client, const UsersScreen());
+    expect(queries.last.containsKey('sort'), isFalse);
+    await tester.tap(find.text('LAST ACTIVE'));
+    await tester.pumpAndSettle();
+    expect(queries.last['sort'], 'lastActive'); // oldest first: quiet users at the top
+    await tester.tap(find.text('LAST ACTIVE'));
+    await tester.pumpAndSettle();
+    expect(queries.last['sort'], '-lastActive');
+    await tester.tap(find.text('JOINED'));
+    await tester.pumpAndSettle();
+    expect(queries.last.containsKey('sort'), isFalse);
+  });
+
   testWidgets('plan filter sends plan=pro', (tester) async {
     final queries = <Map<String, String>>[];
     final client = MockClient((req) async {

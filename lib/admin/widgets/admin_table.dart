@@ -325,10 +325,11 @@ mixin PagedList<W extends StatefulWidget> on State<W> {
   }
 }
 
-/// Downloads `/api/admin/export/<kind>` as `<kind>-YYYY-MM-DD.csv`.
+/// Downloads `/api/admin/export/<kind>` as `<kind>-YYYY-MM-DD.csv`, with [query] as its filters.
 class ExportButton extends StatefulWidget {
-  const ExportButton(this.kind, {super.key});
+  const ExportButton(this.kind, {super.key, this.query});
   final String kind;
+  final Map<String, String>? query;
 
   @override
   State<ExportButton> createState() => _ExportButtonState();
@@ -340,7 +341,7 @@ class _ExportButtonState extends State<ExportButton> {
   Future<void> _export() async {
     setState(() => _busy = true);
     try {
-      final csv = await context.read<AdminApi>().getText('/api/admin/export/${widget.kind}');
+      final csv = await context.read<AdminApi>().getText('/api/admin/export/${widget.kind}', widget.query);
       downloadText('${widget.kind}-${DateFormat('yyyy-MM-dd').format(DateTime.now())}.csv', csv);
     } on AdminApiException catch (e) {
       if (mounted) showAdminSnack(context, e.message);

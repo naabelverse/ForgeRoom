@@ -126,6 +126,16 @@ void main() {
     expect(feedUrls.last.queryParameters['days'], '30');
   });
 
+  testWidgets('Export CSV sends the filters on screen', (tester) async {
+    await pumpAdmin(tester, client(), const AppActivityScreen(userId: 'u1', userName: 'Aina Rahman'));
+    await tester.tap(find.text('Errors'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Export CSV'));
+    await tester.pumpAndSettle();
+    final export = feedUrls.lastWhere((u) => u.path.endsWith('/export/app-events'));
+    expect(export.queryParameters, {'group': 'error', 'days': '7', 'userId': 'u1'});
+  });
+
   testWidgets('a userId filter shows a clearable chip', (tester) async {
     await pumpAdmin(tester, client(), const AppActivityScreen(userId: 'u1', userName: 'Aina Rahman'));
     expect(feedUrls.first.queryParameters['userId'], 'u1');
