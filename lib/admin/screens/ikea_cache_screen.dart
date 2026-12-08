@@ -64,14 +64,16 @@ class _IkeaCacheScreenState extends State<IkeaCacheScreen> {
   /// [keyword] null clears every word.
   Future<void> _clear(String? keyword) async {
     final api = context.read<AdminApi>();
-    final left =
-        ((_ikea?['quota'] as num?) ?? 250) - ((_ikea?['used'] as num?) ?? 0);
+    final left = (((_ikea?['quota'] as num?) ?? 250) -
+            ((_ikea?['used'] as num?) ?? 0))
+        .clamp(0, 1 << 30)
+        .toInt();
     final ok = await confirmDestructive(
       context,
       title:
           keyword == null ? 'Clear all saved searches?' : 'Clear “$keyword”?',
       body: keyword == null
-          ? 'The next search for each word calls IKEA again and uses up to ${_items!.length} of the $left searches left this month.'
+          ? 'The next search for each word calls IKEA again and uses 1 of the $left searches left this month.'
           : 'The next search for this word calls IKEA again and uses 1 of the $left searches left this month.',
       confirmLabel: keyword == null ? 'Clear all' : 'Clear',
     );
@@ -82,7 +84,10 @@ class _IkeaCacheScreenState extends State<IkeaCacheScreen> {
           : '/api/admin/ikea-cache/${Uri.encodeComponent(keyword)}');
       await _load();
     } on AdminApiException catch (e) {
-      if (mounted) showAdminSnack(context, e.message);
+      if (mounted) {
+        showAdminSnack(context, e.message);
+        await _load(); // e.g. 404: the row is already gone
+      }
     }
   }
 
@@ -143,7 +148,7 @@ class _IkeaCacheScreenState extends State<IkeaCacheScreen> {
                 child: Text(k,
                     style: ForgeType.ui(
                         fontSize: 14, fontWeight: FontWeight.w600))),
-            Expanded(flex: 2, child: Text('${i['productCount']} products')),
+            Expanded(flex: 2, child: Text(i['productCount'] == 1 ? '1 product' : '${i['productCount']} products')),
             Expanded(
                 flex: 2,
                 child: Text(fmtDate(i['cachedAt'], pattern: 'd MMM, h:mm a'))),

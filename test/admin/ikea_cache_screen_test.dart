@@ -84,6 +84,40 @@ void main() {
     expect(calls, contains('DELETE /api/admin/ikea-cache/coffee%20table'));
   });
 
+  testWidgets('clear all uses the spec sentence and sends DELETE', (tester) async {
+    final calls = <String>[];
+    final client = MockClient((req) async {
+      calls.add('${req.method} ${req.url.path}');
+      if (req.url.path.endsWith('/usage')) return jsonResponse(usage);
+      if (req.method == 'DELETE') return jsonResponse({'ok': true, 'cleared': 2});
+      return jsonResponse({'items': [sofa, item('rug', [])]});
+    });
+    await pumpAdmin(tester, client, IkeaCacheScreen(now: DateTime(2026, 12, 8)));
+    await tester.tap(find.text('Clear all'));
+    await tester.pumpAndSettle();
+    expect(find.text('The next search for each word calls IKEA again and uses 1 of the 212 searches left this month.'),
+        findsOneWidget);
+    await tester.tap(find.text('Clear all').last);
+    await tester.pumpAndSettle();
+    expect(calls, contains('DELETE /api/admin/ikea-cache'));
+  });
+
+  testWidgets('a failed clear (404) reloads the list', (tester) async {
+    var gets = 0;
+    final client = MockClient((req) async {
+      if (req.url.path.endsWith('/usage')) return jsonResponse(usage);
+      if (req.method == 'DELETE') return jsonResponse({'error': 'gone'}, 404);
+      gets++;
+      return jsonResponse({'items': [item('rug', [])]});
+    });
+    await pumpAdmin(tester, client, IkeaCacheScreen(now: DateTime(2026, 12, 8)));
+    await tester.tap(find.byKey(const Key('clear-rug')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Clear').last);
+    await tester.pumpAndSettle();
+    expect(gets, 2);
+  });
+
   test('expiresText', () {
     final now = DateTime(2026, 12, 8, 12);
     expect(expiresText(now.add(const Duration(hours: 21, minutes: 10)), now),
