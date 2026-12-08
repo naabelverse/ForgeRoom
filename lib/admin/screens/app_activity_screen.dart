@@ -27,7 +27,10 @@ const _groups = [
       'share_text' ||
       'ikea_tap' ||
       'paywall_open' ||
-      'design_saved' =>
+      'design_saved' ||
+      'shopping_list_open' ||
+      'explore_style_open' ||
+      'notifications_open' =>
         ('Feature', ChipTone.ok),
       'app_error' => ('Error', ChipTone.critical),
       'login_failed' || 'password_reset_request' => ('Security', ChipTone.warning),
@@ -45,6 +48,10 @@ String eventText(Json e) {
     'ikea_tap' => 'Opened an IKEA link',
     'paywall_open' => 'Opened the Pro offer',
     'design_saved' => 'Saved a design',
+    'shopping_list_open' => 'Opened the shopping list',
+    'explore_style_open' when '${e['label'] ?? ''}'.isNotEmpty => 'Opened ${e['label']} in Explore',
+    'explore_style_open' => 'Opened a style in Explore',
+    'notifications_open' => 'Opened the notifications',
     'app_error' => 'App error',
     'login_failed' => 'Wrong password',
     'password_reset_request' => 'Asked for a password reset',
@@ -77,6 +84,9 @@ const _featureNames = {
   'pdf_download': 'PDF downloads',
   'share': 'Shares',
   'paywall_open': 'Pro offer opens',
+  'shopping_list_open': 'Shopping list opens',
+  'explore_style_open': 'Explore style opens',
+  'notifications_open': 'Notification opens',
 };
 
 /// App activity: who uses the app, which features, errors and sign-in problems,
@@ -277,7 +287,8 @@ class _AppActivityScreenState extends State<AppActivityScreen> with PagedList<Ap
             'Most used feature',
             topKey == null ? '—' : _featureNames[topKey]!,
             'IKEA ${n(features['ikea_tap'])} · PDF ${n(features['pdf_download'])} · Share ${n(features['share'])}'
-                ' · Pro offer ${n(features['paywall_open'])} · 7 days',
+                ' · Pro offer ${n(features['paywall_open'])} · List ${n(features['shopping_list_open'])}'
+                ' · Explore ${n(features['explore_style_open'])} · 7 days',
           ),
           tile(w, 'App errors', '${n(errors['count'])}', '${plural(n(errors['users']), 'user')} affected · 7 days'),
           tile(

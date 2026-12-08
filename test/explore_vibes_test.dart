@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:forgeroom/services/event_log.dart';
 import 'package:forgeroom/screens/explore_screen.dart';
 import 'package:forgeroom/services/hidden_styles.dart';
 import 'package:forgeroom/widgets/surprise_wheel_sheet.dart';
@@ -242,5 +243,14 @@ void main() {
     HiddenStyles.instance.setHidden([for (final l in StyleCatalog.moodSuggestions.values) ...l]);
     await pumpExplore(tester);
     expect(find.byKey(const Key('surprise-me')), findsNothing);
+  });
+
+  testWidgets('opening a style records explore_style_open with its name', (tester) async {
+    EventLog.reset();
+    await pumpExplore(tester);
+    final style = StyleCatalog.moodSuggestions.values.first.first;
+    await tester.tap(find.text(style).first);
+    await tester.pumpAndSettle();
+    expect(EventLog.pending.last, {'type': 'explore_style_open', 'label': style});
   });
 }

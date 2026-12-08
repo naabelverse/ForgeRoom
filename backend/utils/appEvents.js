@@ -1,7 +1,8 @@
 const AppEvent = require('../models/AppEvent');
 const User = require('../models/User');
 
-const CLIENT_TYPES = ['pdf_download', 'share_image', 'share_pdf', 'share_text', 'ikea_tap', 'paywall_open', 'app_error'];
+const CLIENT_TYPES = ['pdf_download', 'share_image', 'share_pdf', 'share_text', 'ikea_tap', 'paywall_open', 'app_error',
+  'shopping_list_open', 'explore_style_open', 'notifications_open'];
 const SERVER_TYPES = ['active', 'design_saved', 'login_failed', 'password_reset_request', 'account_deleted'];
 const PLATFORMS = ['web', 'android', 'ios'];
 

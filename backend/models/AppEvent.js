@@ -11,6 +11,7 @@ const appEventSchema = new mongoose.Schema(
       enum: [
         // sent by the app
         'pdf_download', 'share_image', 'share_pdf', 'share_text', 'ikea_tap', 'paywall_open', 'app_error',
+        'shopping_list_open', 'explore_style_open', 'notifications_open',
         // recorded by the server only
         'active', 'design_saved', 'login_failed', 'password_reset_request', 'account_deleted',
       ],

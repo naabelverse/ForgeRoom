@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:forgeroom/services/event_log.dart';
 import 'package:forgeroom/models/app_notification.dart';
 import 'package:forgeroom/providers/design_flow_provider.dart';
 import 'package:forgeroom/providers/notifications_provider.dart';
@@ -69,10 +70,12 @@ void main() {
       _ann('a2', NotificationCategory.appUpdate),
     ]);
     final flow = DesignFlowProvider(auth: AuthService());
+    EventLog.reset();
 
     await tester.pumpWidget(_harness(notifications, flow));
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
+    expect(EventLog.pending.map((e) => e['type']), contains('notifications_open'));
 
     // Header count badge reflects the two feed items...
     expect(find.text('2'), findsOneWidget);

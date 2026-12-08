@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/design_flow_provider.dart';
+import '../services/event_log.dart';
 import '../utils/shopping_list.dart';
 import '../utils/price_format.dart';
 import '../utils/theme.dart';
@@ -27,6 +28,7 @@ class _ShoppingListScreenState extends State<ShoppingListScreen> {
   @override
   void initState() {
     super.initState();
+    EventLog.add('shopping_list_open');
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 

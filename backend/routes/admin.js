@@ -801,10 +801,11 @@ router.get('/generations', wrap(async (req, res) => {
 // ---- App activity ----
 
 const SHARE_TYPES = ['share_image', 'share_pdf', 'share_text'];
-const EVENT_TYPES = ['ikea_tap', 'pdf_download', 'paywall_open', 'app_error', 'login_failed', 'password_reset_request', 'account_deleted', ...SHARE_TYPES];
+const SCREEN_TYPES = ['shopping_list_open', 'explore_style_open', 'notifications_open'];
+const EVENT_TYPES = ['ikea_tap', 'pdf_download', 'paywall_open', 'app_error', 'login_failed', 'password_reset_request', 'account_deleted', ...SHARE_TYPES, ...SCREEN_TYPES];
 
 const FEED_GROUPS = {
-  feature: ['pdf_download', 'share_image', 'share_pdf', 'share_text', 'ikea_tap', 'paywall_open', 'design_saved'],
+  feature: ['pdf_download', 'share_image', 'share_pdf', 'share_text', 'ikea_tap', 'paywall_open', 'design_saved', ...SCREEN_TYPES],
   error: ['app_error'],
   security: ['login_failed', 'password_reset_request'],
   deleted: ['account_deleted'],
@@ -875,6 +876,7 @@ router.get('/app-activity/summary', wrap(async (req, res) => {
     features: {
       ikea_tap: n('ikea_tap'), pdf_download: n('pdf_download'),
       share: SHARE_TYPES.reduce((s, t) => s + n(t), 0), paywall_open: n('paywall_open'),
+      ...Object.fromEntries(SCREEN_TYPES.map((t) => [t, n(t)])),
     },
     errors: { count: n('app_error'), users: (ev.app_error?.users || []).filter(Boolean).length },
     security: { login_failed: n('login_failed'), password_reset_request: n('password_reset_request'), account_deleted: n('account_deleted') },

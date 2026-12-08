@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../services/event_log.dart';
 import '../services/hidden_styles.dart';
 import '../utils/forge_animations.dart';
 import '../utils/style_catalog.dart';
@@ -201,6 +202,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   /// instead of stacking, so hopping between related styles keeps Back one
   /// tap from Explore.
   void _openStyle(_StyleEntry style, {bool replace = false, _Vibe? seedVibe}) {
+    EventLog.add('explore_style_open', label: style.name);
     final vibe = seedVibe ?? _shownVibe;
     final route = ForgeAnimations.fadeThrough(
       _ExploreDetailScreen(

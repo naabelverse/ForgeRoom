@@ -168,6 +168,13 @@ void main() {
     expect(platformText('web', ''), 'Web');
     expect(platformText(null, null), 'Unknown');
     expect(eventKind('login_failed').$1, 'Security');
+    expect(eventText({'type': 'shopping_list_open'}), 'Opened the shopping list');
+    expect(eventText({'type': 'explore_style_open', 'label': 'Japandi'}), 'Opened Japandi in Explore');
+    expect(eventText({'type': 'explore_style_open'}), 'Opened a style in Explore');
+    expect(eventText({'type': 'notifications_open'}), 'Opened the notifications');
+    for (final t in ['shopping_list_open', 'explore_style_open', 'notifications_open']) {
+      expect(eventKind(t).$1, 'Feature');
+    }
     expect(eventUser({'type': 'account_deleted'}), 'Deleted user');
   });
 }

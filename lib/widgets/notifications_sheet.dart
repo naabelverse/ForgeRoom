@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../models/app_notification.dart';
 import '../providers/notifications_provider.dart';
+import '../services/event_log.dart';
 import '../utils/notification_prefs.dart';
 import '../utils/theme.dart';
 
@@ -20,6 +21,7 @@ void showNotificationsSheet(
 
   // Opening the sheet counts as seeing the items: clear the unread badge.
   notifications.markAllRead();
+  EventLog.add('notifications_open');
 
   showModalBottomSheet<void>(
     context: context,

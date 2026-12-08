@@ -675,7 +675,8 @@ test('app activity feed: groups, days, platform and user filters; never active',
     assert.equal(filter.platform, undefined);
     assert.equal(filter.userId, undefined);
     await call('GET', '/api/admin/app-activity?group=feature');
-    assert.deepEqual(filter.type.$in, ['pdf_download', 'share_image', 'share_pdf', 'share_text', 'ikea_tap', 'paywall_open', 'design_saved']);
+    assert.deepEqual(filter.type.$in, ['pdf_download', 'share_image', 'share_pdf', 'share_text', 'ikea_tap', 'paywall_open', 'design_saved',
+      'shopping_list_open', 'explore_style_open', 'notifications_open']);
   } finally {
     [AppEvent.find, AppEvent.countDocuments] = orig;
   }
@@ -1071,7 +1072,9 @@ test('app activity summary: counts, 30 filled days of distinct users, platforms,
     assert.deepEqual(Object.keys(dailyPipeline[1].$group._id).sort(), ['day', 'userId']); // distinct users
     assert.deepEqual(b.platforms, { web: 5, android: 3, ios: 0, unknown: 1 });
     assert.deepEqual(b.versions, [{ version: '1.0.1+2', n: 1 }, { version: '1.0.0+1', n: 2 }]);
-    assert.deepEqual(b.features, { ikea_tap: 4, pdf_download: 0, share: 3, paywall_open: 0 });
+    assert.deepEqual(b.features, {
+    ikea_tap: 4, pdf_download: 0, share: 3, paywall_open: 0, shopping_list_open: 0, explore_style_open: 0, notifications_open: 0,
+  });
     assert.deepEqual(b.errors, { count: 3, users: 2 });
     assert.deepEqual(b.security, { login_failed: 2, password_reset_request: 0, account_deleted: 0 });
     // Admins are left out of every user count, the daily chart and the platform shares.

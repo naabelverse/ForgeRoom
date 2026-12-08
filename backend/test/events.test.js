@@ -53,6 +53,16 @@ test('signed-in batch keeps client types, drops server-only and junk', async () 
   assert.equal(inserted[1].designId, undefined);
 });
 
+test('screen events from the app are kept', async () => {
+  inserted.length = 0;
+  const res = await post('/api/events', { events: [
+    { type: 'shopping_list_open' }, { type: 'explore_style_open', label: 'Japandi' }, { type: 'notifications_open' },
+  ] }, auth);
+  assert.deepEqual(await res.json(), { saved: 3 });
+  assert.deepEqual(inserted.map((e) => e.type), ['shopping_list_open', 'explore_style_open', 'notifications_open']);
+  assert.equal(inserted[1].label, 'Japandi');
+});
+
 test('batch size must be 1 to 20', async () => {
   for (const events of [undefined, 'x', [], Array(21).fill({ type: 'share_text' })]) {
     assert.equal((await post('/api/events', { events })).status, 400);

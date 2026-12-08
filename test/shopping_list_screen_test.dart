@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:forgeroom/services/event_log.dart';
 import 'package:forgeroom/providers/design_flow_provider.dart';
 import 'package:forgeroom/screens/shopping_list_screen.dart';
 import 'package:forgeroom/services/auth_service.dart';
@@ -58,6 +59,7 @@ Future<void> _open(WidgetTester tester, {VoidCallback? onStart}) async {
 
 void main() {
   testWidgets('shows counts, groups and Left to spend', (tester) async {
+    EventLog.reset();
     await http.runWithClient(() async {
       await _open(tester);
       expect(find.text('To buy · 2'), findsOneWidget);
@@ -67,6 +69,7 @@ void main() {
       expect(find.text('1 of 2 bought · RM 499 to go'), findsOneWidget);
       expect(find.text('Left to spend'), findsOneWidget);
       expect(find.text('RM 698'), findsOneWidget);
+      expect(EventLog.pending.map((e) => e['type']), contains('shopping_list_open'));
       expect(tester.takeException(), isNull);
     }, () => _mock());
   });
