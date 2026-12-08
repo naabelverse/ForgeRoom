@@ -21,9 +21,10 @@ const { summarizeRatings } = require('../utils/designRating');
 const { version } = require('../package.json');
 const { deleteAccount } = require('../utils/deleteAccount');
 const alerts = require('../utils/alerts');
+const STYLE_NAMES = require('../data/styles.json');
 const {
   pageParams, isObjectId, searchRegex, parseImageId, describeGeneration, estimateCost, toCsv, buildAttention,
-  klDates, klMidnight, klMonth, klDayRange, monthRange, lastMonths, buildFunnel, TZ, IKEA_MONTHLY_QUOTA, ANTHROPIC_KEY_EXPIRES, SUPPORT_TOPICS,
+  klDates, klMidnight, klMonth, klDayRange, monthRange, lastMonths, buildFunnel, buildStyleRows, TZ, IKEA_MONTHLY_QUOTA, ANTHROPIC_KEY_EXPIRES, SUPPORT_TOPICS,
 } = require('../utils/admin');
 
 // Admin console API. Mounted at /api/admin behind adminRequired (server.js),
@@ -763,6 +764,42 @@ router.post('/settings/test-alert', wrap(async (req, res) => {
   }
   audit(req, 'settings.test_alert', 'settings', 'app', `Test alert sent to ${sentTo.length} admin(s)`);
   res.json({ sentTo });
+}));
+
+// ---- Styles ----
+
+const countIf = (v) => ({ $sum: { $cond: [{ $eq: ['$rating.value', v] }, 1, 0] } });
+const stylesBody = async (hiddenStyles) => ({
+  styles: buildStyleRows(STYLE_NAMES, await Design.aggregate([
+    { $group: { _id: '$style', designs: { $sum: 1 }, up: countIf('up'), down: countIf('down') } },
+  ])),
+  hidden: STYLE_NAMES.filter((n) => (hiddenStyles || []).includes(n)),
+});
+
+// GET /styles -> { styles: [{ name, designs, up, down }], hidden: [name] }
+router.get('/styles', wrap(async (_req, res) => {
+  res.json(await stylesBody((await AppSettings.current()).hiddenStyles));
+}));
+
+// PATCH /styles/:name { hidden: boolean } -> same body as GET. At least one style stays shown.
+router.patch('/styles/:name', wrap(async (req, res) => {
+  const { name } = req.params;
+  const { hidden } = req.body || {};
+  if (!STYLE_NAMES.includes(name)) return res.status(404).json({ error: 'Style not found' });
+  if (typeof hidden !== 'boolean') return res.status(400).json({ error: 'hidden must be true or false' });
+  if (hidden) {
+    const cur = (await AppSettings.current()).hiddenStyles || [];
+    const now = new Set(STYLE_NAMES.filter((n) => cur.includes(n)));
+    if (!now.has(name) && now.size + 1 >= STYLE_NAMES.length) {
+      return res.status(409).json({ error: 'At least one style must stay shown' });
+    }
+  }
+  const saved = await AppSettings.findByIdAndUpdate(
+    'app', hidden ? { $addToSet: { hiddenStyles: name } } : { $pull: { hiddenStyles: name } },
+    { new: true, upsert: true, setDefaultsOnInsert: true },
+  ).lean();
+  audit(req, hidden ? 'style.hide' : 'style.show', 'style', name, name);
+  res.json(await stylesBody(saved.hiddenStyles));
 }));
 
 // ---- System ----

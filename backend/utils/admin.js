@@ -280,7 +280,17 @@ function buildFunnel({ month, users, designCounts, genCounts, payments }) {
   return { month, steps, gifted, trend };
 }
 
+// Every style name in order, with its design and rating counts (zeros when none).
+function buildStyleRows(names, groups) {
+  const by = new Map(groups.map((g) => [g._id, g]));
+  return names.map((name) => {
+    const g = by.get(name) || {};
+    return { name, designs: g.designs || 0, up: g.up || 0, down: g.down || 0 };
+  });
+}
+
 module.exports = {
+  buildStyleRows,
   SUPPORT_TOPICS,
   describeGeneration,
   parseImageId,

@@ -814,3 +814,48 @@ test('funnel route: 400 on a bad month; leaves out admins and reads paid payment
     Payment.find = origPay;
   }
 });
+
+test('styles: list with counts, hide/show, guards, audited', async () => {
+  const AppSettings = require('../models/AppSettings');
+  const names = require('../data/styles.json');
+  const orig = [AppSettings.current, AppSettings.findByIdAndUpdate, Design.aggregate];
+  let hidden = [];
+  let update = null;
+  AppSettings.current = async () => ({ ...AppSettings.DEFAULTS, hiddenStyles: hidden });
+  Design.aggregate = async () => [{ _id: names[0], designs: 3, up: 2, down: 1 }];
+  AppSettings.findByIdAndUpdate = (_id, u) => ((update = u), { lean: async () => ({ _id, hiddenStyles: hidden }) });
+  const patch = (n, b) => call('PATCH', `/api/admin/styles/${encodeURIComponent(n)}`, b);
+  audits.length = 0;
+  try {
+    const got = await (await call('GET', '/api/admin/styles')).json();
+    assert.equal(got.styles.length, 21);
+    assert.deepEqual(got.styles[0], { name: names[0], designs: 3, up: 2, down: 1 });
+    assert.deepEqual(got.hidden, []);
+
+    const res = await patch('Coastal / Hamptons', { hidden: true });
+    assert.equal(res.status, 200);
+    assert.deepEqual(update, { $addToSet: { hiddenStyles: 'Coastal / Hamptons' } });
+    assert.equal(audits.at(-1).action, 'style.hide');
+    assert.equal(audits.at(-1).summary, 'Coastal / Hamptons');
+    await patch('Coastal / Hamptons', { hidden: false });
+    assert.deepEqual(update, { $pull: { hiddenStyles: 'Coastal / Hamptons' } });
+    assert.equal(audits.at(-1).action, 'style.show');
+
+    update = null;
+    assert.equal((await patch('Nope', { hidden: true })).status, 404);
+    assert.equal((await patch(names[0], { hidden: 'yes' })).status, 400);
+
+    hidden = names.slice(0, 20);
+    const last = await patch(names[20], { hidden: true });
+    assert.equal(last.status, 409);
+    assert.deepEqual(await last.json(), { error: 'At least one style must stay shown' });
+    assert.equal(update, null);
+
+    hidden = [names[0]];
+    const again = await patch(names[0], { hidden: true });
+    assert.equal(again.status, 200);
+    assert.deepEqual((await again.json()).hidden, [names[0]]);
+  } finally {
+    [AppSettings.current, AppSettings.findByIdAndUpdate, Design.aggregate] = orig;
+  }
+});

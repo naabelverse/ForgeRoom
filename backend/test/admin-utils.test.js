@@ -1,7 +1,7 @@
 // Pure admin helpers (no server, no Mongo). Run: npm test
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { estimateCost, toCsv, buildAttention, klDates, monthRange, klDayRange, backfillRows, describeGeneration, lastMonths, buildFunnel } = require('../utils/admin');
+const { estimateCost, toCsv, buildAttention, klDates, monthRange, klDayRange, backfillRows, describeGeneration, lastMonths, buildFunnel, buildStyleRows } = require('../utils/admin');
 
 test('estimateCost prices each call kind', () => {
   assert.equal(estimateCost({ vlm: 10, llm: 10, image: 4, ikea: 50 }), 0.53);
@@ -185,4 +185,17 @@ test('buildFunnel does not count a gift for a user who also paid', () => {
   });
   assert.equal(f.steps.pro, 1);
   assert.equal(f.gifted, 0);
+});
+
+test('buildStyleRows lists every name in order, zeros included, ignores unknown groups', () => {
+  const names = require('../data/styles.json');
+  const rows = buildStyleRows(names, [
+    { _id: null, designs: 9, up: 1, down: 1 },
+    { _id: 'Coastal', designs: 4, up: 1, down: 1 },
+    { _id: names[2], designs: 5, up: 3, down: 1 },
+  ]);
+  assert.equal(rows.length, 21);
+  assert.deepEqual(rows.map((r) => r.name), names);
+  assert.deepEqual(rows[2], { name: names[2], designs: 5, up: 3, down: 1 });
+  assert.deepEqual(rows[0], { name: names[0], designs: 0, up: 0, down: 0 });
 });
