@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -19,6 +21,7 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   final _message = TextEditingController();
+  final _budget = TextEditingController();
   Json? _body;
   String? _error;
   bool _busy = false;
@@ -32,6 +35,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void dispose() {
     _message.dispose();
+    _budget.dispose();
     super.dispose();
   }
 
@@ -39,6 +43,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _body = body;
         _error = null;
         _message.text = '${(body['settings'] as Map)['pauseMessage'] ?? ''}';
+        final b = (body['settings'] as Map)['aiBudget'];
+        _budget.text = b is num ? b.toStringAsFixed(2) : '';
       });
 
   Future<void> _load() async {
@@ -64,6 +70,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _saveBudget() async {
+    final v = double.tryParse(_budget.text.trim());
+    if (v == null || v <= 0 || v > 1000) {
+      showAdminSnack(context, 'Enter an amount like 10 or 12.50');
+      return;
+    }
+    await _save({'aiBudget': v});
   }
 
   Future<void> _testAlert() async {
@@ -102,6 +117,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final alertsOn = s['alertsOn'] != false;
     final lastAlert = s['lastAlert'] as Map?;
     final recipients = (_body!['alertRecipients'] as List? ?? const []).join(', ');
+    final budget = s['aiBudget'] as num?;
+    final cost = (_body!['aiCost'] as num?) ?? 0;
+    final used = budget == null ? 0.0 : cost / budget;
     final muted = ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft, height: 1.45);
     final title = ForgeType.ui(fontSize: 15, fontWeight: FontWeight.w700, color: ForgeColors.ink);
     return AdminPage(children: [
@@ -145,6 +163,43 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     onPressed: _busy ? null : () => _save({'pauseMessage': _message.text}),
                   ),
                 ),
+              ]),
+            ),
+            const SizedBox(height: 16),
+            AdminCard(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text('Monthly AI budget', style: title),
+                const SizedBox(height: 12),
+                AdminField(controller: _budget, label: 'Monthly AI budget (USD)', hint: '10.00'),
+                const SizedBox(height: 4),
+                if (budget == null)
+                  Text('No budget set: designs are never blocked for cost.', style: muted)
+                else ...[
+                  Text(
+                      '\$${cost.toStringAsFixed(2)} of \$${budget.toStringAsFixed(2)} used this month '
+                      '(${(used * 100).round()}%)',
+                      style: muted),
+                  const SizedBox(height: 8),
+                  LinearProgressIndicator(
+                    value: math.min(1, used).toDouble(),
+                    color: used >= 1 ? ForgeColors.danger : ForgeColors.olive,
+                    backgroundColor: ForgeColors.olive.withValues(alpha: 0.15),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                Wrap(spacing: 8, children: [
+                  PillButton(label: 'Save budget', style: PillStyle.outline, onPressed: _busy ? null : _saveBudget),
+                  if (budget != null)
+                    PillButton(
+                        label: 'Turn off',
+                        style: PillStyle.outline,
+                        onPressed: _busy ? null : () => _save({'aiBudget': null})),
+                ]),
+                const SizedBox(height: 12),
+                Text(
+                    'Estimated cost, the same as API usage. When it reaches the budget, '
+                    'new designs are blocked until the 1st of next month.',
+                    style: muted),
               ]),
             ),
             const SizedBox(height: 16),
@@ -211,6 +266,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const DetailLine('OpenAI credits', 'Run out'),
                 const DetailLine('IKEA search quota', '80% used'),
                 const DetailLine('Anthropic key', '14 days left'),
+                const DetailLine('AI budget', '80% used'),
               ]),
             ),
             const SizedBox(height: 16),

@@ -121,4 +121,62 @@ void main() {
     expect(calls, contains('PATCH /api/admin/settings {"alertsOn":false}'));
     expect(find.text('Off · no alert emails are sent'), findsOneWidget);
   });
+
+  Future<List<String>> pumpBudget(WidgetTester tester, num? budget) async {
+    final patches = <String>[];
+    final backend = MockClient((req) async {
+      if (req.method == 'PATCH') patches.add(req.body);
+      return jsonResponse({
+        'settings': {
+          'aiPaused': false,
+          'pauseMessage': '',
+          'imageQuality': 'low',
+          'alertsOn': true,
+          'updatedAt': null,
+          'aiBudget': budget,
+        },
+        'aiCost': 5.29,
+        'alertRecipients': ['admin@example.com'],
+        'plan': {'freeQuota': 2, 'proQuota': 25, 'price': '9.90', 'passDays': 30},
+      });
+    });
+    await pumpAdmin(tester, backend, const SettingsScreen());
+    return patches;
+  }
+
+  Future<void> tapText(WidgetTester tester, String text) async {
+    await tester.ensureVisible(find.text(text));
+    await tester.tap(find.text(text));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('settings: budget card shows use and saves an amount', (tester) async {
+    final patches = await pumpBudget(tester, 10);
+    expect(find.text(r'$5.29 of $10.00 used this month (53%)'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Monthly AI budget (USD)'), '12.5');
+    await tapText(tester, 'Save budget');
+    expect(patches, ['{"aiBudget":12.5}']);
+  });
+
+  testWidgets('settings: clearing the budget sends null', (tester) async {
+    final patches = await pumpBudget(tester, 10);
+    await tapText(tester, 'Turn off');
+    expect(patches, ['{"aiBudget":null}']);
+  });
+
+  testWidgets('settings: budget off says designs are never blocked', (tester) async {
+    await pumpBudget(tester, null);
+    expect(find.text('No budget set: designs are never blocked for cost.'), findsOneWidget);
+    expect(find.text('Turn off'), findsNothing);
+  });
+
+  testWidgets('settings: a bad amount is not sent', (tester) async {
+    final patches = await pumpBudget(tester, 10);
+    await tester.enterText(find.widgetWithText(TextField, 'Monthly AI budget (USD)'), 'abc');
+    await tapText(tester, 'Save budget');
+    expect(find.text('Enter an amount like 10 or 12.50'), findsOneWidget);
+    expect(patches, isEmpty);
+  });
 }
