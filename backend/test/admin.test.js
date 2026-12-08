@@ -786,3 +786,31 @@ test('ikea cache clear all audits the count', async () => {
     IkeaCache.deleteMany = deleteMany;
   }
 });
+
+test('funnel route: 400 on a bad month; leaves out admins and reads paid payments only', async () => {
+  const Generation = require('../models/Generation');
+  const Payment = require('../models/Payment');
+  const { monthRange } = require('../utils/admin');
+  const origUser = User.find, origDesign = Design.aggregate, origGen = Generation.aggregate, origPay = Payment.find;
+  let userFilter, payFilter;
+  User.find = (f) => ((userFilter = f), { select: () => ({ lean: async () => [] }) });
+  Design.aggregate = async () => [];
+  Generation.aggregate = async () => [];
+  Payment.find = (f) => ((payFilter = f), { select: () => ({ lean: async () => [] }) });
+  try {
+    assert.equal((await call('GET', '/api/admin/funnel?month=2026-13')).status, 400);
+    const res = await call('GET', '/api/admin/funnel?month=2026-11');
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.deepEqual(userFilter.role, { $ne: 'admin' });
+    assert.equal(userFilter.createdAt.$gte.getTime(), monthRange('2026-06').start.getTime());
+    assert.equal(payFilter.status, 'paid');
+    assert.ok(body.steps && 'gifted' in body);
+    assert.equal(body.trend.length, 6);
+  } finally {
+    User.find = origUser;
+    Design.aggregate = origDesign;
+    Generation.aggregate = origGen;
+    Payment.find = origPay;
+  }
+});
