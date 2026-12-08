@@ -152,7 +152,7 @@ void main() {
 
   testWidgets('settings: budget card shows use and saves an amount', (tester) async {
     final patches = await pumpBudget(tester, 10);
-    expect(find.text(r'$5.29 of $10.00 used this month (53%)'), findsOneWidget);
+    expect(find.text(r'$5.29 of $10.00 used this month (52%)'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
 
     await tester.enterText(find.widgetWithText(TextField, 'Monthly AI budget (USD)'), '12.5');

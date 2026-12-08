@@ -177,7 +177,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 else ...[
                   Text(
                       '\$${cost.toStringAsFixed(2)} of \$${budget.toStringAsFixed(2)} used this month '
-                      '(${(used * 100).round()}%)',
+                      '(${(used * 100).floor()}%)',
                       style: muted),
                   const SizedBox(height: 8),
                   LinearProgressIndicator(
