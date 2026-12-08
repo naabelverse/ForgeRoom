@@ -90,14 +90,14 @@ void main() {
     await pumpAdmin(tester, client, const UsersScreen());
     expect(find.text('Free'), findsOneWidget);
     expect(find.textContaining('Pro until'), findsOneWidget);
-    expect(find.text('Admin'), findsNWidgets(2)); // Plan + Role
+    expect(find.text('Admin'), findsOneWidget); // Plan (no Role column)
+    expect(find.text('ROLE'), findsNothing);
     expect(find.byType(Image), findsOneWidget); // only Root has a photo; the rest show initials
     // Every column but Name is centred: each header sits over the middle of its values.
     for (final (header, cell) in [
       ('SIGN-IN', 'Email'),
       ('DESIGNS', '3'),
       ('JOINED', '2 Oct 2026'),
-      ('ROLE', 'User'),
       ('PLAN', 'Free'),
       ('STATUS', 'Active'),
     ]) {
