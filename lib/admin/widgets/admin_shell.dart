@@ -8,6 +8,7 @@ import 'brand_mark.dart';
 
 enum AdminSection {
   overview,
+  appActivity,
   usage,
   ikeaCache,
   generations,
@@ -27,6 +28,7 @@ enum AdminSection {
 extension AdminSectionInfo on AdminSection {
   String get label => switch (this) {
         AdminSection.overview => 'Overview',
+        AdminSection.appActivity => 'App activity',
         AdminSection.usage => 'API usage',
         AdminSection.ikeaCache => 'IKEA cache',
         AdminSection.generations => 'Generations',
@@ -45,6 +47,7 @@ extension AdminSectionInfo on AdminSection {
 
   IconData get icon => switch (this) {
         AdminSection.overview => Icons.space_dashboard_outlined,
+        AdminSection.appActivity => Icons.insights_outlined,
         AdminSection.usage => Icons.bolt_outlined,
         AdminSection.ikeaCache => Icons.inventory_2_outlined,
         AdminSection.generations => Icons.auto_awesome_outlined,
@@ -67,6 +70,7 @@ const _groups = [
     'MONITOR',
     [
       AdminSection.overview,
+      AdminSection.appActivity,
       AdminSection.usage,
       AdminSection.ikeaCache,
       AdminSection.generations,

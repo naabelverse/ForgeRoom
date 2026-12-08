@@ -109,7 +109,21 @@ void main() {
     expect(tester.getTopLeft(find.text('IKEA cache')).dy, greaterThan(tester.getTopLeft(find.text('API usage')).dy));
   });
 
-  testWidgets('the menu lists Styles after Designs', (tester) async {
+  testWidgets('the menu lists App activity right after Overview', (tester) async {
+    wide(tester);
+    await tester.pumpWidget(ChangeNotifierProvider.value(
+      value: AdminSession(),
+      child: MaterialApp(
+        home: AdminShell(section: AdminSection.overview, onSelect: (_) {}, child: const SizedBox()),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    final y = tester.getTopLeft(find.text('App activity')).dy;
+    expect(y, greaterThan(tester.getTopLeft(find.text('Overview')).dy));
+    expect(y, lessThan(tester.getTopLeft(find.text('API usage')).dy));
+  });
+
+  testWidgets('the menu lists Styles after Designs',(tester) async {
     wide(tester);
     await tester.pumpWidget(ChangeNotifierProvider.value(
       value: AdminSession(),

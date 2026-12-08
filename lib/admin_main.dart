@@ -8,6 +8,7 @@ import 'admin/admin_session.dart';
 import 'admin/screens/activity_screen.dart';
 import 'admin/screens/admins_screen.dart';
 import 'admin/screens/announcements_screen.dart';
+import 'admin/screens/app_activity_screen.dart';
 import 'admin/screens/designs_screen.dart';
 import 'admin/screens/feedback_screen.dart';
 import 'admin/screens/generations_screen.dart';
@@ -82,10 +83,25 @@ class _AdminHomeState extends State<AdminHome> {
   Map<AdminSection, String> _badges = const {};
 
   bool _feedbackDesignTab = false;
+  ({String id, String name})? _activityUser;
+  String? _focusUserId;
 
   void _go(AdminSection s) => setState(() {
         _section = s;
         _feedbackDesignTab = false;
+        _activityUser = null;
+        _focusUserId = null;
+      });
+
+  // Not used until the Users screen gets onSeeActivity.
+  void _openActivityFor(String id, String name) => setState(() {
+        _activityUser = (id: id, name: name);
+        _section = AdminSection.appActivity;
+      });
+
+  void _openUser(String id) => setState(() {
+        _focusUserId = id;
+        _section = AdminSection.users;
       });
 
   void _openDesignRatings() => setState(() {
@@ -119,6 +135,8 @@ class _AdminHomeState extends State<AdminHome> {
   Widget _screen(AdminSection s) => switch (s) {
         AdminSection.overview =>
           OverviewScreen(onNavigate: _go, onAttention: _setBadges, onOpenDesignRatings: _openDesignRatings),
+        AdminSection.appActivity =>
+          AppActivityScreen(userId: _activityUser?.id, userName: _activityUser?.name, onOpenUser: _openUser),
         AdminSection.users => const UsersScreen(),
         AdminSection.designs => const DesignsScreen(),
         AdminSection.styles => const StylesScreen(),
