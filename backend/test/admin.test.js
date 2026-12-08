@@ -728,9 +728,32 @@ test('app-events export: columns, kind labels, deleted user, formula labels defu
     assert.equal(lines[0], 'when,kind,type,user,email,platform,appVersion,label');
     assert.match(lines[1], /,Feature,ikea_tap,Aina,a@x\.co,web,1\.0\.0\+1,"'=HYPERLINK\(""x""\)"$/);
     assert.match(lines[2], /,Account,account_deleted,,,unknown,,$/);
-    assert.deepEqual(filter, { type: { $ne: 'active' } });
+    assert.deepEqual(filter.type, { $ne: 'active' });
+    assert.ok(Math.abs(Date.now() - 7 * 864e5 - filter.createdAt.$gte) < 5000); // the page's default 7 days
+    // The export follows the page's filters.
+    await csvLines(`app-events?group=error&days=30&platform=web&userId=${OTHER_ID}`);
+    assert.deepEqual(filter.type, { $in: ['app_error'] });
+    assert.ok(Math.abs(Date.now() - 30 * 864e5 - filter.createdAt.$gte) < 5000);
+    assert.equal(filter.platform, 'web');
+    assert.equal(String(filter.userId), OTHER_ID);
   } finally {
     AppEvent.find = find;
+  }
+});
+
+test('users list sorts by last active on the server; unknown sort keys keep newest sign-ups first', async () => {
+  const sorts = [];
+  const chain = { select: () => chain, sort: (x) => (sorts.push(x), chain), skip: () => chain, limit: () => chain, lean: async () => [] };
+  const [find, count] = [User.find, User.countDocuments];
+  User.find = () => chain;
+  User.countDocuments = async () => 0;
+  try {
+    for (const sort of ['lastActive', '-lastActive', '__proto__', '']) await call('GET', `/api/admin/users?sort=${sort}`);
+    assert.deepEqual(sorts, [
+      { lastActiveAt: 1, _id: 1 }, { lastActiveAt: -1, _id: -1 }, { createdAt: -1 }, { createdAt: -1 },
+    ]);
+  } finally {
+    [User.find, User.countDocuments] = [find, count];
   }
 });
 

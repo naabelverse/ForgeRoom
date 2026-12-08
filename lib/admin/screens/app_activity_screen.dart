@@ -139,7 +139,9 @@ class _AppActivityScreenState extends State<AppActivityScreen> with PagedList<Ap
   @override
   Widget build(BuildContext context) {
     return AdminPage(children: [
-      const AdminPageHeader(eyebrow: 'Monitor', title: 'App activity', actions: [ExportButton('app-events')]),
+      // The CSV follows the filters on screen.
+      AdminPageHeader(
+          eyebrow: 'Monitor', title: 'App activity', actions: [ExportButton('app-events', query: listQuery)]),
       if (_summaryError != null)
         Padding(
             padding: const EdgeInsets.only(bottom: 20),

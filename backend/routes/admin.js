@@ -71,7 +71,10 @@ async function isLastActiveAdmin(user) {
   return (await User.countDocuments(ACTIVE_ADMIN)) <= 1;
 }
 
-// GET /users?q=&provider=email|google&status=&role=&page=&limit=
+// Server-side sorts for the Users table, across all pages. Missing lastActiveAt sorts as oldest.
+const USER_SORTS = { lastActive: { lastActiveAt: 1, _id: 1 }, '-lastActive': { lastActiveAt: -1, _id: -1 } };
+
+// GET /users?q=&provider=email|google&status=&role=&sort=lastActive|-lastActive&page=&limit=
 router.get('/users', wrap(async (req, res) => {
   const { page, limit, skip } = pageParams(req.query);
   const filter = {};
@@ -87,8 +90,9 @@ router.get('/users', wrap(async (req, res) => {
   if (plan === 'admin') filter.role = 'admin';
   if (['user', 'admin'].includes(role)) filter.role = role;
 
+  const sort = Object.hasOwn(USER_SORTS, req.query.sort) ? USER_SORTS[req.query.sort] : { createdAt: -1 };
   const [items, total] = await Promise.all([
-    User.find(filter).select(PUBLIC_USER).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+    User.find(filter).select(PUBLIC_USER).sort(sort).skip(skip).limit(limit).lean(),
     User.countDocuments(filter),
   ]);
   const counts = await Design.aggregate([
@@ -710,17 +714,22 @@ const FEED_GROUPS = {
 const KIND_LABELS = { feature: 'Feature', error: 'Error', security: 'Security', deleted: 'Account' };
 const NOT_ACTIVE = { $ne: 'active' };
 
-// GET /app-activity?group=&platform=&days=&userId=&page=&limit= - events, newest first, never `active`.
-router.get('/app-activity', wrap(async (req, res) => {
-  const { group, platform, userId } = req.query;
-  const days = [1, 7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 7;
+// The App activity filter (group, platform, days, userId) shared by the feed and its CSV. Never `active`.
+function feedFilter(query) {
+  const { group, platform, userId } = query;
+  const days = [1, 7, 30, 90].includes(Number(query.days)) ? Number(query.days) : 7;
   const filter = {
     type: Object.hasOwn(FEED_GROUPS, group) ? { $in: FEED_GROUPS[group] } : NOT_ACTIVE,
     createdAt: { $gte: new Date(Date.now() - days * 86400000) },
   };
   if (['web', 'android', 'ios', 'unknown'].includes(platform)) filter.platform = platform;
   if (isObjectId(userId)) filter.userId = userId;
-  res.json(await list(AppEvent, filter, req.query, { populate: OWNER }));
+  return filter;
+}
+
+// GET /app-activity?group=&platform=&days=&userId=&page=&limit= - events, newest first.
+router.get('/app-activity', wrap(async (req, res) => {
+  res.json(await list(AppEvent, feedFilter(req.query), req.query, { populate: OWNER }));
 }));
 
 // GET /app-activity/summary - active users, 30 daily-active days, platforms,
@@ -969,11 +978,12 @@ const EXPORTS = {
       periodStart: p.periodStart, periodEnd: p.periodEnd, carryOver: p.carryOver, created: p.createdAt,
     })),
   }),
-  'app-events': async () => {
+  // Same filters as the App activity page (query: group, platform, days, userId).
+  'app-events': async (query) => {
     const kindOf = (type) => KIND_LABELS[Object.keys(FEED_GROUPS).find((g) => FEED_GROUPS[g].includes(type))] || '';
     return {
       columns: ['when', 'kind', 'type', 'user', 'email', 'platform', 'appVersion', 'label'],
-      rows: (await AppEvent.find({ type: NOT_ACTIVE }).populate(...OWNER).sort({ createdAt: -1 }).lean()).map((e) => ({
+      rows: (await AppEvent.find(feedFilter(query)).populate(...OWNER).sort({ createdAt: -1 }).lean()).map((e) => ({
         when: e.createdAt, kind: kindOf(e.type), type: e.type, user: who(e.userId).name, email: who(e.userId).email,
         platform: e.platform, appVersion: e.appVersion, label: e.label,
       })),
@@ -994,7 +1004,7 @@ const EXPORTS = {
 router.get('/export/:kind', wrap(async (req, res) => {
   const build = Object.hasOwn(EXPORTS, req.params.kind) ? EXPORTS[req.params.kind] : null;
   if (!build) return res.status(404).json({ error: 'Unknown export kind' });
-  const { columns, rows } = await build();
+  const { columns, rows } = await build(req.query);
   const date = klDates(1)[0];
   res.set('Content-Type', 'text/csv; charset=utf-8');
   res.set('Content-Disposition', `attachment; filename="${req.params.kind}-${date}.csv"`);

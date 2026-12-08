@@ -62,7 +62,14 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
   String get listPath => '/api/admin/users';
 
   @override
-  Map<String, String> get listQuery => {'q': _q.text.trim(), 'provider': _provider, 'status': _status, 'plan': _plan};
+  Map<String, String> get listQuery => {
+        'q': _q.text.trim(),
+        'provider': _provider,
+        'status': _status,
+        'plan': _plan,
+        // Last active sorts on the server (across every page); other columns sort the loaded page.
+        if (_sortKey == 'lastActive') 'sort': _asc ? 'lastActive' : '-lastActive',
+      };
 
   @override
   void initState() {
@@ -98,10 +105,14 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
     _debounce = Timer(const Duration(milliseconds: 300), () => reload());
   }
 
-  void _sort(String key) => setState(() {
-        _asc = _sortKey == key ? !_asc : true;
-        _sortKey = key;
-      });
+  void _sort(String key) {
+    final wasServer = _sortKey == 'lastActive';
+    setState(() {
+      _asc = _sortKey == key ? !_asc : true;
+      _sortKey = key;
+    });
+    if (key == 'lastActive' || wasServer) reload();
+  }
 
   Future<void> _select(Json row) async {
     setState(() {
@@ -359,8 +370,7 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
             AdminColumn(
                 'Last active',
                 key: 'lastActive',
-                width: 132, // the LAST ACTIVE header needs ~132 px
-                sortValue: (u) => '${u['lastActiveAt'] ?? ''}',
+                width: 146, // LAST ACTIVE plus the sort arrow
                 (u) => Text.rich(TextSpan(children: [
                       TextSpan(text: u['lastActiveAt'] == null ? '—' : timeAgo(u['lastActiveAt'], DateTime.now())),
                       if (isQuiet(u, DateTime.now()))
