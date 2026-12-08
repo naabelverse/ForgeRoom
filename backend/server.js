@@ -10,6 +10,7 @@ const authRoutes = require('./routes/auth');
 const designRoutes = require('./routes/designs');
 const imageRoutes = require('./routes/images');
 const announcementRoutes = require('./routes/announcements');
+const styleRoutes = require('./routes/styles');
 const aiRoutes = require('./routes/ai');
 const billingRoutes = require('./routes/billing');
 const feedbackRoutes = require('./routes/feedback');
@@ -46,6 +47,7 @@ app.get('/health', (_req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/designs', designRoutes);
 app.use('/api/announcements', announcementRoutes);
+app.use('/api/styles', styleRoutes);
 app.use('/api/feedback', authRequired, feedbackRoutes);
 app.use('/api/support', authRequired, supportRoutes);
 app.use('/api/ai', aiRoutes);

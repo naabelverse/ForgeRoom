@@ -751,3 +751,22 @@ test('PATCH /api/designs/:id/rating: up sets the favourite, down keeps it', asyn
     Design.findOne = findOne;
   }
 });
+
+test('styles route is public and empty by default', async () => {
+  const res = await fetch(base + '/api/styles');
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('cache-control'), 'no-cache');
+  assert.deepEqual(await res.json(), { hidden: [] });
+});
+
+test('styles route keeps known names in catalogue order', async () => {
+  const orig = AppSettings.current;
+  AppSettings.current = async () => ({ ...AppSettings.DEFAULTS, hiddenStyles: ['Tropical', 'Nope', 'Japandi'] });
+  try {
+    const res = await fetch(base + '/api/styles');
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { hidden: ['Japandi', 'Tropical'] });
+  } finally {
+    AppSettings.current = orig;
+  }
+});

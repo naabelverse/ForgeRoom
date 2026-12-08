@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 
 // One document (_id 'app'): switches the admin console's Settings page edits.
 // Quotas and price stay in utils/billing.js because the Terms promise them.
-const DEFAULTS = { aiPaused: false, pauseMessage: '', imageQuality: 'low', alertsOn: true, alertState: {}, lastAlert: null };
+const DEFAULTS = { aiPaused: false, pauseMessage: '', imageQuality: 'low', alertsOn: true, alertState: {}, lastAlert: null, hiddenStyles: [] };
 const IMAGE_QUALITIES = ['low', 'medium'];
 
 const appSettingsSchema = new mongoose.Schema(
@@ -16,6 +16,8 @@ const appSettingsSchema = new mongoose.Schema(
     alertsOn: { type: Boolean, default: true },
     alertState: { type: Object, default: {} },
     lastAlert: { title: String, at: Date },
+    // Style names hidden from the app's pickers (data/styles.json lists them all).
+    hiddenStyles: { type: [String], default: [] },
   },
   { timestamps: true }
 );
