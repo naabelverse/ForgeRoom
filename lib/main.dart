@@ -10,6 +10,7 @@ import 'providers/design_flow_provider.dart';
 import 'providers/notifications_provider.dart';
 import 'screens/splash_screen.dart';
 import 'services/auth_service.dart';
+import 'services/hidden_styles.dart';
 import 'services/notification_service.dart';
 import 'utils/theme.dart';
 
@@ -46,6 +47,7 @@ Future<void> main() async {
   final notifications = NotificationsProvider();
   await notifications.load();
   unawaited(notifications.refreshAnnouncements());
+  unawaited(HiddenStyles.instance.load());
 
   runApp(ForgeRoomApp(auth: auth, notifications: notifications));
 }
