@@ -137,7 +137,7 @@ class _AdminHomeState extends State<AdminHome> {
           OverviewScreen(onNavigate: _go, onAttention: _setBadges, onOpenDesignRatings: _openDesignRatings),
         AdminSection.appActivity =>
           AppActivityScreen(userId: _activityUser?.id, userName: _activityUser?.name, onOpenUser: _openUser),
-        AdminSection.users => const UsersScreen(),
+        AdminSection.users => UsersScreen(focusUserId: _focusUserId, onSeeActivity: _openActivityFor),
         AdminSection.designs => const DesignsScreen(),
         AdminSection.styles => const StylesScreen(),
         AdminSection.announcements => const AnnouncementsScreen(),

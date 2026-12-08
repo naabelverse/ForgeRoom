@@ -123,7 +123,7 @@ void main() {
     expect(y, lessThan(tester.getTopLeft(find.text('API usage')).dy));
   });
 
-  testWidgets('the menu lists Styles after Designs',(tester) async {
+  testWidgets('the menu lists Styles after Designs', (tester) async {
     wide(tester);
     await tester.pumpWidget(ChangeNotifierProvider.value(
       value: AdminSession(),

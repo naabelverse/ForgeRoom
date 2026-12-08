@@ -7,6 +7,7 @@ import '../../utils/theme.dart';
 import '../admin_api.dart';
 import '../admin_session.dart';
 import '../widgets/admin_shell.dart';
+import 'app_activity_screen.dart';
 import '../widgets/admin_table.dart';
 import '../widgets/admin_widgets.dart';
 
@@ -27,9 +28,19 @@ Widget statusChip(Json u) => u['status'] == 'suspended'
     ? const StateChip('Suspended', ChipTone.critical)
     : const StateChip('Active', ChipTone.ok);
 
+/// True when the user was last active 14 or more days before [now]; false when never recorded.
+bool isQuiet(Json u, DateTime now) {
+  final d = DateTime.tryParse('${u['lastActiveAt']}');
+  return d != null && now.difference(d).inDays >= 14;
+}
+
 /// Users: search + filters, table, and a detail panel with account actions.
 class UsersScreen extends StatefulWidget {
-  const UsersScreen({super.key});
+  const UsersScreen({super.key, this.focusUserId, this.onSeeActivity});
+
+  /// Opens this user's panel on load (from the App activity screen).
+  final String? focusUserId;
+  final void Function(String id, String name)? onSeeActivity;
 
   @override
   State<UsersScreen> createState() => _UsersScreenState();
@@ -57,6 +68,21 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
   void initState() {
     super.initState();
     reload();
+    if (widget.focusUserId != null) _focus(widget.focusUserId!);
+  }
+
+  /// Selects a user by id once their detail has arrived, so the panel never shows a null name.
+  Future<void> _focus(String id) async {
+    try {
+      final detail = await api.get('/api/admin/users/$id');
+      if (!mounted) return;
+      setState(() {
+        _selected = (detail['user'] as Map).cast<String, dynamic>();
+        _detail = detail;
+      });
+    } on AdminApiException catch (e) {
+      if (mounted) showAdminSnack(context, e.message);
+    }
   }
 
   @override
@@ -316,22 +342,32 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
                 ),
               ]);
             }),
-            AdminColumn('Sign-in', width: 84, (u) => Text(signInMethod(u))),
+            AdminColumn('Sign-in', width: 76, (u) => Text(signInMethod(u))),
             AdminColumn(
                 'Designs',
                 key: 'designs',
-                width: 112, // ~14 px clear of Sign-in and Joined
+                width: 96, // ~14 px clear of Sign-in and Joined
                 sortValue: (u) => (u['designCount'] as num?) ?? 0,
                 (u) => Text('${u['designCount'] ?? 0}')),
             AdminColumn(
                 'Joined',
                 key: 'joined',
-                width: 110,
+                width: 96,
                 sortValue: (u) => '${u['createdAt']}',
                 (u) => Text(fmtDate(u['createdAt']))),
-            AdminColumn('Role', width: 70, (u) => Text(u['role'] == 'admin' ? 'Admin' : 'User')),
-            AdminColumn('Plan', width: 120, (u) => Text(planText(u))),
-            const AdminColumn('Status', width: 96, statusChip),
+            AdminColumn(
+                'Last active',
+                key: 'lastActive',
+                width: 132, // the LAST ACTIVE header needs ~132 px
+                sortValue: (u) => '${u['lastActiveAt'] ?? ''}',
+                (u) => Text.rich(TextSpan(children: [
+                      TextSpan(text: u['lastActiveAt'] == null ? '—' : timeAgo(u['lastActiveAt'], DateTime.now())),
+                      if (isQuiet(u, DateTime.now()))
+                        TextSpan(text: ' quiet', style: ForgeType.ui(fontSize: 12, color: ForgeColors.inkSoft)),
+                    ]))),
+            AdminColumn('Role', width: 60, (u) => Text(u['role'] == 'admin' ? 'Admin' : 'User')),
+            AdminColumn('Plan', width: 108, (u) => Text(planText(u))),
+            const AdminColumn('Status', width: 88, statusChip),
           ],
         )),
         detail: _selected == null ? null : _detailPanel(_selected!),
@@ -348,6 +384,7 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
     final designs = (_detail?['designs'] as List? ?? const []).cast<Json>();
     final feedback = (_detail?['feedback'] as List? ?? const []).cast<Json>();
     final payments = (_detail?['payments'] as List? ?? const []).cast<Json>();
+    final activity = (_detail?['recentActivity'] as List? ?? const []).cast<Json>();
     final billing = (_detail?['billing'] as Map?)?.cast<String, dynamic>();
     final muted = ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft);
     return AdminCard(
@@ -367,6 +404,11 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
         const SizedBox(height: 16),
         DetailLine('Sign-in method', signInMethod(u)),
         DetailLine('Joined', fmtDate(u['createdAt'])),
+        DetailLine(
+            'Last active', u['lastActiveAt'] == null ? 'Not recorded yet' : timeAgo(u['lastActiveAt'], DateTime.now())),
+        DetailLine('Platform · app version',
+            '${u['lastPlatform'] ?? ''}'.isEmpty ? '—' : platformText(u['lastPlatform'], u['lastAppVersion'])),
+        if (_detail != null) DetailLine('Wrong passwords · 30 days', '${_detail!['failedLogins30d'] ?? 0}'),
         DetailLine('Designs', '${u['designCount'] ?? designs.length}'),
         DetailLine('Plan', planText(u)),
         if (billing != null && billing['quota'] != null)
@@ -431,6 +473,28 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
               ]),
             ),
         if (_detail != null) ...[
+          const SizedBox(height: 16),
+          eyebrowText('Recent activity'),
+          const SizedBox(height: 8),
+          if (activity.isEmpty)
+            Text('No app activity yet.', style: muted)
+          else
+            for (final e in activity.take(10))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(children: [
+                  Expanded(
+                    child: Text('${timeAgo(e['createdAt'], DateTime.now())} · ${eventText(e)}',
+                        style: ForgeType.ui(fontSize: 13, color: ForgeColors.ink)),
+                  ),
+                  const SizedBox(width: 8),
+                  StateChip(eventKind('${e['type']}').$1, eventKind('${e['type']}').$2),
+                ]),
+              ),
+          TextButton(
+            onPressed: widget.onSeeActivity == null ? null : () => widget.onSeeActivity!('${u['_id']}', name),
+            child: const Text('See all activity →'),
+          ),
           const SizedBox(height: 16),
           eyebrowText('Their payments'),
           const SizedBox(height: 8),
