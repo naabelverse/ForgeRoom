@@ -201,7 +201,7 @@ router.delete('/users/:id', wrap(async (req, res) => {
   if (await isLastActiveAdmin(target)) {
     return res.status(400).json({ error: 'At least one active admin is required' });
   }
-  const designCount = await deleteAccount(target);
+  const designCount = await deleteAccount(target, 'admin');
   audit(req, 'user.delete', 'user', target._id, `${target.name || ''} <${target.email || ''}>, ${designCount} designs`);
   res.json({ ok: true });
 }));
