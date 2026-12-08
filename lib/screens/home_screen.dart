@@ -5,6 +5,7 @@ import '../models/design_report.dart';
 import '../providers/auth_notifier.dart';
 import '../providers/design_flow_provider.dart';
 import '../providers/notifications_provider.dart';
+import '../services/hidden_styles.dart';
 import '../utils/forge_animations.dart';
 import '../utils/theme.dart';
 import '../widgets/color_swatch.dart';
@@ -326,14 +327,21 @@ class _GreetingRow extends StatelessWidget {
             children: [
               Text(greeting, style: ForgeType.ui(fontSize: 14, color: ForgeColors.inkSoft)),
               const SizedBox(height: 2),
-              Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ForgeType.display(fontSize: 26, height: 1.1, color: ForgeColors.ink)),
+              Text(name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ForgeType.display(fontSize: 26, height: 1.1, color: ForgeColors.ink)),
             ],
           ),
         ),
         IconButton(
           tooltip: unread > 0 ? 'Notifications, $unread unread' : 'Notifications',
           onPressed: () => showNotificationsSheet(context, onOpenHistory: onOpenHistory),
-          style: IconButton.styleFrom(backgroundColor: ForgeColors.paper, side: const BorderSide(color: ForgeColors.line), fixedSize: const Size(44, 44), minimumSize: const Size(44, 44)),
+          style: IconButton.styleFrom(
+              backgroundColor: ForgeColors.paper,
+              side: const BorderSide(color: ForgeColors.line),
+              fixedSize: const Size(44, 44),
+              minimumSize: const Size(44, 44)),
           icon: Badge(
             isLabelVisible: unread > 0,
             backgroundColor: ForgeColors.clay,
@@ -354,6 +362,7 @@ class _GreetingRow extends StatelessWidget {
     );
   }
 }
+
 /// The first thing on Home: a real room photo with the palette pulled from
 /// it, then the one primary action.
 class _StartPanel extends StatelessWidget {
@@ -385,7 +394,8 @@ class _StartPanel extends StatelessWidget {
                   bottom: 12,
                   child: Container(
                     padding: const EdgeInsets.fromLTRB(6, 6, 12, 6),
-                    decoration: BoxDecoration(color: ForgeColors.paper.withValues(alpha: 0.95), borderRadius: BorderRadius.circular(999)),
+                    decoration: BoxDecoration(
+                        color: ForgeColors.paper.withValues(alpha: 0.95), borderRadius: BorderRadius.circular(999)),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -398,11 +408,18 @@ class _StartPanel extends StatelessWidget {
                               child: Container(
                                 width: 20,
                                 height: 20,
-                                decoration: BoxDecoration(color: c, shape: BoxShape.circle, border: Border.all(color: ForgeColors.paper, width: 2), boxShadow: [BoxShadow(color: ForgeColors.ink.withValues(alpha: 0.22), spreadRadius: 1)]),
+                                decoration: BoxDecoration(
+                                    color: c,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: ForgeColors.paper, width: 2),
+                                    boxShadow: [
+                                      BoxShadow(color: ForgeColors.ink.withValues(alpha: 0.22), spreadRadius: 1)
+                                    ]),
                               ),
                             ),
                           ),
-                        Text('Mid-Century palette', style: ForgeType.ui(fontSize: 13, fontWeight: FontWeight.w600, color: ForgeColors.ink)),
+                        Text('Mid-Century palette',
+                            style: ForgeType.ui(fontSize: 13, fontWeight: FontWeight.w600, color: ForgeColors.ink)),
                       ],
                     ),
                   ),
@@ -412,7 +429,8 @@ class _StartPanel extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 20),
-        Text('Your room, redesigned from one photo.', style: ForgeType.display(fontSize: 30, height: 1.14, letterSpacing: -0.3, color: ForgeColors.ink)),
+        Text('Your room, redesigned from one photo.',
+            style: ForgeType.display(fontSize: 30, height: 1.14, letterSpacing: -0.3, color: ForgeColors.ink)),
         const SizedBox(height: 10),
         Text(
           'A layout, a palette and IKEA pieces that fit the space you already have.',
@@ -431,6 +449,7 @@ class _StartPanel extends StatelessWidget {
     );
   }
 }
+
 class _Header extends StatelessWidget {
   const _Header({required this.title, this.action, this.onAction});
   final String title;
@@ -463,15 +482,25 @@ class _StyleShelf extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: HiddenStyles.instance,
+      builder: (context, _) {
+        final styles = _styles.where((s) => HiddenStyles.instance.isShown(s.$1)).toList();
+        return _shelf(styles);
+      },
+    );
+  }
+
+  Widget _shelf(List<(String, String)> styles) {
     return SizedBox(
       height: 58,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         clipBehavior: Clip.none,
-        itemCount: _styles.length,
+        itemCount: styles.length,
         separatorBuilder: (_, __) => const SizedBox(width: 10),
         itemBuilder: (_, i) {
-          final (name, image) = _styles[i];
+          final (name, image) = styles[i];
           final label = name.replaceAll('Bohemian (Boho)', 'Boho');
           return Semantics(
             button: true,
@@ -493,7 +522,8 @@ class _StyleShelf extends StatelessWidget {
                       child: Image.asset(image, width: 44, height: 44, fit: BoxFit.cover),
                     ),
                     const SizedBox(width: 10),
-                    Text(label, style: ForgeType.ui(fontSize: 14.5, fontWeight: FontWeight.w600, color: ForgeColors.ink)),
+                    Text(label,
+                        style: ForgeType.ui(fontSize: 14.5, fontWeight: FontWeight.w600, color: ForgeColors.ink)),
                   ],
                 ),
               ),
@@ -504,8 +534,10 @@ class _StyleShelf extends StatelessWidget {
     );
   }
 }
+
 class _SampleCard extends StatelessWidget {
-  const _SampleCard({required this.width, required this.image, required this.chips, required this.title, required this.subtitle});
+  const _SampleCard(
+      {required this.width, required this.image, required this.chips, required this.title, required this.subtitle});
   final double width;
   final Widget image;
   final List<Color> chips;
@@ -533,9 +565,15 @@ class _SampleCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: ForgeType.ui(fontSize: 15, fontWeight: FontWeight.w700, color: ForgeColors.ink)),
+                Text(title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: ForgeType.ui(fontSize: 15, fontWeight: FontWeight.w700, color: ForgeColors.ink)),
                 const SizedBox(height: 2),
-                Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft)),
+                Text(subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft)),
               ],
             ),
           ),
@@ -558,7 +596,14 @@ class _RecentEmpty extends StatelessWidget {
       ),
       child: Row(
         children: [
-          SizedBox(width: 44, height: 44, child: ChipStrip(colors: [ForgeColors.line, ForgeColors.line.withValues(alpha: 0.6), ForgeColors.line.withValues(alpha: 0.3)], height: 44)),
+          SizedBox(
+              width: 44,
+              height: 44,
+              child: ChipStrip(colors: [
+                ForgeColors.line,
+                ForgeColors.line.withValues(alpha: 0.6),
+                ForgeColors.line.withValues(alpha: 0.3)
+              ], height: 44)),
           const SizedBox(width: ForgeSpace.md),
           Expanded(
             child: Text(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:forgeroom/services/hidden_styles.dart';
 import 'package:forgeroom/utils/default_style.dart';
 import 'package:forgeroom/widgets/default_style_sheet.dart';
 
@@ -29,6 +30,19 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('default style sheet leaves out hidden options', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    HiddenStyles.instance.setHidden(['Tropical']);
+    addTearDown(() => HiddenStyles.instance.setHidden(const []));
+    await openSheet(tester, onChanged: (_) {});
+    expect(find.text('Tropical'), findsNothing);
+    expect(find.text('Auto'), findsOneWidget);
+    expect(find.text('Japandi'), findsOneWidget);
+    for (final o in DefaultStylePreference.options.where((o) => o != 'Tropical')) {
+      expect(find.text(o), findsOneWidget);
+    }
+  });
 
   testWidgets('renders Auto and all six styles, with Auto selected by default',
       (tester) async {

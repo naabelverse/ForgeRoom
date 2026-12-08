@@ -1,5 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../services/hidden_styles.dart';
 import 'constants.dart';
 
 /// Reads and writes the user's chosen "Default style" (Profile → Preferences).
@@ -36,7 +37,8 @@ class DefaultStylePreference {
     try {
       final prefs = await SharedPreferences.getInstance();
       final saved = prefs.getString(_key);
-      if (saved != null && options.contains(saved)) return saved;
+      // A hidden style loads as Auto but stays saved, so un-hiding restores it.
+      if (saved != null && options.contains(saved) && HiddenStyles.instance.isShown(saved)) return saved;
       return auto;
     } catch (_) {
       return auto;

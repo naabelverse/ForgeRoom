@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../models/billing.dart';
 import '../providers/design_flow_provider.dart';
+import '../services/hidden_styles.dart';
 import '../utils/constants.dart';
 import '../utils/forge_animations.dart';
 import '../utils/measurement_unit.dart';
@@ -65,6 +66,7 @@ class _InputScreenState extends State<InputScreen> {
     for (final c in [_length, _width, _height]) {
       c.addListener(() => setState(() {}));
     }
+    HiddenStyles.instance.addListener(_onHiddenChanged);
     _loadUnit();
     // Seed the style picker from the saved "Default style" preference. No-op
     // once the user (or an Explore deep-link) has already chosen a style for
@@ -116,8 +118,13 @@ class _InputScreenState extends State<InputScreen> {
     return value == null || value <= 0 ? null : _unit.toMetres(value);
   }
 
+  void _onHiddenChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    HiddenStyles.instance.removeListener(_onHiddenChanged);
     _description.dispose();
     _length.dispose();
     _width.dispose();
@@ -200,13 +207,18 @@ class _InputScreenState extends State<InputScreen> {
     // the design flow and AI prompt work in.
     // canSubmit guarantees all three parse.
     p.setDimensions(l: _metresFrom(_length.text), w: _metresFrom(_width.text), h: _metresFrom(_height.text));
-    Navigator.push(context, ForgeAnimations.fadeThrough(LoadingScreen(onResultLeft: widget.onResultLeft, onWaitAtHome: widget.onWaitAtHome)));
+    Navigator.push(
+        context,
+        ForgeAnimations.fadeThrough(
+            LoadingScreen(onResultLeft: widget.onResultLeft, onWaitAtHome: widget.onWaitAtHome)));
     p.runDesignPipeline();
   }
 
   void _goTo(GlobalKey key) {
     final ctx = key.currentContext;
-    if (ctx != null) Scrollable.ensureVisible(ctx, duration: ForgeMotion.page, curve: ForgeMotion.easeOut, alignment: 0.1);
+    if (ctx != null) {
+      Scrollable.ensureVisible(ctx, duration: ForgeMotion.page, curve: ForgeMotion.easeOut, alignment: 0.1);
+    }
   }
 
   @override
@@ -228,14 +240,20 @@ class _InputScreenState extends State<InputScreen> {
     // presets show. A chosen style outside the featured set (from Browse all /
     // Explore) is surfaced first so it stays visible.
     final moodSuggestions = flow.mood.isEmpty ? null : StyleCatalog.moodSuggestions[flow.mood];
-    final customRoom = flow.roomType.isNotEmpty && !AppConstants.roomTypes.contains(flow.roomType) ? flow.roomType : null;
+    final customRoom =
+        flow.roomType.isNotEmpty && !AppConstants.roomTypes.contains(flow.roomType) ? flow.roomType : null;
     final otherRoom = customRoom ?? 'Other';
     final budget = flow.budgetRm;
     final customBudget = budget != null && !_budgetPresets.contains(budget) ? budget : null;
     final otherBudget = customBudget == null ? 'Other' : _rm(customBudget);
-    final useMoodSuggestions = moodSuggestions != null && moodSuggestions.isNotEmpty;
-    final featuredStyles = useMoodSuggestions ? moodSuggestions.take(6).toList() : StyleCatalog.popular;
-    final styleOptions = flow.style.isNotEmpty && !featuredStyles.contains(flow.style) ? <String>[flow.style, ...featuredStyles] : featuredStyles;
+    final hidden = HiddenStyles.instance;
+    final moodShown = moodSuggestions == null ? const <String>[] : hidden.visible(moodSuggestions.take(6));
+    // A mood whose styles are all hidden falls back to the shown Popular ones.
+    final useMoodSuggestions = moodShown.isNotEmpty;
+    final featuredStyles = moodShown.isNotEmpty ? moodShown : hidden.visible(StyleCatalog.popular);
+    final styleOptions = flow.style.isNotEmpty && hidden.isShown(flow.style) && !featuredStyles.contains(flow.style)
+        ? <String>[flow.style, ...featuredStyles]
+        : featuredStyles;
 
     return Column(
       children: [
@@ -262,7 +280,14 @@ class _InputScreenState extends State<InputScreen> {
                               maintainSize: true,
                               maintainAnimation: true,
                               maintainState: true,
-                              child: QuotaPill(Billing(plan: 'free', quota: 2, used: 0, remaining: 2, price: '', paymentsEnabled: false, canBuy: false)),
+                              child: QuotaPill(Billing(
+                                  plan: 'free',
+                                  quota: 2,
+                                  used: 0,
+                                  remaining: 2,
+                                  price: '',
+                                  paymentsEnabled: false,
+                                  canBuy: false)),
                             ),
                 ),
                 // Always one line tall, even while billing loads or when empty:
@@ -274,7 +299,9 @@ class _InputScreenState extends State<InputScreen> {
                     excluding: quota.isEmpty,
                     child: Text(quota.isEmpty ? ' ' : quota,
                         style: ForgeType.ui(
-                            fontSize: 13.5, fontWeight: FontWeight.w600, color: (flow.billingState?.isOut ?? false) ? ForgeColors.clayDeep : ForgeColors.inkSoft)),
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: (flow.billingState?.isOut ?? false) ? ForgeColors.clayDeep : ForgeColors.inkSoft)),
                   ),
                 ),
                 const SizedBox(height: ForgeSpace.lg),
@@ -287,18 +314,23 @@ class _InputScreenState extends State<InputScreen> {
                     onClear: flow.roomPhoto == null ? null : () => context.read<DesignFlowProvider>().setPhoto(null),
                   ),
                 ),
-                KeyedSubtree(key: _roomKey, child: const _Section(title: 'Room type', hint: 'Required. Pick the room in your photo.')),
+                KeyedSubtree(
+                    key: _roomKey,
+                    child: const _Section(title: 'Room type', hint: 'Required. Pick the room in your photo.')),
                 _ChoiceWrap(
                   // A typed room replaces "Other" on the last chip; tapping it edits.
                   options: [...AppConstants.roomTypes, otherRoom],
                   selected: flow.roomType,
                   iconFor: (r) => r == otherRoom ? Icons.edit_outlined : _roomIcon(r),
-                  onSelect: (r) => r == otherRoom ? _askOtherRoom(customRoom) : context.read<DesignFlowProvider>().setRoomType(r),
+                  onSelect: (r) =>
+                      r == otherRoom ? _askOtherRoom(customRoom) : context.read<DesignFlowProvider>().setRoomType(r),
                 ),
                 _Section(
                   key: _styleKey,
                   title: 'Style',
-                  hint: useMoodSuggestions ? 'Required. Suggested for this mood.' : 'Required. Pick one below or browse the full list.',
+                  hint: useMoodSuggestions
+                      ? 'Required. Suggested for this mood.'
+                      : 'Required. Pick one below or browse the full list.',
                   action: flow.style.isEmpty ? null : 'Clear',
                   onAction: () => context.read<DesignFlowProvider>().setStyle(''),
                 ),
@@ -329,13 +361,17 @@ class _InputScreenState extends State<InputScreen> {
                     style: ForgeButtonStyle.outline,
                     expand: false,
                     onPressed: () async {
-                      final picked = await showStylePickerSheet(context, selected: flow.style.isEmpty ? null : flow.style);
+                      final picked =
+                          await showStylePickerSheet(context, selected: flow.style.isEmpty ? null : flow.style);
                       if (!context.mounted || picked == null) return;
                       context.read<DesignFlowProvider>().setStyle(picked);
                     },
                   ),
                 ),
-                const _Section(title: 'About the room', hint: 'Light, windows, and which furniture to keep if your photo shows a lot. Optional. You can write in Malay; your design comes back in English.'),
+                const _Section(
+                    title: 'About the room',
+                    hint:
+                        'Light, windows, and which furniture to keep if your photo shows a lot. Optional. You can write in Malay; your design comes back in English.'),
                 // Run 25: screen readers named this box by its example text only.
                 MergeSemantics(
                   child: Semantics(
@@ -345,7 +381,9 @@ class _InputScreenState extends State<InputScreen> {
                       maxLines: 4,
                       minLines: 3,
                       style: ForgeType.ui(fontSize: 16, height: 1.45, color: ForgeColors.ink),
-                      decoration: const InputDecoration(hintText: 'e.g. Bright corner bedroom, window facing west. Keep the wardrobe and bed, replace the rest…'),
+                      decoration: const InputDecoration(
+                          hintText:
+                              'e.g. Bright corner bedroom, window facing west. Keep the wardrobe and bed, replace the rest…'),
                     ),
                   ),
                 ),
@@ -388,23 +426,26 @@ class _InputScreenState extends State<InputScreen> {
         // it leads to the plans instead (run 18 farid 43; run 22: a separate
         // See plans row arrived with billing and moved the form).
         if (!widget.keyboardOpen)
-        ForgeActionNav(
-          onClose: widget.onClose,
-          child: (flow.billingState?.isOut ?? false)
-              ? ForgeButton(label: 'See plans', icon: Icons.workspace_premium_outlined, onPressed: () => showPaywall(context, flow.billingState!))
-              : canSubmit
-              ? ForgeButton(label: 'Generate design', icon: Icons.auto_awesome, onPressed: _submit)
-              : Semantics(
-                  hint: 'Still needed: ${missing.map((m) => m.$1).join(', ')}. Tap to go to the first.',
-                  child: ForgeButton(
-                    // Run 29 (farid): name what's left, not just count it.
-                    label: 'Add ${missing.first.$1}${missing.length > 1 ? ' (+${missing.length - 1})' : ''}',
-                    icon: Icons.checklist_rounded,
-                    style: ForgeButtonStyle.outline,
-                    onPressed: () => _goTo(missing.first.$2),
-                  ),
-                ),
-        ),
+          ForgeActionNav(
+            onClose: widget.onClose,
+            child: (flow.billingState?.isOut ?? false)
+                ? ForgeButton(
+                    label: 'See plans',
+                    icon: Icons.workspace_premium_outlined,
+                    onPressed: () => showPaywall(context, flow.billingState!))
+                : canSubmit
+                    ? ForgeButton(label: 'Generate design', icon: Icons.auto_awesome, onPressed: _submit)
+                    : Semantics(
+                        hint: 'Still needed: ${missing.map((m) => m.$1).join(', ')}. Tap to go to the first.',
+                        child: ForgeButton(
+                          // Run 29 (farid): name what's left, not just count it.
+                          label: 'Add ${missing.first.$1}${missing.length > 1 ? ' (+${missing.length - 1})' : ''}',
+                          icon: Icons.checklist_rounded,
+                          style: ForgeButtonStyle.outline,
+                          onPressed: () => _goTo(missing.first.$2),
+                        ),
+                      ),
+          ),
       ],
     );
   }
@@ -475,7 +516,8 @@ class _Section extends StatelessWidget {
 
 /// Single-select chips: paper with a hairline, ink when chosen.
 class _ChoiceWrap extends StatelessWidget {
-  const _ChoiceWrap({required this.options, required this.selected, this.iconFor, this.iconColor, required this.onSelect});
+  const _ChoiceWrap(
+      {required this.options, required this.selected, this.iconFor, this.iconColor, required this.onSelect});
   final List<String> options;
   final String selected;
   final IconData? Function(String)? iconFor;
@@ -488,7 +530,13 @@ class _ChoiceWrap extends StatelessWidget {
       spacing: ForgeSpace.sm,
       runSpacing: ForgeSpace.sm,
       children: [
-        for (final o in options) _Choice(icon: iconFor?.call(o), iconColor: iconColor, label: o, selected: selected == o, onTap: () => onSelect(o)),
+        for (final o in options)
+          _Choice(
+              icon: iconFor?.call(o),
+              iconColor: iconColor,
+              label: o,
+              selected: selected == o,
+              onTap: () => onSelect(o)),
       ],
     );
   }
@@ -556,7 +604,8 @@ class _DimField extends StatelessWidget {
         TextField(
           controller: controller,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          style: ForgeType.ui(fontSize: 17, fontWeight: FontWeight.w600, color: ForgeColors.ink, fontFeatures: ForgeType.tabular),
+          style: ForgeType.ui(
+              fontSize: 17, fontWeight: FontWeight.w600, color: ForgeColors.ink, fontFeatures: ForgeType.tabular),
           decoration: InputDecoration(
             isDense: true,
             contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
@@ -580,9 +629,19 @@ class _PhotoPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final actions = Row(
       children: [
-        Expanded(child: ForgeButton(label: 'Camera', icon: Icons.photo_camera_outlined, style: ForgeButtonStyle.outline, onPressed: onCamera)),
+        Expanded(
+            child: ForgeButton(
+                label: 'Camera',
+                icon: Icons.photo_camera_outlined,
+                style: ForgeButtonStyle.outline,
+                onPressed: onCamera)),
         const SizedBox(width: ForgeSpace.sm),
-        Expanded(child: ForgeButton(label: 'Gallery', icon: Icons.photo_library_outlined, style: ForgeButtonStyle.outline, onPressed: onGallery)),
+        Expanded(
+            child: ForgeButton(
+                label: 'Gallery',
+                icon: Icons.photo_library_outlined,
+                style: ForgeButtonStyle.outline,
+                onPressed: onGallery)),
       ],
     );
 
@@ -603,7 +662,8 @@ class _PhotoPicker extends StatelessWidget {
                   child: IconButton.filled(
                     tooltip: 'Remove photo',
                     onPressed: onClear,
-                    style: IconButton.styleFrom(backgroundColor: ForgeColors.ink.withValues(alpha: 0.7), foregroundColor: Colors.white),
+                    style: IconButton.styleFrom(
+                        backgroundColor: ForgeColors.ink.withValues(alpha: 0.7), foregroundColor: Colors.white),
                     icon: const Icon(Icons.close_rounded, size: 20),
                   ),
                 ),

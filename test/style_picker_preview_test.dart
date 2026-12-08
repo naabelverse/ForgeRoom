@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:forgeroom/services/hidden_styles.dart';
 import 'package:forgeroom/widgets/style_picker_sheet.dart';
 
 void main() {
@@ -38,6 +39,17 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
   }
+
+  testWidgets('browse all leaves out hidden styles', (tester) async {
+    HiddenStyles.instance.setHidden(['Tropical']);
+    addTearDown(() => HiddenStyles.instance.setHidden(const []));
+    await pumpPicker(tester, onResult: (_) {});
+    expect(find.text('Tropical'), findsNothing);
+    expect(find.text('Modern'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'trop');
+    await tester.pumpAndSettle();
+    expect(find.text('Tropical'), findsNothing);
+  });
 
   testWidgets('row tap → preview; Select returns the name and closes both',
       (tester) async {

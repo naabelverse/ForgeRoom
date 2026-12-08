@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/hidden_styles.dart';
 import '../utils/default_style.dart';
 import '../utils/style_icons.dart';
 import '../utils/theme.dart';
@@ -56,6 +57,7 @@ class _DefaultStyleSheetState extends State<_DefaultStyleSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final shownOptions = HiddenStyles.instance.visible(DefaultStylePreference.options);
     return SafeArea(
       top: false,
       child: Padding(
@@ -126,14 +128,12 @@ class _DefaultStyleSheetState extends State<_DefaultStyleSheet> {
                 ],
               ),
               const SizedBox(height: 22),
-              for (var i = 0;
-                  i < DefaultStylePreference.options.length;
-                  i++) ...[
+              for (var i = 0; i < shownOptions.length; i++) ...[
                 if (i > 0) const SizedBox(height: 12),
                 _StyleOptionCard(
-                  value: DefaultStylePreference.options[i],
-                  selected: DefaultStylePreference.options[i] == _selected,
-                  onTap: () => _select(DefaultStylePreference.options[i]),
+                  value: shownOptions[i],
+                  selected: shownOptions[i] == _selected,
+                  onTap: () => _select(shownOptions[i]),
                 ),
               ],
             ],
@@ -179,13 +179,10 @@ class _StyleOptionCard extends StatelessWidget {
             duration: const Duration(milliseconds: 160),
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: selected
-                  ? ForgeColors.forgeAmber.withValues(alpha: 0.08)
-                  : ForgeColors.forgeSurface,
+              color: selected ? ForgeColors.forgeAmber.withValues(alpha: 0.08) : ForgeColors.forgeSurface,
               borderRadius: BorderRadius.circular(ForgeRadius.card),
               border: Border.all(
-                color:
-                    selected ? ForgeColors.forgeRust : ForgeColors.forgeBorder,
+                color: selected ? ForgeColors.forgeRust : ForgeColors.forgeBorder,
                 width: selected ? 1.5 : 1,
               ),
             ),
@@ -226,7 +223,6 @@ class _StyleOptionCard extends StatelessWidget {
                           style: ForgeType.display(
                             color: ForgeColors.forgeSlate,
                             fontSize: 11.5,
-
                           ),
                         ),
                       ],
@@ -259,9 +255,7 @@ class _SelectIndicator extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: selected ? ForgeColors.ink : null,
-        border: selected
-            ? null
-            : Border.all(color: ForgeColors.forgeBorder, width: 1.5),
+        border: selected ? null : Border.all(color: ForgeColors.forgeBorder, width: 1.5),
       ),
       child: selected
           ? const Icon(

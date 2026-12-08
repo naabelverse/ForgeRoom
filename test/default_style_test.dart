@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:forgeroom/utils/constants.dart';
+import 'package:forgeroom/services/hidden_styles.dart';
 import 'package:forgeroom/utils/default_style.dart';
 
 void main() {
@@ -21,6 +22,22 @@ void main() {
         if (option == DefaultStylePreference.auto) continue;
         expect(AppConstants.designStyles, contains(option));
       }
+    });
+  });
+
+  group('hidden styles', () {
+    tearDown(() => HiddenStyles.instance.setHidden(const []));
+
+    test('hidden saved default loads as Auto and is kept', () async {
+      SharedPreferences.setMockInitialValues({});
+      await DefaultStylePreference.save('Japandi');
+      HiddenStyles.instance.setHidden(['Japandi']);
+      expect(await DefaultStylePreference.load(), 'Auto');
+      expect(await DefaultStylePreference.resolvedStyleName(), '');
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('forge_default_style'), 'Japandi');
+      HiddenStyles.instance.setHidden(const []);
+      expect(await DefaultStylePreference.load(), 'Japandi');
     });
   });
 
