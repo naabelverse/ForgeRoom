@@ -109,14 +109,16 @@ router.get('/users/:id', wrap(async (req, res) => {
   const found = await targetUser(req, res);
   if (!found || res.headersSent) return;
   const id = found._id;
-  const [user, designs, feedback, payments, billing] = await Promise.all([
+  const [user, designs, feedback, payments, billing, recentActivity, failedLogins30d] = await Promise.all([
     User.findById(id).select(PUBLIC_USER).lean(),
     Design.find({ userId: id }).sort({ createdAt: -1 }).limit(100).lean(),
     Feedback.find({ userId: id }).sort({ createdAt: -1 }).limit(100).lean(),
     Payment.find({ userId: id }).sort({ createdAt: -1 }).limit(50).lean(),
     getBilling(found),
+    AppEvent.find({ userId: id, type: { $ne: 'active' } }).sort({ createdAt: -1 }).limit(10).lean(),
+    AppEvent.countDocuments({ userId: id, type: 'login_failed', createdAt: { $gte: new Date(Date.now() - 30 * 86400000) } }),
   ]);
-  res.json({ user, designs, feedback, billing, payments });
+  res.json({ user, designs, feedback, billing, payments, recentActivity, failedLogins30d });
 }));
 
 // POST /users/:id/pro — grants a free 30-day pass (replaces any active one)
@@ -699,6 +701,28 @@ router.get('/generations', wrap(async (req, res) => {
 const SHARE_TYPES = ['share_image', 'share_pdf', 'share_text'];
 const EVENT_TYPES = ['ikea_tap', 'pdf_download', 'paywall_open', 'app_error', 'login_failed', 'password_reset_request', 'account_deleted', ...SHARE_TYPES];
 
+const FEED_GROUPS = {
+  feature: ['pdf_download', 'share_image', 'share_pdf', 'share_text', 'ikea_tap', 'paywall_open', 'design_saved'],
+  error: ['app_error'],
+  security: ['login_failed', 'password_reset_request'],
+  deleted: ['account_deleted'],
+};
+const KIND_LABELS = { feature: 'Feature', error: 'Error', security: 'Security', deleted: 'Account' };
+const NOT_ACTIVE = { $ne: 'active' };
+
+// GET /app-activity?group=&platform=&days=&userId=&page=&limit= - events, newest first, never `active`.
+router.get('/app-activity', wrap(async (req, res) => {
+  const { group, platform, userId } = req.query;
+  const days = [1, 7, 30, 90].includes(Number(req.query.days)) ? Number(req.query.days) : 7;
+  const filter = {
+    type: Object.hasOwn(FEED_GROUPS, group) ? { $in: FEED_GROUPS[group] } : NOT_ACTIVE,
+    createdAt: { $gte: new Date(Date.now() - days * 86400000) },
+  };
+  if (['web', 'android', 'ios', 'unknown'].includes(platform)) filter.platform = platform;
+  if (isObjectId(userId)) filter.userId = userId;
+  res.json(await list(AppEvent, filter, req.query, { populate: OWNER }));
+}));
+
 // GET /app-activity/summary - active users, 30 daily-active days, platforms,
 // Android versions, 7-day feature/error/security counts.
 router.get('/app-activity/summary', wrap(async (req, res) => {
@@ -942,6 +966,16 @@ const EXPORTS = {
       periodStart: p.periodStart, periodEnd: p.periodEnd, carryOver: p.carryOver, created: p.createdAt,
     })),
   }),
+  'app-events': async () => {
+    const kindOf = (type) => KIND_LABELS[Object.keys(FEED_GROUPS).find((g) => FEED_GROUPS[g].includes(type))] || '';
+    return {
+      columns: ['when', 'kind', 'type', 'user', 'email', 'platform', 'appVersion', 'label'],
+      rows: (await AppEvent.find({ type: NOT_ACTIVE }).populate(...OWNER).sort({ createdAt: -1 }).lean()).map((e) => ({
+        when: e.createdAt, kind: kindOf(e.type), type: e.type, user: who(e.userId).name, email: who(e.userId).email,
+        platform: e.platform, appVersion: e.appVersion, label: e.label,
+      })),
+    };
+  },
   support: async () => ({
     columns: ['topic', 'message', 'user', 'email', 'status', 'replies', 'lastReply', 'emailed', 'created'],
     rows: (await SupportMessage.find({}).select('-replies.text').populate(...OWNER).sort({ createdAt: -1 }).lean()).map((m) => ({
@@ -952,7 +986,7 @@ const EXPORTS = {
   }),
 };
 
-// GET /export/:kind — users | designs | feedback | payments | support as CSV.
+// GET /export/:kind — users | designs | feedback | payments | support | app-events as CSV.
 // ponytail: whole collection in memory; stream with a cursor if it grows past ~50k rows.
 router.get('/export/:kind', wrap(async (req, res) => {
   const build = Object.hasOwn(EXPORTS, req.params.kind) ? EXPORTS[req.params.kind] : null;

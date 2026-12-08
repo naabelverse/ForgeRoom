@@ -654,6 +654,104 @@ test('generations list filters by show= and describes each row', async () => {
   }
 });
 
+test('app activity feed: groups, days, platform and user filters; never active', async () => {
+  let filter = null;
+  const chain = { sort: () => chain, skip: () => chain, limit: () => chain, populate: () => chain, lean: async () => [] };
+  const orig = [AppEvent.find, AppEvent.countDocuments];
+  AppEvent.find = (f) => ((filter = f), chain);
+  AppEvent.countDocuments = async () => 0;
+  try {
+    await call('GET', '/api/admin/app-activity');
+    assert.deepEqual(filter.type, { $ne: 'active' });
+    assert.ok(Math.abs(Date.now() - 7 * 864e5 - filter.createdAt.$gte) < 5000);
+    await call('GET', '/api/admin/app-activity?group=error&days=30&platform=android&userId=' + OTHER_ID);
+    assert.deepEqual(filter.type, { $in: ['app_error'] });
+    assert.ok(Math.abs(Date.now() - 30 * 864e5 - filter.createdAt.$gte) < 5000);
+    assert.equal(filter.platform, 'android');
+    assert.equal(String(filter.userId), OTHER_ID);
+    await call('GET', '/api/admin/app-activity?group=__proto__&days=5&platform=mac&userId=nope');
+    assert.deepEqual(filter.type, { $ne: 'active' });
+    assert.ok(Math.abs(Date.now() - 7 * 864e5 - filter.createdAt.$gte) < 5000);
+    assert.equal(filter.platform, undefined);
+    assert.equal(filter.userId, undefined);
+    await call('GET', '/api/admin/app-activity?group=feature');
+    assert.deepEqual(filter.type.$in, ['pdf_download', 'share_image', 'share_pdf', 'share_text', 'ikea_tap', 'paywall_open', 'design_saved']);
+  } finally {
+    [AppEvent.find, AppEvent.countDocuments] = orig;
+  }
+});
+
+test('user detail adds recent activity without active, and wrong passwords in 30 days', async () => {
+  users[OTHER_ID] = { _id: OTHER_ID, role: 'admin', status: 'active' };
+  const rows = [{ type: 'ikea_tap', label: 'Sofa' }];
+  const empty = { sort: () => empty, limit: () => empty, lean: async () => [] };
+  let findFilter, limitArg, countFilter;
+  const evChain = { sort: () => evChain, limit: (n) => ((limitArg = n), evChain), lean: async () => rows };
+  const orig = [User.findById, Design.find, Feedback.find, Payment.find, Payment.findOne, AppEvent.find, AppEvent.countDocuments];
+  const target = users[OTHER_ID];
+  User.findById = (id) => {
+    const p = Promise.resolve(String(id) === OTHER_ID ? target : me);
+    p.select = () => ({ lean: async () => target });
+    return p;
+  };
+  Design.find = () => empty;
+  Feedback.find = () => empty;
+  Payment.find = () => empty;
+  Payment.findOne = async () => null;
+  AppEvent.find = (f) => ((findFilter = f), evChain);
+  AppEvent.countDocuments = async (f) => ((countFilter = f), 2);
+  try {
+    const body = await (await call('GET', `/api/admin/users/${OTHER_ID}`)).json();
+    assert.deepEqual(body.recentActivity, rows);
+    assert.equal(body.failedLogins30d, 2);
+    assert.deepEqual(findFilter, { userId: OTHER_ID, type: { $ne: 'active' } });
+    assert.equal(limitArg, 10);
+    assert.equal(countFilter.type, 'login_failed');
+    assert.ok(Math.abs(Date.now() - 30 * 864e5 - countFilter.createdAt.$gte) < 5000);
+  } finally {
+    [User.findById, Design.find, Feedback.find, Payment.find, Payment.findOne, AppEvent.find, AppEvent.countDocuments] = orig;
+    delete users[OTHER_ID];
+  }
+});
+
+test('app-events export: columns, kind labels, deleted user, formula labels defused', async () => {
+  const d = new Date('2026-12-01T08:00:00Z');
+  const rows = [
+    { type: 'ikea_tap', label: '=HYPERLINK("x")', userId: { name: 'Aina', email: 'a@x.co' }, platform: 'web', appVersion: '1.0.0+1', createdAt: d },
+    { type: 'account_deleted', label: '', userId: null, platform: 'unknown', appVersion: '', createdAt: d },
+  ];
+  let filter;
+  const find = AppEvent.find;
+  AppEvent.find = (f) => ((filter = f), { populate: () => ({ sort: () => ({ lean: async () => rows }) }) });
+  try {
+    const lines = await csvLines('app-events');
+    assert.equal(lines[0], 'when,kind,type,user,email,platform,appVersion,label');
+    assert.match(lines[1], /,Feature,ikea_tap,Aina,a@x\.co,web,1\.0\.0\+1,"'=HYPERLINK\(""x""\)"$/);
+    assert.match(lines[2], /,Account,account_deleted,,,unknown,,$/);
+    assert.deepEqual(filter, { type: { $ne: 'active' } });
+  } finally {
+    AppEvent.find = find;
+  }
+});
+
+test('users list rows carry last active fields', async () => {
+  const at = new Date('2026-12-01T08:00:00Z');
+  const row = { _id: TARGET_ID, lastActiveAt: at, lastPlatform: 'android', lastAppVersion: '1.0.0+1' };
+  const chain = { select: () => chain, sort: () => chain, skip: () => chain, limit: () => chain, lean: async () => [row] };
+  const [find, count, agg] = [User.find, User.countDocuments, Design.aggregate];
+  User.find = () => chain;
+  User.countDocuments = async () => 1;
+  Design.aggregate = async () => [];
+  try {
+    const item = (await (await call('GET', '/api/admin/users')).json()).items[0];
+    assert.equal(item.lastActiveAt, at.toISOString());
+    assert.equal(item.lastPlatform, 'android');
+    assert.equal(item.lastAppVersion, '1.0.0+1');
+  } finally {
+    [User.find, User.countDocuments, Design.aggregate] = [find, count, agg];
+  }
+});
+
 test('settings: read with defaults, validated partial update, audited', async () => {
   const AppSettings = require('../models/AppSettings');
   const orig = [AppSettings.current, AppSettings.findByIdAndUpdate, User.find];
