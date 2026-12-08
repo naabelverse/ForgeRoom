@@ -167,7 +167,7 @@ test('buildFunnel counts steps, the larger design source, paid vs gift', () => {
     users,
     designCounts: [{ _id: 'u1', n: 1 }, { _id: 'u2', n: 1 }],
     genCounts: [{ _id: 'u1', n: 2 }],
-    payments: [{ userId: 'u1', source: 'fpx' }, { userId: 'u3', source: 'admin' }, { userId: 'u5', source: 'fpx' }],
+    payments: [{ userId: 'u1', source: 'fpx' }, { userId: 'u3', source: 'admin' }, { userId: 'u5', source: 'fpx' }, { userId: 'u4', source: 'test' }],
   });
   assert.deepEqual(f.steps, { signedUp: 4, firstDesign: 2, secondDesign: 1, pro: 1 });
   assert.equal(f.gifted, 1);

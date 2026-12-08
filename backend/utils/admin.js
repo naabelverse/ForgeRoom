@@ -254,7 +254,10 @@ function buildFunnel({ month, users, designCounts, genCounts, payments }) {
   const designs = byUser(designCounts, '_id');
   const gens = byUser(genCounts, '_id');
   const paid = new Set(), gift = new Set();
-  for (const p of payments) (p.source === 'admin' ? gift : paid).add(String(p.userId));
+  for (const p of payments) {
+    if (p.source === 'admin') gift.add(String(p.userId));
+    else if (p.source === 'fpx' || p.source === 'direct_debit') paid.add(String(p.userId));
+  }
   const steps = { signedUp: 0, firstDesign: 0, secondDesign: 0, pro: 0 };
   let gifted = 0;
   const trend = lastMonths(month, 6).map((m) => ({ month: m, signedUp: 0, pro: 0 }));

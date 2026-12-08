@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import 'package:forgeroom/utils/price_format.dart';
-
+import '../../models/design_rating.dart';
 import '../../utils/constants.dart';
+import '../../utils/price_format.dart';
 import '../../utils/theme.dart';
 import '../admin_api.dart';
 import '../widgets/admin_shell.dart';
@@ -248,7 +248,7 @@ class _DesignsScreenState extends State<DesignsScreen> with PagedList<DesignsScr
     final budget = rawBudget != null && rawBudget > 0 ? rawBudget : null;
     final size = sizeText(d['dimensions'] as Map?);
     final rating = d['rating'] as Map?;
-    final reasons = (rating?['reasons'] as List? ?? const []).join(', ');
+    final reasons = (rating?['reasons'] as List? ?? const []).map((c) => ratingReasons['$c'] ?? '$c').join(', ');
     final comment = '${rating?['comment'] ?? ''}';
     final chips = [
       if (size != null) StateChip(size, ChipTone.neutral),

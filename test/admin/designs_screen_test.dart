@@ -38,7 +38,7 @@ void main() {
       'isFavourite': true,
       'rating': {
         'value': 'down',
-        'reasons': ['Too dark'],
+        'reasons': ['over_budget'],
         'comment': 'Needs light'
       },
       'furniture': [
@@ -55,7 +55,7 @@ void main() {
     expect(find.text('Budget RM 3,000'), findsOneWidget);
     expect(find.text('Favourite'), findsOneWidget);
     expect(find.textContaining('Rated down'), findsOneWidget);
-    expect(find.textContaining('Too dark'), findsOneWidget);
+    expect(find.textContaining('Over my budget'), findsOneWidget);
     expect(find.text('Needs light'), findsOneWidget);
     expect(find.text('FURNITURE · RM 1,691 OF RM 3,000'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
