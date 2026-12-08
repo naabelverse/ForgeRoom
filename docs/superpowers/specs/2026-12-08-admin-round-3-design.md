@@ -92,7 +92,7 @@ A new `AdminSection.ikeaCache` labelled "IKEA cache", right after "API usage" in
 
 - `GET /api/admin/ikea-cache` returns:
   - `items`: one per `IkeaCache` row, newest first. Each has `keyword`, `products` (as stored), `productCount`, `cachedAt` and `expiresAt` (= `cachedAt` + 24 h).
-  - `quota: { used, quota, cached }` for this KL month. These are the same numbers `/usage` shows, from one shared helper rather than a copy.
+  - No quota numbers: the page reads them from the existing `GET /api/admin/usage` (`ikea: { used, cached, quota }`), so they are the API usage page's own numbers and nothing is copied.
 - `DELETE /api/admin/ikea-cache/:keyword` removes one row and writes the audit entry `ikea.clear` with the keyword. It returns 404 if the row is gone.
 - `DELETE /api/admin/ikea-cache` removes all rows and writes the audit entry `ikea.clear_all` with the count.
 
