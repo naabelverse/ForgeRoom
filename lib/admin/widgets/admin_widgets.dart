@@ -266,6 +266,9 @@ Text eyebrowText(String text) => Text(
       style: ForgeType.ui(fontSize: 10.5, fontWeight: FontWeight.w600, letterSpacing: 1.2, color: ForgeColors.inkSoft),
     );
 
+/// '1 design', '2 designs'.
+String plural(int n, String one) => '$n $one${n == 1 ? '' : 's'}';
+
 /// ISO timestamp from the API -> '29 Nov 2026' (local time), '' when absent.
 String fmtDate(Object? iso, {String pattern = 'd MMM yyyy'}) {
   final d = iso is String ? DateTime.tryParse(iso) : null;

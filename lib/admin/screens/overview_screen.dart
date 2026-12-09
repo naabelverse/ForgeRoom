@@ -202,7 +202,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
                 const SizedBox(width: 8),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
-                  child: Text('liked · from ${up + down} ratings',
+                  child: Text('liked · from ${plural((up + down).toInt(), 'rating')}',
                       style: ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft)),
                 ),
               ]),
@@ -234,7 +234,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
               const SizedBox(width: 8),
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
-                child: Text('from ${kpis['ratingCount'] ?? 0} ratings',
+                child: Text('from ${plural((kpis['ratingCount'] as num? ?? 0).toInt(), 'rating')}',
                     style: ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft)),
               ),
             ],
@@ -305,9 +305,11 @@ class _OverviewScreenState extends State<OverviewScreen> {
               Row(children: [
                 SizedBox(width: 100, child: Text('PALETTE', style: head)),
                 Expanded(flex: 3, child: Text('DESIGN', style: head)),
+                const SizedBox(width: 16),
                 Expanded(flex: 2, child: Text('USER', style: head)),
+                const SizedBox(width: 16),
                 SizedBox(width: 92, child: Text('RENDER', style: head)),
-                SizedBox(width: 72, child: Text('WHEN', style: head, textAlign: TextAlign.right)),
+                SizedBox(width: 72, child: Text('WHEN', style: head)),
               ]),
               const SizedBox(height: 8),
               for (final r in rows) ...[
@@ -333,6 +335,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
                             style: ForgeType.ui(fontSize: 12, color: ForgeColors.inkSoft)),
                       ]),
                     ),
+                    const SizedBox(width: 16),
                     Expanded(
                       flex: 2,
                       child: Text(ownerName(r['userId']),
@@ -340,6 +343,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
                           overflow: TextOverflow.ellipsis,
                           style: ForgeType.ui(fontSize: 13, color: ForgeColors.ink)),
                     ),
+                    const SizedBox(width: 16),
                     SizedBox(
                       width: 92,
                       child: Align(
@@ -352,7 +356,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
                     SizedBox(
                       width: 72,
                       child: Text(timeAgo(r['createdAt'], _now),
-                          textAlign: TextAlign.right, style: ForgeType.ui(fontSize: 12, color: ForgeColors.inkSoft)),
+                          style: ForgeType.ui(fontSize: 12, color: ForgeColors.inkSoft)),
                     ),
                   ]),
                 ),
@@ -580,7 +584,7 @@ class _KpiStrip extends StatelessWidget {
       _Kpi('New this week', '${kpis['newUsers'] ?? 0}', 'sign-ups', signups, delta: kpis['newUsers'] as num?),
       _Kpi('Designs', '${kpis['designs'] ?? 0}', '+${kpis['newDesigns'] ?? 0} this week', designs,
           delta: kpis['newDesigns'] as num?),
-      _Kpi('Avg rating', '${kpis['avgRating'] ?? 0}', '${kpis['ratingCount'] ?? 0} ratings', const []),
+      _Kpi('Avg rating', '${kpis['avgRating'] ?? 0}', plural((kpis['ratingCount'] as num? ?? 0).toInt(), 'rating'), const []),
       _Kpi('Pro users', '${kpis['proUsers'] ?? 0}', 'subscribed', const []),
       _Kpi('Announcements', '${kpis['activeAnnouncements'] ?? 0}', 'active', const []),
     ];

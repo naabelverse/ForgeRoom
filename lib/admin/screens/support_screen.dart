@@ -51,6 +51,7 @@ class _SupportScreenState extends State<SupportScreen> with PagedList<SupportScr
   }
 
   Future<void> _setResolved(bool resolved) async {
+    if (_busy) return;
     final id = _selected!['_id'];
     setState(() => _busy = true);
     try {
@@ -67,6 +68,8 @@ class _SupportScreenState extends State<SupportScreen> with PagedList<SupportScr
   }
 
   Future<void> _reply({required bool resolve}) async {
+    // A double click lands before the rebuild that disables the button: one reply only.
+    if (_busy) return;
     final text = _replyText.text.trim();
     if (text.isEmpty) return showAdminSnack(context, 'Write a reply first.');
     final id = _selected!['_id'];

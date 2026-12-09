@@ -8,8 +8,6 @@ import '../widgets/admin_table.dart';
 import '../widgets/admin_widgets.dart';
 import '../widgets/charts.dart';
 
-/// '1 design', '2 designs'.
-String plural(int n, String one) => '$n $one${n == 1 ? '' : 's'}';
 
 const _groups = [
   ('', 'All'),
