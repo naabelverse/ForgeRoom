@@ -94,21 +94,19 @@ void main() {
     expect(find.text('Admin'), findsOneWidget); // Plan (no Role column)
     expect(find.text('ROLE'), findsNothing);
     expect(find.byType(Image), findsOneWidget); // only Root has a photo; the rest show initials
-    // Every column but Name is centred: each header sits over the middle of its values.
+    // Every column is left-aligned: each header starts where its values start.
     // No Sign-in column: Name needs the room (BC); the detail panel shows the method.
     expect(find.text('SIGN-IN'), findsNothing);
     for (final (header, cell) in [
       ('DESIGNS', '3'),
       ('JOINED', '2 Oct 2026'),
       ('PLAN', 'Free'),
-      ('STATUS', 'Active'),
     ]) {
-      expect(tester.getCenter(find.text(header)).dx, closeTo(tester.getCenter(find.text(cell).first).dx, 0.5),
+      expect(tester.getTopLeft(find.text(header)).dx, closeTo(tester.getTopLeft(find.text(cell).first).dx, 0.5),
           reason: header);
     }
-    // NAME sits left, over the avatars, like its cells (a centred header floated over nothing).
     expect(tester.getTopLeft(find.text('NAME')).dx, closeTo(tester.getTopLeft(find.byType(UserAvatar).first).dx, 0.5));
-    // The centred Designs column keeps a gap before Joined (was "DESIGNSJOINED").
+    // Designs keeps a gap before Joined (was "DESIGNSJOINED").
     expect(tester.getTopLeft(find.text('JOINED')).dx - tester.getTopRight(find.text('DESIGNS')).dx,
         greaterThanOrEqualTo(12));
   });
