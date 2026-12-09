@@ -19,8 +19,7 @@ class AdminColumn<T> {
   final Comparable<Object>? Function(T row)? sortValue;
   final int flex;
 
-  /// Fixed width instead of [flex]. Fixed columns (dates, counts, chips) are centred, header and
-  /// cells alike; flex columns (names, messages) stay left.
+  /// Fixed width instead of [flex]. Every column is left-aligned unless [alignEnd].
   final double? width;
   final bool alignEnd;
 }
