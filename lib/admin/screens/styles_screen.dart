@@ -138,7 +138,7 @@ class _StylesScreenState extends State<StylesScreen> {
     return Wrap(children: [
       _Tile('Shown to users', '${rows.length - hidden.length} / ${rows.length}',
           hidden.isEmpty ? 'All shown' : hidden.join(', ')),
-      _Tile('Most used', used ?? '—', used == null ? '' : '${_n(row(used)!, 'designs')} designs'),
+      _Tile('Most used', used ?? '—', used == null ? '' : plural(_n(row(used)!, 'designs').toInt(), 'design')),
       _Tile('Best liked', best ?? '—', best == null ? 'Not enough ratings yet' : liked(best)),
       _Tile('Least liked', worst ?? '—', worst == null ? 'Not enough ratings yet' : liked(worst)),
     ]);

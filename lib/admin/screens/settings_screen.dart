@@ -74,7 +74,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _saveBudget() async {
     final v = double.tryParse(_budget.text.trim());
-    if (v == null || !(v > 0 && v <= 1000)) {
+    // Cents only, like the server: 10.555 gets this clear message instead of the server's.
+    if (v == null || !(v > 0 && v <= 1000) || (v * 100 - (v * 100).round()).abs() > 1e-6) {
       showAdminSnack(context, 'Enter an amount like 10 or 12.50');
       return;
     }

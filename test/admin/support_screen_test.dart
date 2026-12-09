@@ -3,6 +3,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forgeroom/admin/screens/support_screen.dart';
 import 'package:forgeroom/admin/widgets/admin_table.dart';
+import 'package:forgeroom/admin/widgets/admin_widgets.dart';
 import 'package:http/testing.dart';
 
 import 'admin_test_utils.dart';
@@ -78,5 +79,24 @@ void main() {
     expect(find.textContaining('Replied by Naabel'), findsOneWidget);
     expect(find.text('Reopen'), findsOneWidget);
     expect(find.text('Send and resolve'), findsNothing); // resolved now
+  });
+
+  testWidgets('a double click on Send only posts one reply (BG)', (tester) async {
+    final calls = <String>[];
+    final backend = MockClient((req) async {
+      calls.add('${req.method} ${req.url.path}');
+      if (req.method == 'GET') return jsonResponse({'items': [msg()], 'total': 1, 'page': 1, 'limit': 20});
+      return jsonResponse({'message': {...msg(), 'replies': []}}, 201);
+    });
+    await pumpAdmin(tester, backend, const SupportScreen());
+    await tester.tap(find.byKey(const Key('row-m1')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Your reply'), 'One reply only');
+    // A browser double click fires the handler twice before the rebuild that disables the button.
+    final send = tester.widget<PillButton>(find.widgetWithText(PillButton, 'Send only')).onPressed!;
+    send();
+    send();
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.startsWith('POST')).length, 1);
   });
 }

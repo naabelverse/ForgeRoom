@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forgeroom/admin/screens/app_activity_screen.dart';
+import 'package:forgeroom/admin/widgets/admin_widgets.dart';
 import 'package:http/testing.dart';
 
 import 'admin_test_utils.dart';

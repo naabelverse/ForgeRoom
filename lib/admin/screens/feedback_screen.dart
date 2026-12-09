@@ -100,7 +100,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> with PagedList<Feedback
             eyebrowText('Average rating'),
             const SizedBox(height: 4),
             Text('${stats['average'] ?? 0}', style: ForgeType.display(fontSize: 40, color: ForgeColors.ink)),
-            Text('from ${stats['count'] ?? 0} ratings', style: ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft)),
+            Text('from ${plural((stats['count'] as num? ?? 0).toInt(), 'rating')}', style: ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft)),
           ]);
           final bars =
               BarList([for (var s = 5; s >= 1; s--) ('$s ★', dist.length >= s ? dist[s - 1] : 0)], labelWidth: 40);

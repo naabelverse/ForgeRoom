@@ -186,6 +186,14 @@ void main() {
     expect(patches, isEmpty);
   });
 
+  testWidgets('settings: more than 2 decimals is not sent (BF)', (tester) async {
+    final patches = await pumpBudget(tester, 10);
+    await tester.enterText(find.widgetWithText(TextField, 'Monthly AI budget (USD)'), '10.555');
+    await tapText(tester, 'Save budget');
+    expect(find.text('Enter an amount like 10 or 12.50'), findsOneWidget);
+    expect(patches, isEmpty);
+  });
+
   testWidgets('settings: a bad amount is not sent', (tester) async {
     final patches = await pumpBudget(tester, 10);
     await tester.enterText(find.widgetWithText(TextField, 'Monthly AI budget (USD)'), 'abc');

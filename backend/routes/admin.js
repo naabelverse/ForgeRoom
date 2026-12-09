@@ -926,7 +926,7 @@ router.patch('/settings', wrap(async (req, res) => {
   if (aiBudget !== undefined) {
     const ok = aiBudget === null || (typeof aiBudget === 'number' && Number.isFinite(aiBudget)
       && aiBudget >= 0.01 && aiBudget <= 1000 && Math.abs(aiBudget * 100 - Math.round(aiBudget * 100)) < 1e-6);
-    if (!ok) return res.status(400).json({ error: 'The budget must be empty or an amount from 0.01 to 1000.' });
+    if (!ok) return res.status(400).json({ error: 'The budget must be empty or an amount from 0.01 to 1000, with at most 2 decimals.' });
     update.aiBudget = aiBudget;
   }
   if (pauseMessage !== undefined) {
