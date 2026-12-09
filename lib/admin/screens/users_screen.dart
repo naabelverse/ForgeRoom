@@ -342,10 +342,13 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('${u['name']}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                    Tooltip(
+                      message: '${u['name']}',
+                      child: Text('${u['name']}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w600)),
+                    ),
                     Text('${u['email']}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -354,11 +357,10 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
                 ),
               ]);
             }),
-            AdminColumn('Sign-in', width: 76, (u) => Text(signInMethod(u))),
             AdminColumn(
                 'Designs',
                 key: 'designs',
-                width: 96, // ~14 px clear of Sign-in and Joined
+                width: 96, // ~14 px clear of Name and Joined
                 sortValue: (u) => (u['designCount'] as num?) ?? 0,
                 (u) => Text('${u['designCount'] ?? 0}')),
             AdminColumn(
@@ -376,7 +378,8 @@ class _UsersScreenState extends State<UsersScreen> with PagedList<UsersScreen> {
                       if (isQuiet(u, DateTime.now()))
                         TextSpan(text: ' quiet', style: ForgeType.ui(fontSize: 12, color: ForgeColors.inkSoft)),
                     ]))),
-            // No Role column: Plan already reads "Admin" for admins, and Name needs the room.
+            // No Role or Sign-in column: Plan reads "Admin", the filter and detail panel show sign-in,
+            // and Name needs the room.
             AdminColumn('Plan', width: 108, (u) => Text(planText(u))),
             const AdminColumn('Status', width: 88, statusChip),
           ],

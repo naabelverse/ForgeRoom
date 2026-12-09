@@ -140,11 +140,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           style: muted.copyWith(color: paused ? ForgeColors.danger : ForgeColors.inkSoft)),
                     ]),
                   ),
-                  Switch(
-                    value: !paused,
-                    activeThumbColor: ForgeColors.forgeCream,
-                    activeTrackColor: ForgeColors.olive,
-                    onChanged: _busy ? null : (on) => _togglePause(!on),
+                  Semantics(
+                    label: 'AI designs',
+                    child: Switch(
+                      value: !paused,
+                      activeThumbColor: ForgeColors.forgeCream,
+                      activeTrackColor: ForgeColors.olive,
+                      onChanged: _busy ? null : (on) => _togglePause(!on),
+                    ),
                   ),
                 ]),
                 const SizedBox(height: 16),
@@ -236,11 +239,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       Text(alertsOn ? 'On · sent to $recipients' : 'Off · no alert emails are sent', style: muted),
                     ]),
                   ),
-                  Switch(
-                    value: alertsOn,
-                    activeThumbColor: ForgeColors.forgeCream,
-                    activeTrackColor: ForgeColors.olive,
-                    onChanged: _busy ? null : (on) => _save({'alertsOn': on}),
+                  Semantics(
+                    label: 'Alert emails',
+                    child: Switch(
+                      value: alertsOn,
+                      activeThumbColor: ForgeColors.forgeCream,
+                      activeTrackColor: ForgeColors.olive,
+                      onChanged: _busy ? null : (on) => _save({'alertsOn': on}),
+                    ),
                   ),
                 ]),
                 const SizedBox(height: 8),

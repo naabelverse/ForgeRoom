@@ -193,4 +193,17 @@ void main() {
     expect(find.text('Enter an amount like 10 or 12.50'), findsOneWidget);
     expect(patches, isEmpty);
   });
+
+  testWidgets('settings: both switches carry a name for screen readers', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final backend = MockClient((req) async => jsonResponse({
+          'settings': {'aiPaused': false, 'pauseMessage': '', 'imageQuality': 'low', 'alertsOn': true, 'updatedAt': null},
+          'plan': {'freeQuota': 2, 'proQuota': 25, 'price': '9.90', 'passDays': 30},
+        }));
+    await pumpAdmin(tester, backend, const SettingsScreen());
+    expect(find.byType(Switch), findsNWidgets(2));
+    expect(tester.getSemantics(find.byType(Switch).first), isSemantics(label: 'AI designs', hasToggledState: true));
+    expect(tester.getSemantics(find.byType(Switch).last), isSemantics(label: 'Alert emails', hasToggledState: true));
+    semantics.dispose();
+  });
 }

@@ -83,12 +83,14 @@ class _AdminHomeState extends State<AdminHome> {
   Map<AdminSection, String> _badges = const {};
 
   bool _feedbackDesignTab = false;
+  bool _newAnnouncement = false;
   ({String id, String name})? _activityUser;
   String? _focusUserId;
 
   void _go(AdminSection s) => setState(() {
         _section = s;
         _feedbackDesignTab = false;
+        _newAnnouncement = false;
         _activityUser = null;
         _focusUserId = null;
       });
@@ -106,6 +108,11 @@ class _AdminHomeState extends State<AdminHome> {
   void _openDesignRatings() => setState(() {
         _section = AdminSection.feedback;
         _feedbackDesignTab = true;
+      });
+
+  void _openNewAnnouncement() => setState(() {
+        _section = AdminSection.announcements;
+        _newAnnouncement = true;
       });
 
   /// Open feedback and support items as counts on Feedback and Support; a
@@ -132,14 +139,17 @@ class _AdminHomeState extends State<AdminHome> {
   }
 
   Widget _screen(AdminSection s) => switch (s) {
-        AdminSection.overview =>
-          OverviewScreen(onNavigate: _go, onAttention: _setBadges, onOpenDesignRatings: _openDesignRatings),
+        AdminSection.overview => OverviewScreen(
+            onNavigate: _go,
+            onAttention: _setBadges,
+            onOpenDesignRatings: _openDesignRatings,
+            onNewAnnouncement: _openNewAnnouncement),
         AdminSection.appActivity =>
           AppActivityScreen(userId: _activityUser?.id, userName: _activityUser?.name, onOpenUser: _openUser),
         AdminSection.users => UsersScreen(focusUserId: _focusUserId, onSeeActivity: _openActivityFor),
         AdminSection.designs => const DesignsScreen(),
         AdminSection.styles => const StylesScreen(),
-        AdminSection.announcements => const AnnouncementsScreen(),
+        AdminSection.announcements => AnnouncementsScreen(startNew: _newAnnouncement),
         AdminSection.feedback => FeedbackScreen(designTab: _feedbackDesignTab),
         AdminSection.support => const SupportScreen(),
         AdminSection.usage => const UsageScreen(),

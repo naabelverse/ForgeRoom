@@ -65,4 +65,13 @@ void main() {
     expect(ownerName({'name': 'Aina'}), 'Aina');
     expect(ownerName(null), 'Deleted user');
   });
+
+  testWidgets('detail line reads label and value to screen readers', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(body: Column(children: [DetailLine('Plan', 'Free'), DetailLine('Phone', '')]))));
+    expect(find.bySemanticsLabel('Plan: Free'), findsOneWidget);
+    expect(find.bySemanticsLabel('Phone: —'), findsOneWidget);
+    semantics.dispose();
+  });
 }

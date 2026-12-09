@@ -419,19 +419,25 @@ class DetailLine extends StatelessWidget {
   final String value;
 
   @override
-  Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.only(top: 12),
-        decoration: const BoxDecoration(border: Border(top: BorderSide(color: ForgeColors.line))),
-        child: Row(children: [
-          eyebrowText(label),
-          const SizedBox(width: 16),
-          Expanded(
-            child: SelectableText(value.isEmpty ? '—' : value,
-                textAlign: TextAlign.end, style: ForgeType.ui(fontSize: 14, color: ForgeColors.ink)),
-          ),
-        ]),
-      );
+  Widget build(BuildContext context) {
+    final shown = value.isEmpty ? '—' : value;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(top: 12),
+      decoration: const BoxDecoration(border: Border(top: BorderSide(color: ForgeColors.line))),
+      child: Row(children: [
+        eyebrowText(label),
+        const SizedBox(width: 16),
+        Expanded(
+          // Flutter web leaves SelectableText empty for screen readers without a semanticsLabel.
+          child: SelectableText(shown,
+              semanticsLabel: '$label: $shown',
+              textAlign: TextAlign.end,
+              style: ForgeType.ui(fontSize: 14, color: ForgeColors.ink)),
+        ),
+      ]),
+    );
+  }
 }
 
 /// The user's photo ([url]: Google or uploaded), or their initials in a clay-tint circle.

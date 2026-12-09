@@ -191,6 +191,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> with PagedList<Feedback
         const SizedBox(height: 10),
         SelectableText(
           '${f['comment'] ?? ''}'.isEmpty ? 'No comment left.' : '${f['comment']}',
+          semanticsLabel: '${f['comment'] ?? ''}'.isEmpty ? 'No comment left.' : '${f['comment']}',
           style: ForgeType.ui(fontSize: 14.5, color: ForgeColors.ink, height: 1.5),
         ),
         const SizedBox(height: 16),
