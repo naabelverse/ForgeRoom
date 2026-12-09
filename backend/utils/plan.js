@@ -4,6 +4,7 @@ const Payment = require('../models/Payment');
 const User = require('../models/User');
 const { FREE_QUOTA, PRO_QUOTA, PRICE, PASS_MS, freeWindow, usageFilter } = require('./billing');
 const { withUserLock } = require('./userLock');
+const { canPay } = require('./bayarcash');
 
 const iso = (d) => (d ? new Date(d).toISOString() : null);
 
@@ -15,7 +16,8 @@ const activePass = (userId, now) =>
   );
 
 async function getBilling(user, now = new Date()) {
-  const base = { price: PRICE, paymentsEnabled: false, canBuy: false };
+  const paymentsEnabled = canPay(user);
+  const base = { price: PRICE, paymentsEnabled, canBuy: paymentsEnabled };
   const last = await Payment.findOne({ userId: user._id, source: 'fpx' }, null, { sort: { createdAt: -1 } });
   const lastPayment = last
     ? { orderNumber: last.orderNumber, status: last.status, createdAt: iso(last.createdAt) }
@@ -37,7 +39,9 @@ async function getBilling(user, now = new Date()) {
 }
 
 // A new pass replaces any active one, carrying its unused designs over.
-const createPass = (userId, { source, amount, grantedBy }, now = new Date()) =>
+// With paymentId (an FPX checkout) that Payment becomes the pass, once: if it
+// is already paid (a retried callback), nothing changes and it returns null.
+const createPass = (userId, { source, amount, grantedBy, paymentId, extra }, now = new Date()) =>
   withUserLock(userId, async () => {
     const old = await activePass(userId, now);
     let carryOver = 0;
@@ -47,13 +51,19 @@ const createPass = (userId, { source, amount, grantedBy }, now = new Date()) =>
       );
       carryOver = Math.max(0, PRO_QUOTA + (old.carryOver || 0) - used);
     }
-    const _id = new mongoose.Types.ObjectId();
     const periodEnd = new Date(now.getTime() + PASS_MS);
-    // Create first: if it fails, the user keeps the old pass.
-    const pay = await Payment.create({
-      _id, userId, orderNumber: 'AD' + _id, amount, source, grantedBy,
-      status: 'paid', periodStart: now, periodEnd, carryOver,
-    });
+    const period = { status: 'paid', periodStart: now, periodEnd, carryOver };
+    // Write the new pass first: if it fails, the user keeps the old one.
+    let pay;
+    if (paymentId) {
+      pay = await Payment.findOneAndUpdate(
+        { _id: paymentId, status: { $ne: 'paid' } }, { ...extra, ...period }, { new: true }
+      );
+      if (!pay) return null;
+    } else {
+      const _id = new mongoose.Types.ObjectId();
+      pay = await Payment.create({ _id, userId, orderNumber: 'AD' + _id, amount, source, grantedBy, ...period });
+    }
     if (old) await Payment.updateOne({ _id: old._id }, { periodEnd: now });
     await User.updateOne({ _id: userId }, { proUntil: periodEnd });
     return pay;

@@ -43,4 +43,17 @@ class BillingService {
     }
     throw Exception(body['error'] ?? 'Could not start the design.');
   }
+
+  /// Starts an FPX payment for a Pro pass; returns Bayarcash's page and the order.
+  Future<({String url, String orderNumber})> checkout() async {
+    final res = await http.post(
+      Uri.parse('${AppConstants.apiBaseUrl}/api/billing/checkout'),
+      headers: _auth.authHeaders(),
+    );
+    final body = _body(res);
+    if (res.statusCode != 200 || body['url'] is! String) {
+      throw Exception(body['error'] ?? 'Could not start the payment. Please try again.');
+    }
+    return (url: body['url'] as String, orderNumber: body['orderNumber'] as String);
+  }
 }

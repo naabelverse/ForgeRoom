@@ -15,6 +15,7 @@ import 'services/event_log.dart';
 import 'services/hidden_styles.dart';
 import 'services/notification_service.dart';
 import 'utils/theme.dart';
+import 'utils/url_query_stub.dart' if (dart.library.js_interop) 'utils/url_query_web.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -81,16 +82,29 @@ class ForgeRoomApp extends StatefulWidget {
 
 class _ForgeRoomAppState extends State<ForgeRoomApp>
     with WidgetsBindingObserver {
+  late final DesignFlowProvider _flow = DesignFlowProvider(auth: widget.auth);
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Opened from the payment return page (?payment=…), or reopened after a checkout.
+    final link = Uri.base.queryParameters['payment'];
+    if (link != null) clearUrlQuery();
+    _checkPayment(link);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _flow.dispose();
     super.dispose();
+  }
+
+  Future<void> _checkPayment([String? link]) async {
+    final msg = await _flow.checkPendingPayment(linkStatus: link);
+    if (msg != null) _messenger.currentState?.showSnackBar(SnackBar(content: Text(msg)));
   }
 
   @override
@@ -98,6 +112,7 @@ class _ForgeRoomAppState extends State<ForgeRoomApp>
     // Re-check for new announcements whenever the app returns to the foreground.
     if (state == AppLifecycleState.resumed) {
       widget.notifications.refreshAnnouncements();
+      _checkPayment(); // back from the bank page
     }
     if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
@@ -110,11 +125,12 @@ class _ForgeRoomAppState extends State<ForgeRoomApp>
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthNotifier(widget.auth)),
-        ChangeNotifierProvider(create: (_) => DesignFlowProvider(auth: widget.auth)),
+        ChangeNotifierProvider.value(value: _flow),
         ChangeNotifierProvider.value(value: widget.notifications),
       ],
       child: MaterialApp(
         title: 'ForgeRoom',
+        scaffoldMessengerKey: _messenger,
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light(),
         home: const SplashScreen(),

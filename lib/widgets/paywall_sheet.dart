@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 
 import '../models/billing.dart';
+import '../providers/design_flow_provider.dart';
 import '../services/event_log.dart';
 import '../utils/theme.dart';
 import 'forge_button.dart';
@@ -223,12 +225,33 @@ Future<void> showPaywall(BuildContext context, Billing billing) {
   );
 }
 
-class _Paywall extends StatelessWidget {
+class _Paywall extends StatefulWidget {
   const _Paywall(this.b);
   final Billing b;
 
   @override
+  State<_Paywall> createState() => _PaywallState();
+}
+
+class _PaywallState extends State<_Paywall> {
+  bool _busy = false;
+
+  Future<void> _buy() async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      await context.read<DesignFlowProvider>().startCheckout();
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final b = widget.b;
     final title = !b.isOut
         ? 'ForgeRoom Pro'
         : b.isPro
@@ -289,6 +312,8 @@ class _Paywall extends StatelessWidget {
               ]),
             ),
             const SizedBox(height: 18),
+            if (b.canBuy)
+              ForgeButton(label: b.isPro ? 'Buy another pass' : 'Get the pass', loading: _busy, onPressed: _buy),
             if (!b.canBuy)
               Text(
                 b.isPro ? "New passes aren't available right now." : 'Pro is coming soon', // end date is in the subtitle

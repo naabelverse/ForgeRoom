@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../models/billing.dart';
 import '../services/billing_service.dart';
 import '../models/design_rating.dart';
@@ -76,6 +79,68 @@ class DesignFlowProvider extends ChangeNotifier {
     billingState = null;
     billingFailed = false;
     notifyListeners();
+    unawaited(SharedPreferences.getInstance().then((p) => p.remove(_pendingKey)));
+  }
+
+  static const _pendingKey = 'pending_payment'; // "<orderNumber>|<epoch ms>"
+  static const _pendingTtl = Duration(hours: 2);
+
+  /// Opens Bayarcash's FPX page in a new tab (the app stays open behind it)
+  /// and remembers the order so the app can pick up the result on return.
+  Future<void> startCheckout({Future<bool> Function(Uri, {String? webOnlyWindowName})? launch}) async {
+    final c = await billing.checkout();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_pendingKey, '${c.orderNumber}|${DateTime.now().millisecondsSinceEpoch}');
+    final open = launch ?? ((u, {webOnlyWindowName}) => launchUrl(u, webOnlyWindowName: webOnlyWindowName));
+    final uri = Uri.parse(c.url);
+    // A blocked pop-up: go there in this tab; the return page links back.
+    if (!await open(uri) && !await open(uri, webOnlyWindowName: '_self')) {
+      throw Exception("Couldn't open the payment page.");
+    }
+  }
+
+  bool _checkingPayment = false;
+
+  /// After a checkout, or when opened from the return page's link
+  /// ([linkStatus] = ?payment=), polls billing every 3s for up to 30s until the
+  /// payment settles. Returns the message to show, or null.
+  Future<String?> checkPendingPayment({String? linkStatus, Duration every = const Duration(seconds: 3)}) async {
+    if (_checkingPayment || !auth.isAuthenticated) return null;
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_pendingKey)?.split('|');
+    String? order;
+    if (saved != null && saved.length == 2) {
+      final at = DateTime.fromMillisecondsSinceEpoch(int.tryParse(saved[1]) ?? 0);
+      if (DateTime.now().difference(at) < _pendingTtl) {
+        order = saved[0];
+      } else {
+        await prefs.remove(_pendingKey);
+      }
+    }
+    if (order == null && linkStatus == null) return null;
+    const failed = 'Payment failed or was cancelled';
+    // No order here (e.g. the link opened in another browser): trust only the server's Pro.
+    if (order == null && linkStatus == 'failed') return failed;
+    _checkingPayment = true;
+    try {
+      for (var i = 0; i < 10; i++) {
+        if (i > 0) await Future.delayed(every);
+        await refreshBilling();
+        final b = billingState;
+        if (b == null) continue;
+        final pro = b.isPro && b.proUntil != null ? "You're on Pro until ${DateFormat('d MMM').format(b.proUntil!)}" : null;
+        if (order == null) {
+          if (pro != null) return pro;
+          continue;
+        }
+        if (b.lastOrder != order || b.lastStatus == null || b.lastStatus == 'pending') continue;
+        await prefs.remove(_pendingKey);
+        return b.lastStatus == 'paid' ? pro : failed;
+      }
+      return null; // still pending: the next resume checks again
+    } finally {
+      _checkingPayment = false;
+    }
   }
 
   Uint8List? roomPhoto;
