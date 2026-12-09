@@ -1190,3 +1190,94 @@ test('report of an old month has no activity', async () => {
     cap.restore();
   }
 });
+
+// ---- Payments: re-check with Bayarcash, mark refunded ----
+
+// One in-memory Payment; findById supports await, .lean() and .populate().lean().
+async function withPaymentStore(row, fn) {
+  const bayarcash = require('../utils/bayarcash');
+  const env = ['BAYARCASH_API_TOKEN', 'BAYARCASH_SECRET_KEY', 'BAYARCASH_PORTAL_KEY'];
+  env.forEach((k) => (process.env[k] = 'x'));
+  const store = { row, userUpdates: [], txs: [] };
+  const q = (v) => { const c = { lean: async () => v, populate: () => c, then: (a, b) => Promise.resolve(v).then(a, b) }; return c; };
+  const hit = (f) => row && String(f._id) === String(row._id) &&
+    (!f.status || (typeof f.status === 'string' ? row.status === f.status : !f.status.$nin.includes(row.status))) &&
+    (!f.source || row.source === f.source);
+  const orig = [Payment.findById, Payment.findOneAndUpdate, Payment.updateOne, Payment.findOne, User.updateOne,
+    Generation.countDocuments, bayarcash.findTransactions];
+  Payment.findById = (id) => q(row && String(id) === String(row._id) ? { ...row } : null);
+  Payment.findOneAndUpdate = async (f, u) => (hit(f) ? Object.assign(row, u) : null);
+  Payment.updateOne = async (f, u) => (hit(f) && Object.assign(row, u), {});
+  Payment.findOne = async () => null; // no other active pass
+  User.updateOne = async (_f, u) => (store.userUpdates.push(u), {});
+  Generation.countDocuments = async () => 0;
+  bayarcash.findTransactions = async () => { if (store.txs === 'down') throw new Error('down'); return store.txs; };
+  audits.length = 0;
+  try {
+    await fn(store);
+  } finally {
+    [Payment.findById, Payment.findOneAndUpdate, Payment.updateOne, Payment.findOne, User.updateOne,
+      Generation.countDocuments, bayarcash.findTransactions] = orig;
+    env.forEach((k) => delete process.env[k]);
+  }
+}
+const PAY_ID = '64b0000000000000000000c1';
+const fpx = (extra) => ({ _id: PAY_ID, userId: TARGET_ID, orderNumber: 'FR1', amount: '9.90', source: 'fpx', status: 'paid', ...extra });
+
+test('refund marks a paid FPX payment refunded, ends its running pass and audits', async () => {
+  await withPaymentStore(fpx({ periodEnd: new Date(Date.now() + 86400000) }), async (s) => {
+    const res = await call('POST', `/api/admin/payments/${PAY_ID}/refund`);
+    assert.equal(res.status, 200);
+    assert.equal((await res.json()).payment.status, 'refunded');
+    assert.equal(String(s.row.refundedBy), ADMIN_ID);
+    assert.ok(s.row.periodEnd <= new Date());
+    assert.ok(s.userUpdates[0].proUntil instanceof Date);
+    assert.equal(audits[0].action, 'payment.refund');
+    // Twice is refused: it is no longer paid.
+    assert.equal((await call('POST', `/api/admin/payments/${PAY_ID}/refund`)).status, 400);
+  });
+});
+
+test('refund of an ended pass leaves the user alone; admin grants and pending payments are refused', async () => {
+  await withPaymentStore(fpx({ periodEnd: new Date(Date.now() - 1000) }), async (s) => {
+    assert.equal((await call('POST', `/api/admin/payments/${PAY_ID}/refund`)).status, 200);
+    assert.deepEqual(s.userUpdates, []);
+  });
+  await withPaymentStore(fpx({ source: 'admin' }), async () => {
+    assert.equal((await call('POST', `/api/admin/payments/${PAY_ID}/refund`)).status, 400);
+  });
+  await withPaymentStore(fpx({ status: 'pending' }), async () => {
+    assert.equal((await call('POST', `/api/admin/payments/${PAY_ID}/refund`)).status, 400);
+  });
+  await withPaymentStore(null, async () => {
+    assert.equal((await call('POST', `/api/admin/payments/${PAY_ID}/refund`)).status, 404);
+  });
+});
+
+test('recheck: a missed success makes the pass; a refund there refunds; mismatch and none change nothing', async () => {
+  await withPaymentStore(fpx({ status: 'pending' }), async (s) => {
+    s.txs = [{ id: 'trx_9', status: 2, amount: 9.9 }, { id: 'trx_9', status: 3, amount: 9.9, payer_bank_name: 'SBI Bank A' }];
+    const body = await (await call('POST', `/api/admin/payments/${PAY_ID}/recheck`)).json();
+    assert.equal(s.row.status, 'paid');
+    assert.equal(s.row.payerBankName, 'SBI Bank A');
+    assert.equal(s.row.transactionId, 'trx_9');
+    assert.match(body.result, /Successful\. Changed from pending to paid/);
+    assert.equal(audits[0].action, 'payment.recheck');
+
+    s.txs = [{ status: 3, amount: 9.9 }, { status: 8, amount: 9.9 }];
+    const again = await (await call('POST', `/api/admin/payments/${PAY_ID}/recheck`)).json();
+    assert.equal(s.row.status, 'refunded');
+    assert.equal(s.row.refundedBy, undefined);
+    assert.match(again.result, /Refund\. Changed from paid to refunded/);
+  });
+  await withPaymentStore(fpx({ status: 'pending' }), async (s) => {
+    s.txs = [{ status: 3, amount: 0.1 }];
+    const body = await (await call('POST', `/api/admin/payments/${PAY_ID}/recheck`)).json();
+    assert.equal(s.row.status, 'pending');
+    assert.match(body.result, /RM0\.1, not RM9\.90/);
+    s.txs = [];
+    assert.match((await (await call('POST', `/api/admin/payments/${PAY_ID}/recheck`)).json()).result, /no transaction/);
+    s.txs = 'down';
+    assert.equal((await call('POST', `/api/admin/payments/${PAY_ID}/recheck`)).status, 502);
+  });
+});

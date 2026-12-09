@@ -2691,6 +2691,8 @@ class _PlanSectionState extends State<_PlanSection> {
         return 'Failed';
       case 'cancelled':
         return 'Cancelled';
+      case 'refunded':
+        return 'Refunded';
       default:
         return p.status;
     }

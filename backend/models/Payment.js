@@ -6,7 +6,7 @@ const paymentSchema = new mongoose.Schema(
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, // unset when the account is deleted
     orderNumber: { type: String, required: true, unique: true },
     amount: { type: String, required: true }, // "9.90"
-    status: { type: String, enum: ['pending', 'paid', 'failed', 'cancelled'], default: 'pending' },
+    status: { type: String, enum: ['pending', 'paid', 'failed', 'cancelled', 'refunded'], default: 'pending' },
     source: { type: String, enum: ['fpx', 'admin', 'direct_debit'], required: true },
     intentId: String,
     transactionId: String,
@@ -16,6 +16,8 @@ const paymentSchema = new mongoose.Schema(
     periodEnd: Date,
     carryOver: { type: Number, default: 0 }, // unused designs carried from the previous pass
     grantedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, // admin grants only
+    refundedAt: Date,
+    refundedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, // unset when Bayarcash reported it
   },
   { timestamps: true }
 );

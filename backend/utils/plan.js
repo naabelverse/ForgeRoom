@@ -57,7 +57,7 @@ const createPass = (userId, { source, amount, grantedBy, paymentId, extra }, now
     let pay;
     if (paymentId) {
       pay = await Payment.findOneAndUpdate(
-        { _id: paymentId, status: { $ne: 'paid' } }, { ...extra, ...period }, { new: true }
+        { _id: paymentId, status: { $nin: DONE } }, { ...extra, ...period }, { new: true }
       );
       if (!pay) return null;
     } else {
@@ -69,9 +69,51 @@ const createPass = (userId, { source, amount, grantedBy, paymentId, extra }, now
     return pay;
   });
 
+// Paid or refunded is final: a retried callback never moves it back.
+const DONE = ['paid', 'refunded'];
+
+// Marks a paid FPX payment refunded, once, and ends its pass if it is the
+// active one. by is the admin, or null when Bayarcash reported the refund.
+// ponytail: designs already carried into a newer pass stay there.
+async function refundPayment(paymentId, by, now = new Date()) {
+  const pay = await Payment.findOneAndUpdate(
+    { _id: paymentId, status: 'paid', source: 'fpx' },
+    { status: 'refunded', refundedAt: now, ...(by ? { refundedBy: by } : {}) },
+    { new: true }
+  );
+  if (pay?.userId && pay.periodEnd > now) {
+    await Payment.updateOne({ _id: pay._id }, { periodEnd: now });
+    await User.updateOne({ _id: pay.userId }, { proUntil: now });
+    pay.periodEnd = now;
+  }
+  return pay;
+}
+
+// Applies one Bayarcash transaction (callback body or GET /transactions row)
+// to its FPX payment: 3 makes the pass once, 8 refunds, 2/4/5 fail or cancel
+// an unfinished one, anything else changes nothing.
+async function applyTransaction(pay, t) {
+  const status = Number(t.status);
+  if (status === 3) {
+    const extra = {
+      transactionId: t.transaction_id || t.id,
+      exchangeReference: t.exchange_reference_number,
+      payerBankName: t.payer_bank_name,
+    };
+    if (pay.userId) return createPass(pay.userId, { source: 'fpx', paymentId: pay._id, extra });
+    console.warn('[billing] paid after the account was deleted', pay.orderNumber);
+    return Payment.updateOne({ _id: pay._id, status: { $nin: DONE } }, { ...extra, status: 'paid' });
+  }
+  if (status === 8) return refundPayment(pay._id, null);
+  if ([2, 4, 5].includes(status)) {
+    return Payment.updateOne({ _id: pay._id, status: { $nin: DONE } }, { status: status === 2 ? 'failed' : 'cancelled' });
+  }
+  return null;
+}
+
 async function endPro(userId, now = new Date()) {
   await Payment.updateMany({ userId, status: 'paid', periodEnd: { $gt: now } }, { periodEnd: now });
   await User.updateOne({ _id: userId }, { proUntil: now });
 }
 
-module.exports = { getBilling, createPass, endPro, activePass };
+module.exports = { getBilling, createPass, endPro, activePass, refundPayment, applyTransaction };

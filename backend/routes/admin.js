@@ -15,7 +15,8 @@ const AppEvent = require('../models/AppEvent');
 const AppSettings = require('../models/AppSettings');
 const mailer = require('../utils/mailer');
 const { TOPICS } = require('./support');
-const { getBilling, createPass, endPro } = require('../utils/plan');
+const { getBilling, createPass, endPro, refundPayment, applyTransaction } = require('../utils/plan');
+const bayarcash = require('../utils/bayarcash');
 const { withUserLock } = require('../utils/userLock');
 const { toCents, FREE_QUOTA, PRO_QUOTA, PRICE, PASS_MS, TICKET_MS } = require('../utils/billing');
 const { summarizeRatings } = require('../utils/designRating');
@@ -436,7 +437,7 @@ router.patch('/support/:id', wrap(async (req, res) => {
 // A pending payment older than an hour is flagged abandoned.
 router.get('/payments', wrap(async (req, res) => {
   const filter = {};
-  if (['pending', 'paid', 'failed', 'cancelled'].includes(req.query.status)) filter.status = req.query.status;
+  if (['pending', 'paid', 'failed', 'cancelled', 'refunded'].includes(req.query.status)) filter.status = req.query.status;
   const { start, end } = monthRange(klMonth());
   const [page, paid] = await Promise.all([
     list(Payment, filter, req.query, { populate: OWNER }),
@@ -449,6 +450,56 @@ router.get('/payments', wrap(async (req, res) => {
     items: page.items.map((p) => ({ ...p, abandoned: p.status === 'pending' && new Date(p.createdAt).getTime() < cutoff })),
     revenueThisMonth: (cents / 100).toFixed(2),
   });
+}));
+
+const BC_STATUS = ['New', 'Pending', 'Unsuccessful', 'Successful', 'Cancelled', 'Abandoned', 'Authorized', 'Void', 'Refund'];
+const fpxPayment = async (req, res) => {
+  const pay = await Payment.findById(req.params.id);
+  if (!pay) return notFound(res, 'Payment'), null;
+  if (pay.source !== 'fpx') return res.status(400).json({ error: 'Only FPX payments go through Bayarcash' }), null;
+  return pay;
+};
+const withOwner = (id) => Payment.findById(id).populate(...OWNER).lean();
+
+// POST /payments/:id/recheck — asks Bayarcash for the order's status and
+// applies it the way the callback does (a missed callback, a refund made there).
+router.post('/payments/:id/recheck', wrap(async (req, res) => {
+  const pay = await fpxPayment(req, res);
+  if (!pay) return;
+  if (!bayarcash.config()) return res.status(503).json({ error: 'Bayarcash is not configured' });
+  let found;
+  try {
+    found = await bayarcash.findTransactions(pay.orderNumber);
+  } catch (e) {
+    console.error('[admin] recheck failed:', pay.orderNumber, e.message);
+    return res.status(502).json({ error: 'Could not reach Bayarcash. Try again.' });
+  }
+  // A refund or a success outranks a failed earlier attempt on the same order.
+  const t = found.find((x) => Number(x.status) === 8) || found.find((x) => Number(x.status) === 3) || found[0];
+  let result = 'Bayarcash has no transaction for this order yet.';
+  if (t && toCents(t.amount) !== toCents(pay.amount)) {
+    result = `Bayarcash shows RM${t.amount}, not RM${pay.amount}. Nothing changed.`;
+  } else if (t) {
+    const before = pay.status;
+    await applyTransaction(pay, t);
+    const after = (await Payment.findById(pay._id, 'status').lean())?.status;
+    result = `Bayarcash says ${BC_STATUS[Number(t.status)] || `status ${t.status}`}.` +
+      (after !== before ? ` Changed from ${before} to ${after}.` : ' Nothing changed.');
+  }
+  audit(req, 'payment.recheck', 'payment', pay._id, `${pay.orderNumber}: ${result}`);
+  res.json({ payment: await withOwner(pay._id), result });
+}));
+
+// POST /payments/:id/refund — records a refund sent outside the app (Bayarcash
+// has no refund API) and ends the pass if it is still running.
+router.post('/payments/:id/refund', wrap(async (req, res) => {
+  const pay = await fpxPayment(req, res);
+  if (!pay) return;
+  if (pay.status !== 'paid') return res.status(400).json({ error: 'Only a paid payment can be refunded' });
+  const done = await refundPayment(pay._id, req.userId);
+  if (!done) return res.status(409).json({ error: 'This payment changed. Reload and try again.' });
+  audit(req, 'payment.refund', 'payment', pay._id, `Refunded RM${pay.amount}, order ${pay.orderNumber}`);
+  res.json({ payment: await withOwner(pay._id) });
 }));
 
 // ---- Stats (Overview) ----

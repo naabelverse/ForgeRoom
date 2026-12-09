@@ -2,7 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const rateLimit = require('express-rate-limit');
 const Payment = require('../models/Payment');
-const { getBilling, createPass } = require('../utils/plan');
+const { getBilling, applyTransaction } = require('../utils/plan');
 const { PRICE, toCents } = require('../utils/billing');
 const bayarcash = require('../utils/bayarcash');
 
@@ -76,25 +76,10 @@ pub.post('/callback', wrap(async (req, res) => {
   if (!pay) return res.status(404).json({ error: 'Unknown order' });
   if (toCents(b.amount) !== toCents(pay.amount)) {
     console.warn('[billing] callback amount mismatch', pay.orderNumber, b.amount);
-    await Payment.updateOne({ _id: pay._id, status: { $ne: 'paid' } }, { status: 'failed' });
+    await Payment.updateOne({ _id: pay._id, status: { $nin: ['paid', 'refunded'] } }, { status: 'failed' });
     return res.status(400).json({ error: 'Amount mismatch' });
   }
-  const status = Number(b.status);
-  if (status === 3) {
-    const extra = {
-      transactionId: b.transaction_id,
-      exchangeReference: b.exchange_reference_number,
-      payerBankName: b.payer_bank_name,
-    };
-    if (pay.userId) {
-      await createPass(pay.userId, { source: 'fpx', paymentId: pay._id, extra });
-    } else {
-      console.warn('[billing] paid after the account was deleted', pay.orderNumber);
-      await Payment.updateOne({ _id: pay._id, status: { $ne: 'paid' } }, { ...extra, status: 'paid' });
-    }
-  } else if ([2, 4, 5].includes(status)) {
-    await Payment.updateOne({ _id: pay._id, status: { $ne: 'paid' } }, { status: status === 2 ? 'failed' : 'cancelled' });
-  }
+  await applyTransaction(pay, b);
   res.sendStatus(200);
 }));
 

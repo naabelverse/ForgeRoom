@@ -92,4 +92,18 @@ async function createIntent({ orderNumber, amount, payerName, payerEmail }, fetc
   return { id: body.id, url: body.url };
 }
 
-module.exports = { config, canPay, sign, verifyCallback, verifyReturn, createIntent, CALLBACK_KEYS, RETURN_KEYS, APP_URL };
+// Every Bayarcash transaction for one order (usually 0 or 1), for the admin re-check.
+async function findTransactions(orderNumber, fetchImpl = fetch) {
+  const c = config();
+  const res = await fetchImpl(c.base + 'transactions?order_number=' + encodeURIComponent(orderNumber), {
+    headers: { Authorization: `Bearer ${c.token}`, Accept: 'application/json' },
+    signal: AbortSignal.timeout(20000),
+  });
+  const text = await res.text();
+  if (res.status !== 200) throw new Error(`Bayarcash ${res.status}: ${text.slice(0, 200)}`);
+  let body = {};
+  try { body = JSON.parse(text); } catch {}
+  return Array.isArray(body.data) ? body.data : Array.isArray(body) ? body : [];
+}
+
+module.exports = { config, canPay, sign, verifyCallback, verifyReturn, createIntent, findTransactions, CALLBACK_KEYS, RETURN_KEYS, APP_URL };
