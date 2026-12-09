@@ -1,3 +1,4 @@
+import 'dart:ui' show SemanticsFlag;
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -133,6 +134,20 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(BottomSheet), findsOneWidget);
       }, () => mock(billing));
+    });
+  }
+
+  // Tester finding BJ: the ticket's progress bar made "See plans" read as a progressbar.
+  for (final (name, plan) in [('free', _free), ('pro', _pro)]) {
+    testWidgets('the $name ticket reads as a See plans button, not a progress bar', (tester) async {
+      final handle = tester.ensureSemantics();
+      await http.runWithClient(() async {
+        await open(tester, plan);
+        final data = tester.getSemantics(find.bySemanticsLabel(RegExp('See plans'))).getSemanticsData();
+        expect(data.hasFlag(SemanticsFlag.isButton), isTrue);
+        expect(data.value, isEmpty);
+      }, () => mock(plan));
+      handle.dispose();
     });
   }
 

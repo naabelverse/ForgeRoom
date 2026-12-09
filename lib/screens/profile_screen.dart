@@ -2746,7 +2746,8 @@ class _PlanSectionState extends State<_PlanSection> {
                   Text(' of ${b.quota} designs left', style: soft.copyWith(fontSize: 14)),
                 ]),
                 const SizedBox(height: 8),
-                ClipRRect(
+                // The count above says it; a progress bar would make the See plans button read as one.
+                ExcludeSemantics(child: ClipRRect(
                   borderRadius: BorderRadius.circular(4),
                   child: LinearProgressIndicator(
                     value: b.quota == 0 ? 0 : b.remaining! / b.quota!,
@@ -2754,7 +2755,7 @@ class _PlanSectionState extends State<_PlanSection> {
                     color: ForgeColors.inkSoft,
                     backgroundColor: ForgeColors.line,
                   ),
-                ),
+                )),
               ]),
             ),
           );
@@ -2778,7 +2779,8 @@ class _PlanSectionState extends State<_PlanSection> {
                   Text(' of ${b.quota} designs left', style: PassTicket.soft(15)),
                 ]),
                 const SizedBox(height: 10),
-                ClipRRect(
+                // The count above says it; a progress bar would make the See plans button read as one.
+                ExcludeSemantics(child: ClipRRect(
                   borderRadius: BorderRadius.circular(6),
                   child: LinearProgressIndicator(
                     value: b.quota == 0 ? 0 : b.remaining! / b.quota!,
@@ -2786,7 +2788,7 @@ class _PlanSectionState extends State<_PlanSection> {
                     color: PassTicket.accent,
                     backgroundColor: ForgeColors.forgeCream.withValues(alpha: 0.18),
                   ),
-                ),
+                )),
               ]),
             ),
           );

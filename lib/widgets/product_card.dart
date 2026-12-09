@@ -1,4 +1,4 @@
-﻿import 'package:cached_network_image/cached_network_image.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -30,15 +30,16 @@ class ProductCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasLink = product.retailerLink?.isNotEmpty ?? false;
     return Semantics(
-      label: '${product.name}, ${product.retailer}${product.price != null ? ', ${product.price}' : ''}',
+      label:
+          '${product.name}, ${product.retailer}${product.price != null ? ', ${product.price}' : ''}',
       hint: hasLink ? 'Opens the retailer page' : null,
-      excludeSemantics: true,
       child: ForgeCard(
         padding: const EdgeInsets.all(ForgeSpace.sm),
         onTap: hasLink ? _openRetailer : null,
         child: Row(
           children: [
-            ClipRRect(
+            ExcludeSemantics(
+                child: ClipRRect(
               borderRadius: BorderRadius.circular(ForgeRadius.control - 2),
               child: SizedBox(
                 width: 84,
@@ -52,24 +53,44 @@ class ProductCard extends StatelessWidget {
                       )
                     : _placeholder(),
               ),
-            ),
+            )),
             const SizedBox(width: ForgeSpace.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(product.name, style: ForgeType.ui(fontSize: 15, fontWeight: FontWeight.w700, height: 1.3, color: ForgeColors.ink)),
-                  const SizedBox(height: 2),
-                  Text(product.retailer, style: ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft)),
-                  if (product.price != null) ...[
-                    const SizedBox(height: 6),
-                    Text(showPrice(product.price!), style: ForgeType.ui(fontSize: 15, fontWeight: FontWeight.w700, color: ForgeColors.green, fontFeatures: ForgeType.tabular)),
-                  ],
+                  // The card's label already says these; Swap stays its own button.
+                  ExcludeSemantics(
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                        Text(product.name,
+                            style: ForgeType.ui(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                height: 1.3,
+                                color: ForgeColors.ink)),
+                        const SizedBox(height: 2),
+                        Text(product.retailer,
+                            style: ForgeType.ui(
+                                fontSize: 13, color: ForgeColors.inkSoft)),
+                        if (product.price != null) ...[
+                          const SizedBox(height: 6),
+                          Text(showPrice(product.price!),
+                              style: ForgeType.ui(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: ForgeColors.green,
+                                  fontFeatures: ForgeType.tabular)),
+                        ],
+                      ])),
                   if (onSwap != null)
                     TextButton(
                       onPressed: onSwap,
                       style: TextButton.styleFrom(
-                          padding: EdgeInsets.zero, minimumSize: const Size(48, 36), alignment: Alignment.centerLeft),
+                          padding: EdgeInsets.zero,
+                          minimumSize: const Size(48, 36),
+                          alignment: Alignment.centerLeft),
                       child: const Text('Swap'),
                     ),
                 ],
@@ -78,7 +99,8 @@ class ProductCard extends StatelessWidget {
             if (hasLink)
               const Padding(
                 padding: EdgeInsets.only(right: ForgeSpace.sm),
-                child: Icon(Icons.north_east, size: 18, color: ForgeColors.inkSoft),
+                child: Icon(Icons.north_east,
+                    size: 18, color: ForgeColors.inkSoft),
               ),
           ],
         ),
@@ -88,6 +110,7 @@ class ProductCard extends StatelessWidget {
 
   Widget _placeholder() => const ColoredBox(
         color: ForgeColors.chalk,
-        child: Center(child: Icon(Icons.chair_outlined, color: ForgeColors.inkSoft)),
+        child: Center(
+            child: Icon(Icons.chair_outlined, color: ForgeColors.inkSoft)),
       );
 }
