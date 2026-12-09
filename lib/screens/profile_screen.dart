@@ -2817,7 +2817,7 @@ class _PlanSectionState extends State<_PlanSection> {
               ],
             ),
           ),
-          // Hidden until checkout exists: the server sends canBuy true then (Phase 2).
+          // Shown when the server lets this account check out (canBuy: Bayarcash set up, and on the sandbox list).
           if (!b.isAdmin && b.canBuy)
             _MenuItem(
               icon: Icons.workspace_premium_outlined,

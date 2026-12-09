@@ -53,6 +53,8 @@ app.use('/api/styles', styleRoutes);
 app.use('/api/feedback', authRequired, feedbackRoutes);
 app.use('/api/support', authRequired, supportRoutes);
 app.use('/api/ai', aiRoutes);
+// Bayarcash's callback and the browser return carry no login token.
+app.use('/api/billing', billingRoutes.public);
 app.use('/api/billing', authRequired, billingRoutes);
 app.use(
   '/api/images',

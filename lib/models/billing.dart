@@ -32,6 +32,8 @@ class Billing {
     required this.paymentsEnabled,
     required this.canBuy,
     this.payments = const [],
+    this.lastOrder,
+    this.lastStatus,
   });
 
   final String plan;
@@ -48,6 +50,10 @@ class Billing {
   final bool paymentsEnabled;
   final bool canBuy;
   final List<PaymentEntry> payments;
+
+  /// The latest FPX checkout: what the app waits on after sending the user to the bank.
+  final String? lastOrder;
+  final String? lastStatus;
 
   bool get isPro => plan == 'pro';
   bool get isAdmin => plan == 'admin';
@@ -78,6 +84,8 @@ class Billing {
         payments: ((j['payments'] as List?) ?? const [])
             .map((p) => PaymentEntry.fromJson(p as Map<String, dynamic>))
             .toList(),
+        lastOrder: (j['lastPayment'] as Map?)?['orderNumber'] as String?,
+        lastStatus: (j['lastPayment'] as Map?)?['status'] as String?,
       );
 }
 
