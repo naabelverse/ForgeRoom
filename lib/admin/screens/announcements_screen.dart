@@ -12,7 +12,10 @@ String typeLabel(Object? type) => type == 'recommendation' ? 'Recommendation' : 
 /// Announcements: every one (active or not), with a create/edit form in the
 /// detail panel. The mobile app keeps reading GET /api/announcements.
 class AnnouncementsScreen extends StatefulWidget {
-  const AnnouncementsScreen({super.key});
+  const AnnouncementsScreen({super.key, this.startNew = false});
+
+  /// Open with the "New announcement" form already showing.
+  final bool startNew;
 
   @override
   State<AnnouncementsScreen> createState() => _AnnouncementsScreenState();
@@ -35,6 +38,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> with PagedLis
   @override
   void initState() {
     super.initState();
+    if (widget.startNew) _editing = const {};
     reload();
   }
 
@@ -176,7 +180,8 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> with PagedLis
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           value: _active,
-          activeThumbColor: ForgeColors.clay,
+          activeThumbColor: ForgeColors.forgeCream,
+          activeTrackColor: ForgeColors.olive,
           title: Text('Show in the app', style: ForgeType.ui(fontSize: 14, color: ForgeColors.ink)),
           subtitle: Text(_active ? 'Live for everyone' : 'Hidden, kept for later',
               style: ForgeType.ui(fontSize: 12, color: ForgeColors.inkSoft)),

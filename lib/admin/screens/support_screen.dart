@@ -159,6 +159,7 @@ class _SupportScreenState extends State<SupportScreen> with PagedList<SupportScr
         const SizedBox(height: 10),
         SelectableText(
           '${m['message'] ?? ''}',
+          semanticsLabel: '${m['message'] ?? ''}',
           style: ForgeType.ui(fontSize: 14.5, color: ForgeColors.ink, height: 1.5),
         ),
         const SizedBox(height: 16),
@@ -211,7 +212,9 @@ class _ReplyBubble extends StatelessWidget {
         Text('Replied by $who · ${fmtDate(r['sentAt'], pattern: 'd MMM, h:mm a')}',
             style: ForgeType.ui(fontSize: 12.5, fontWeight: FontWeight.w600, color: ForgeColors.ink)),
         const SizedBox(height: 4),
-        SelectableText('${r['text'] ?? ''}', style: ForgeType.ui(fontSize: 13.5, color: ForgeColors.ink, height: 1.45)),
+        SelectableText('${r['text'] ?? ''}',
+            semanticsLabel: '${r['text'] ?? ''}',
+            style: ForgeType.ui(fontSize: 13.5, color: ForgeColors.ink, height: 1.45)),
       ]),
     );
   }

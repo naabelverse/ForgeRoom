@@ -94,8 +94,9 @@ void main() {
     expect(find.text('ROLE'), findsNothing);
     expect(find.byType(Image), findsOneWidget); // only Root has a photo; the rest show initials
     // Every column but Name is centred: each header sits over the middle of its values.
+    // No Sign-in column: Name needs the room (BC); the detail panel shows the method.
+    expect(find.text('SIGN-IN'), findsNothing);
     for (final (header, cell) in [
-      ('SIGN-IN', 'Email'),
       ('DESIGNS', '3'),
       ('JOINED', '2 Oct 2026'),
       ('PLAN', 'Free'),

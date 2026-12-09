@@ -39,4 +39,11 @@ void main() {
           'POST /api/admin/announcements {"type":"app_update","title":"New look","body":"Fresh report layout.","active":true}'),
     );
   });
+
+  testWidgets('startNew opens with the New announcement form showing (Overview shortcut)', (tester) async {
+    final client = MockClient((req) async => jsonResponse({'items': [], 'total': 0, 'page': 1, 'limit': 20}));
+    await pumpAdmin(tester, client, const AnnouncementsScreen(startNew: true));
+    expect(find.byKey(const Key('announcement-title')), findsOneWidget);
+    expect(find.text('Publish'), findsOneWidget);
+  });
 }

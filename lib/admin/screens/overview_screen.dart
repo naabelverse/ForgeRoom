@@ -22,12 +22,19 @@ AdminSection sectionForAction(String action) => switch (action) {
 
 /// Dashboard: KPIs, charts, Needs attention, latest designs, API budget.
 class OverviewScreen extends StatefulWidget {
-  const OverviewScreen({super.key, required this.onNavigate, this.now, this.onAttention, this.onOpenDesignRatings});
+  const OverviewScreen(
+      {super.key,
+      required this.onNavigate,
+      this.now,
+      this.onAttention,
+      this.onOpenDesignRatings,
+      this.onNewAnnouncement});
 
   final ValueChanged<AdminSection> onNavigate;
 
   /// "View all" on the Design ratings card: Feedback opened on that tab.
   final VoidCallback? onOpenDesignRatings;
+  final VoidCallback? onNewAnnouncement;
 
   /// The loaded Needs attention items, for the sidebar badges.
   final ValueChanged<List<Map<String, dynamic>>>? onAttention;
@@ -106,7 +113,7 @@ class _OverviewScreenState extends State<OverviewScreen> {
           PillButton(
             label: 'New announcement',
             icon: Icons.add,
-            onPressed: () => widget.onNavigate(AdminSection.announcements),
+            onPressed: widget.onNewAnnouncement ?? () => widget.onNavigate(AdminSection.announcements),
           ),
         ],
       ),
