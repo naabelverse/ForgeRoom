@@ -6,7 +6,7 @@ const mongoose = require('mongoose');
 const supportMessageSchema = new mongoose.Schema(
   {
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-    topic: { type: String, enum: ['design', 'bug', 'idea'], required: true },
+    topic: { type: String, enum: ['design', 'bug', 'idea', 'payment'], required: true },
     message: { type: String, required: true, maxlength: 2000 },
     emailed: { type: Boolean, default: false },
     // Set from the admin console ("Mark resolved").

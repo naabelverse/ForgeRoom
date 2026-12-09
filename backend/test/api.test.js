@@ -138,6 +138,9 @@ test('/api/support validates, emails + saves, fails only when both fail, and rat
     assert.equal(sent[0].message, 'Render failed');
     assert.equal(sent[0].user.email, 'aina@example.com');
     assert.deepEqual(rows[0], { userId: USER_ID, topic: 'bug', message: 'Render failed', emailed: true });
+    assert.equal((await post('/api/support', { topic: 'payment', message: 'Refund FR1' })).status, 201);
+    assert.equal(rows.at(-1).topic, 'payment');
+    rows.pop();
 
     // Email down: still saved (emailed: false), so the user sees success.
     mailer.sendSupportEmail = boom('Resend');
@@ -153,10 +156,10 @@ test('/api/support validates, emails + saves, fails only when both fail, and rat
     assert.equal(failed.status, 502);
     assert.match((await failed.json()).error, /support@naabel\.com/);
 
-    // 5 per hour: three 201s above, the 400s and the 502 didn't count.
+    // 5 per hour: four 201s above, the 400s and the 502 didn't count.
     mailer.sendSupportEmail = async (m) => ok(m);
     SupportMessage.create = async (doc) => rows.push(doc);
-    for (let i = 0; i < 2; i++) assert.equal((await post('/api/support', { topic: 'design', message: 'hi' })).status, 201);
+    assert.equal((await post('/api/support', { topic: 'design', message: 'hi' })).status, 201);
     assert.equal((await post('/api/support', { topic: 'design', message: 'hi' })).status, 429);
   } finally {
     mailer.sendSupportEmail = realSend;

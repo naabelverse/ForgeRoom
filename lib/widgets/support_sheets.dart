@@ -123,7 +123,11 @@ Future<void> _emailSupport(BuildContext context) async {
 
 /// Help & support → Send us a message: topic + message, emailed to support by
 /// the backend with the user's account email as Reply-To.
-void _showSupportMessageSheet(BuildContext context) {
+/// [topic] and [message] pre-fill it, e.g. a refund request for one order.
+void showSupportMessageSheet(BuildContext context, {String? topic, String message = ''}) =>
+    _showSupportMessageSheet(context, topic: topic, message: message);
+
+void _showSupportMessageSheet(BuildContext context, {String? topic, String message = ''}) {
   showModalBottomSheet<void>(
     context: context,
     backgroundColor: Colors.white,
@@ -131,7 +135,7 @@ void _showSupportMessageSheet(BuildContext context) {
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(ForgeRadius.sheet)),
     ),
-    builder: (ctx) => const _SupportMessageSheet(),
+    builder: (ctx) => _SupportMessageSheet(topic: topic, message: message),
   );
 }
 
@@ -140,20 +144,23 @@ const _topics = [
   ('design', 'My design', Icons.chair_outlined),
   ('bug', 'Bug', Icons.bug_report_outlined),
   ('idea', 'Suggestion', Icons.lightbulb_outline_rounded),
+  ('payment', 'Payment', Icons.receipt_long_outlined),
 ];
 
 class _SupportMessageSheet extends StatefulWidget {
-  const _SupportMessageSheet();
+  const _SupportMessageSheet({this.topic, this.message = ''});
+  final String? topic;
+  final String message;
 
   @override
   State<_SupportMessageSheet> createState() => _SupportMessageSheetState();
 }
 
 class _SupportMessageSheetState extends State<_SupportMessageSheet> {
-  String _topic = _topics.first.$1;
+  late String _topic = widget.topic ?? _topics.first.$1;
   bool _sending = false;
   String? _error;
-  final _message = TextEditingController();
+  late final _message = TextEditingController(text: widget.message);
 
   @override
   void dispose() {

@@ -5,7 +5,7 @@ const SupportMessage = require('../models/SupportMessage');
 
 const router = express.Router();
 
-const TOPICS = { design: 'My design', bug: 'Bug', idea: 'Suggestion' };
+const TOPICS = { design: 'My design', bug: 'Bug', idea: 'Suggestion', payment: 'Payment' };
 const MAX_MESSAGE = 2000;
 
 // Every sent message is a Resend email, so cap each user well below the free
@@ -20,7 +20,7 @@ const limiter = rateLimit({
   message: { error: 'Too many messages. Please try again in an hour.' },
 });
 
-// POST /api/support  { topic: design|bug|idea, message }  (authRequired in server.js)
+// POST /api/support  { topic: design|bug|idea|payment, message }  (authRequired in server.js)
 // Emails support and saves a copy for the admin console. Either one landing
 // is enough: the user only sees an error when both fail.
 router.post('/', limiter, async (req, res) => {

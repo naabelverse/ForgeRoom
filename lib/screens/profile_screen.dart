@@ -2838,6 +2838,18 @@ class _PlanSectionState extends State<_PlanSection> {
                       color: ForgeColors.forgeSlate, fontSize: 13),
                 ),
               ),
+          // A paid-by-FPX order: refunds go through support (Terms › ForgeRoom Pro).
+          if (!b.isAdmin && b.payments.any((p) => p.source == 'fpx'))
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () => showSupportMessageSheet(context,
+                    topic: 'payment',
+                    message:
+                        'Refund request for order ${b.payments.firstWhere((p) => p.source == 'fpx').orderNumber}: '),
+                child: const Text('Problem with a payment? Request a refund'),
+              ),
+            ),
         ],
       ),
     );

@@ -132,7 +132,7 @@ const shortDate = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric
 
 // The Overview's "Needs attention" list, most urgent first. System items carry
 // a stable `key`: the alert emails (utils/alerts.js) remember them by it.
-const SUPPORT_TOPICS = { design: 'Design', bug: 'Bug', idea: 'Suggestion' };
+const SUPPORT_TOPICS = { design: 'Design', bug: 'Bug', idea: 'Suggestion', payment: 'Payment' };
 
 function buildAttention({
   lowFeedback = [], openSupport = [], failedRenders24h = 0, ikeaUsed = 0, openaiCreditsOut = false, aiPaused = false,

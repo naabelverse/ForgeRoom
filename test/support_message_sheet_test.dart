@@ -67,4 +67,37 @@ void main() {
     expect(find.text('Too many messages. Please try again in an hour.'), findsOneWidget);
     expect(find.text('Send message'), findsOneWidget); // still on the message sheet
   });
+
+  testWidgets('a refund request opens on Payment with the order filled in and sends topic payment', (tester) async {
+    final sent = <String>[];
+    final backend = MockClient((req) async {
+      sent.add(req.body);
+      return http.Response('{"ok":true}', 201);
+    });
+    await tester.pumpWidget(ChangeNotifierProvider(
+      create: (_) => AuthNotifier(AuthService()),
+      child: MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (c) => TextButton(
+              onPressed: () => showSupportMessageSheet(c, topic: 'payment', message: 'Refund request for order FR1: '),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Payment'), findsOneWidget);
+    expect(find.text('Refund request for order FR1: '), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Refund request for order FR1: charged twice');
+    await http.runWithClient(() async {
+      await tester.tap(find.text('Send message'));
+      await tester.pumpAndSettle();
+    }, () => backend);
+    expect(sent, ['{"topic":"payment","message":"Refund request for order FR1: charged twice"}']);
+    expect(find.text('open'), findsOneWidget); // the page under the sheet stays
+  });
 }
+
