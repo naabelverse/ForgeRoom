@@ -8,10 +8,10 @@
 /// Shared Unsplash photo URL fragments. Each entry below stores only the photo
 /// id between these two — keeps the map readable and the scheme in one spot.
 const _img = 'https://images.unsplash.com/photo-';
-const _imgQ = '?fm=jpg&q=85&w=1200&auto=format&fit=crop';
 
 /// Builds a full Unsplash photo URL from a bare [id] using the shared scheme.
-String forgeImageUrl(String id) => '$_img$id$_imgQ';
+/// [width] is the pixel width Unsplash serves: small for thumbnails.
+String forgeImageUrl(String id, {int width = 1200}) => '$_img$id?fm=jpg&q=85&w=$width&auto=format&fit=crop';
 
 /// Style name → Unsplash photo id. Keys are exactly StyleCatalog.all (the
 /// Explore styles plus 'Modern'); each photo was checked by eye to show its
@@ -44,8 +44,8 @@ const Map<String, String> _styleImageIds = {
 
 /// The curated photo URL for [styleName], or null when the style has no image
 /// (caller should fall back to a neutral placeholder).
-String? styleImageUrl(String styleName) {
+String? styleImageUrl(String styleName, {int width = 1200}) {
   final id = _styleImageIds[styleName];
   if (id == null) return null;
-  return id.startsWith('https://') ? id : forgeImageUrl(id);
+  return id.startsWith('https://') ? id : forgeImageUrl(id, width: width);
 }
