@@ -206,15 +206,17 @@ class _AppActivityScreenState extends State<AppActivityScreen> with PagedList<Ap
         columns: [
           AdminColumn('When', width: 110, (e) => Text(timeAgo(e['createdAt'], DateTime.now()))),
           AdminColumn('User', flex: 2, (e) => Text(eventUser(e), maxLines: 1, overflow: TextOverflow.ellipsis)),
-          AdminColumn('What happened', flex: 3, (e) {
+          AdminColumn('What happened', flex: 4, (e) {
             final (tag, tone) = eventKind(e['type'] as String?);
-            return Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            // A Row, not a Wrap: a long text wraps beside its tag instead of dropping below it.
+            return Row(children: [
               StateChip(tag, tone),
-              Text(eventText(e)),
+              const SizedBox(width: 8),
+              Flexible(child: Text(eventText(e))),
             ]);
           }),
           AdminColumn(
-              'Details', flex: 3, (e) => Text('${e['label'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis)),
+              'Details', flex: 2, (e) => Text('${e['label'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis)),
           AdminColumn('Platform', width: 140, (e) => Text(platformText(e['platform'], e['appVersion']))),
         ],
       )),

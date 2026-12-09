@@ -75,30 +75,34 @@ class AdminTable<T> extends StatelessWidget {
     return out;
   }
 
-  /// Header and cells share one alignment: centred in fixed columns, left in flex ones (Name,
-  /// Message), so each header sits over its values and avatars and long text line up.
+  /// Every header and cell sits left (the action column, [AdminColumn.alignEnd], right), so each
+  /// column reads as one straight edge.
   Widget _cell(AdminColumn<T> c, Widget child) {
-    final centred = !c.alignEnd && c.width != null;
-    // Cells that can fill to their right edge would touch the next column: a right-aligned one
-    // ("724 Oct") and a flex one whose text ellipsizes ("Noor AzamiGoogle"). Fixed centred
-    // columns have slack, and a gap on every column starves the flex Name column at 1024 px.
+    // Cells that can fill to their right edge would touch the next column: a right-aligned one and
+    // a flex one whose text ellipsizes ("Noor AzamiGoogle"). Fixed columns are sized with slack,
+    // and a gap inside them overflows their chips.
     final gap = (c.alignEnd || c.width == null) && !identical(c, columns.last) ? 16.0 : 0.0;
     final aligned = Padding(
       padding: EdgeInsets.only(right: gap),
-      child: Align(
-          alignment: c.alignEnd
-              ? Alignment.centerRight
-              : centred
-                  ? Alignment.center
-                  : Alignment.centerLeft,
-          // A centred cell that wraps ("Mid-century / modern") centres each line too.
-          child: centred ? DefaultTextStyle.merge(textAlign: TextAlign.center, child: child) : child),
+      child: Align(alignment: c.alignEnd ? Alignment.centerRight : Alignment.centerLeft, child: child),
     );
     return c.width != null ? SizedBox(width: c.width, child: aligned) : Expanded(flex: c.flex, child: aligned);
   }
 
+  /// Fixed widths, 90 px per flex column, 16 px gaps and the row padding: below this the flex columns
+  /// would squeeze to nothing (Generations' User at 1024 px), so the table scrolls sideways instead.
+  double get _minWidth =>
+      32 + columns.fold<double>(0, (s, c) => s + (c.width ?? 90) + (c.width == null || c.alignEnd ? 16 : 0));
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final min = _minWidth;
+        if (box.maxWidth >= min) return _table();
+        return SingleChildScrollView(
+            scrollDirection: Axis.horizontal, child: SizedBox(width: min, child: _table()));
+      });
+
+  Widget _table() {
     final head = ForgeType.ui(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1, color: ForgeColors.inkSoft);
     final first = total == 0 ? 0 : (page - 1) * limit + 1;
     final last = ((page - 1) * limit + rows.length).clamp(0, total);

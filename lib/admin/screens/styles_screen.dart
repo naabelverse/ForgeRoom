@@ -177,23 +177,28 @@ class _StylesScreenState extends State<StylesScreen> {
           }),
           AdminColumn('Vibe', (r) => dim(r, Text(vibes['${r['name']}'] ?? 'No vibe'))),
           AdminColumn(
-              'Designs', key: 'designs', width: 110, sortValue: (r) => _n(r, 'designs'), (r) => num(r, 'designs')),
-          AdminColumn('👍', key: 'up', width: 70, sortValue: (r) => _n(r, 'up'), (r) => num(r, 'up')),
-          AdminColumn('👎', key: 'down', width: 70, sortValue: (r) => _n(r, 'down'), (r) => num(r, 'down')),
+              'Designs', key: 'designs', width: 100, sortValue: (r) => _n(r, 'designs'), (r) => num(r, 'designs')),
+          AdminColumn('👍', key: 'up', width: 56, sortValue: (r) => _n(r, 'up'), (r) => num(r, 'up')),
+          AdminColumn('👎', key: 'down', width: 56, sortValue: (r) => _n(r, 'down'), (r) => num(r, 'down')),
           AdminColumn('Liked',
               key: 'liked', width: 80, sortValue: (r) => likedPercent(_n(r, 'up'), _n(r, 'down')) ?? -1, (r) {
             final p = likedPercent(_n(r, 'up'), _n(r, 'down'));
             return dim(r, Text(p == null ? '—' : '$p%'));
           }),
-          AdminColumn('Users see it', width: 230, (r) {
+          // Fits the wider "Hidden · Show" pill; 230 starved the Style names at 1024 px.
+          AdminColumn('Users see it', width: 150, (r) {
             final name = '${r['name']}';
             final hidden = _hidden.contains(name);
-            return PillButton(
-              key: Key('toggle-$name'),
-              label: hidden ? 'Hidden · Show' : 'Shown · Hide',
-              style: hidden ? PillStyle.outline : PillStyle.primary,
-              busy: _busy == name,
-              onPressed: _busy == null ? () => _toggle(name) : null,
+            return FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: PillButton(
+                key: Key('toggle-$name'),
+                label: hidden ? 'Hidden · Show' : 'Shown · Hide',
+                style: hidden ? PillStyle.outline : PillStyle.primary,
+                busy: _busy == name,
+                onPressed: _busy == null ? () => _toggle(name) : null,
+              ),
             );
           }),
         ],
