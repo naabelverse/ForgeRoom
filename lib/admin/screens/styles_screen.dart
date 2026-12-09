@@ -156,7 +156,7 @@ class _StylesScreenState extends State<StylesScreen> {
         columns: [
           // flex 5 vs Vibe's 2: at flex 3 "Mediterranean" broke mid-word at 1024 px.
           AdminColumn('Style', key: 'name', flex: 5, sortValue: (r) => '${r['name']}', (r) {
-            final url = styleImageUrl('${r['name']}');
+            final url = styleImageUrl('${r['name']}', width: 160); // 44 px box at up to 3x, not the 1200 px Explore photo (BK)
             return dim(
                 r,
                 Row(mainAxisSize: MainAxisSize.min, children: [

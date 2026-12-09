@@ -136,4 +136,15 @@ void main() {
     expect(find.text('At least one style must stay shown'), findsOneWidget);
     expect(find.text('Hidden · Show'), findsNothing);
   });
+
+  // Finding BK: each 44x32 thumbnail loaded the 1200 px Explore photo, so on a cold browser they stayed blank.
+  testWidgets('thumbnails ask Unsplash for a small image', (tester) async {
+    await pumpAdmin(tester, MockClient((_) async => jsonResponse(body())), const StylesScreen());
+    final urls = tester.widgetList<Image>(find.byType(Image)).map((i) => i.image).whereType<NetworkImage>().map((n) => n.url).toList();
+    final unsplash = urls.where((u) => u.contains('images.unsplash.com')).toList();
+    expect(unsplash, isNotEmpty);
+    for (final u in unsplash) {
+      expect(u, contains('w=160'));
+    }
+  });
 }
