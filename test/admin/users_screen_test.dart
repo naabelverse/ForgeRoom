@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forgeroom/admin/screens/users_screen.dart';
+import 'package:forgeroom/admin/widgets/admin_table.dart';
 import 'package:forgeroom/admin/widgets/admin_widgets.dart';
 import 'package:http/testing.dart';
 
@@ -105,8 +106,8 @@ void main() {
       expect(tester.getCenter(find.text(header)).dx, closeTo(tester.getCenter(find.text(cell).first).dx, 0.5),
           reason: header);
     }
-    // NAME is centred over its column too, while the names stay left under their avatars.
-    expect(tester.getCenter(find.text('NAME')).dx, greaterThan(tester.getTopLeft(find.text('Root')).dx + 50));
+    // NAME sits left, over the avatars, like its cells (a centred header floated over nothing).
+    expect(tester.getTopLeft(find.text('NAME')).dx, closeTo(tester.getTopLeft(find.byType(UserAvatar).first).dx, 0.5));
     // The centred Designs column keeps a gap before Joined (was "DESIGNSJOINED").
     expect(tester.getTopLeft(find.text('JOINED')).dx - tester.getTopRight(find.text('DESIGNS')).dx,
         greaterThanOrEqualTo(12));
