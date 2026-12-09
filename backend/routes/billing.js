@@ -5,6 +5,7 @@ const Payment = require('../models/Payment');
 const { getBilling, applyTransaction } = require('../utils/plan');
 const { PRICE, toCents } = require('../utils/billing');
 const bayarcash = require('../utils/bayarcash');
+const AppSettings = require('../models/AppSettings');
 
 const router = express.Router();
 // Express 4 drops rejected async handlers; a 500 makes Bayarcash retry the callback.
@@ -39,7 +40,7 @@ const checkoutLimiter = rateLimit({
 // POST /api/billing/checkout -> { url, orderNumber }. The amount is the server's.
 router.post('/checkout', checkoutLimiter, wrap(async (req, res) => {
   if (!bayarcash.config()) return res.status(503).json({ error: 'Payments are not available right now.' });
-  if (!bayarcash.canPay(req.user)) return res.status(403).json({ error: 'Payments are not open for this account yet.' });
+  if (!bayarcash.canPay(req.user, (await AppSettings.current()).payTesters)) return res.status(403).json({ error: 'Payments are not open for this account yet.' });
   const _id = new mongoose.Types.ObjectId();
   const orderNumber = 'FR' + _id;
   await Payment.create({ _id, userId: req.userId, orderNumber, amount: PRICE, source: 'fpx', status: 'pending' });

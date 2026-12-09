@@ -36,6 +36,9 @@ class AdminApi {
 
   Future<void> delete(String path) async => _send('DELETE', path);
 
+  /// DELETE when the server replies with a body to show.
+  Future<Map<String, dynamic>> deleteJson(String path) async => _json(await _send('DELETE', path));
+
   /// The raw body, for CSV exports.
   Future<String> getText(String path, [Map<String, String>? query]) async =>
       (await _send('GET', path, query: query)).body;

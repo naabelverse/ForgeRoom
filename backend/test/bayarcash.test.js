@@ -17,10 +17,11 @@ const bayarcash = require('../utils/bayarcash');
 const User = require('../models/User');
 const Payment = require('../models/Payment');
 const Generation = require('../models/Generation');
+const AppSettings = require('../models/AppSettings');
 
 const USER_ID = '64b0000000000000000000b1';
 const auth = { Authorization: `Bearer ${signToken(USER_ID)}` };
-let base, server, email, rows, passes;
+let base, server, email, rows, passes, testers;
 
 // In-memory Payment collection with just the queries the routes use.
 const match = (r, q) => Object.entries(q).every(([k, v]) =>
@@ -34,6 +35,7 @@ before(async () => {
   User.findById = async (id) => (id === USER_ID ? { _id: id, role: 'user', status: 'active', email, name: '  Ali  ' } : null);
   User.updateOne = async () => {};
   Generation.countDocuments = async () => 0;
+  AppSettings.current = async () => ({ payTesters: testers });
   Payment.find = async () => [];
   Payment.create = async (d) => (rows.push({ ...d }), d);
   Payment.findOne = async (q) => rows.find((r) => match(r, q)) || null;
@@ -52,6 +54,7 @@ before(async () => {
 after(() => server.close());
 beforeEach(() => {
   email = 'tester@example.com';
+  testers = [];
   rows = [];
   passes = [];
 });
@@ -89,6 +92,7 @@ test('verifyCallback: valid passes, a tampered field fails, JSON 9.9 matches a "
 test('canPay: sandbox allowlist is case-insensitive; production lets anyone; no keys = nobody', () => {
   assert.ok(bayarcash.canPay({ email: 'TESTER@example.com' }));
   assert.ok(!bayarcash.canPay({ email: 'stranger@x.com' }));
+  assert.ok(bayarcash.canPay({ email: 'Stranger@x.com' }, ['stranger@x.com'])); // the admin's Settings list
   process.env.BAYARCASH_ENV = 'production';
   assert.ok(bayarcash.canPay({ email: 'stranger@x.com' }));
   process.env.BAYARCASH_ENV = 'sandbox';
@@ -104,6 +108,9 @@ test('billing/me: canBuy follows the allowlist', async () => {
   email = 'stranger@x.com';
   b = await (await fetch(base + '/api/billing/me', { headers: auth })).json();
   assert.deepEqual([b.paymentsEnabled, b.canBuy], [false, false]);
+  testers = ['stranger@x.com']; // added in admin Settings
+  b = await (await fetch(base + '/api/billing/me', { headers: auth })).json();
+  assert.deepEqual([b.paymentsEnabled, b.canBuy], [true, true]);
 });
 
 test('checkout: 403 off the sandbox list, nothing created', async () => {
