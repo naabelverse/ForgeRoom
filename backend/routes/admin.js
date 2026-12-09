@@ -387,7 +387,7 @@ router.patch('/feedback/:id', wrap(async (req, res) => {
 // GET /support?topic=design|bug|idea&resolved=true|false&page=&limit=
 router.get('/support', wrap(async (req, res) => {
   const filter = {};
-  if (['design', 'bug', 'idea'].includes(req.query.topic)) filter.topic = req.query.topic;
+  if (['design', 'bug', 'idea', 'payment'].includes(req.query.topic)) filter.topic = req.query.topic;
   if (req.query.resolved === 'true') filter.resolvedAt = { $ne: null };
   if (req.query.resolved === 'false') filter.resolvedAt = null;
   res.json(await list(SupportMessage, filter, req.query, { populate: SUPPORT_POPULATE }));

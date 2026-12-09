@@ -6,7 +6,7 @@ import '../widgets/admin_shell.dart';
 import '../widgets/admin_table.dart';
 import '../widgets/admin_widgets.dart';
 
-const _topicLabels = {'design': 'My design', 'bug': 'Bug', 'idea': 'Suggestion'};
+const _topicLabels = {'design': 'My design', 'bug': 'Bug', 'idea': 'Suggestion', 'payment': 'Payment'};
 
 String topicLabel(Object? topic) => _topicLabels[topic] ?? '$topic';
 

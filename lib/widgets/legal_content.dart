@@ -38,7 +38,7 @@ const List<LegalClause> termsClauses = [
   LegalClause(
     lead: 'ForgeRoom Pro',
     body:
-        'ForgeRoom Pro costs RM 9.90 for 30 days and gives you 25 designs. You pay once by FPX and it does not renew by itself. If you buy again before your pass ends, the new 30-day pass starts that day and your unused designs carry over. Free accounts get 2 designs each calendar month (Malaysia time). No refunds for used passes. Contact support@naabel.com within 7 days if a payment did not activate Pro.',
+        'ForgeRoom Pro costs RM 9.90 for 30 days and gives you 25 designs. You pay once by FPX and it does not renew by itself. If you buy again before your pass ends, the new 30-day pass starts that day and your unused designs carry over. Free accounts get 2 designs each calendar month (Malaysia time). Refunds: a pass cannot be refunded once you have made a design with it. We refund the full RM 9.90 if you were charged twice, if you paid but Pro did not turn on, or if a fault on our side stopped you using an unused pass. Ask within 7 days of paying, from Profile › Request a refund or support@naabel.com, with your order number. If you agree, we can give extra designs instead. Refunds go back to the bank account you paid from within 14 working days.',
   ),
   LegalClause(
     lead: 'Subscriptions & Termination',

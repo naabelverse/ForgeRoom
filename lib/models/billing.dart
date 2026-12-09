@@ -4,8 +4,10 @@ class PaymentEntry {
     required this.status,
     required this.source,
     required this.createdAt,
+    this.orderNumber = '',
   });
 
+  final String orderNumber;
   final String amount;
   final String status;
   final String source;
@@ -16,6 +18,7 @@ class PaymentEntry {
         status: j['status'].toString(),
         source: j['source'].toString(),
         createdAt: DateTime.parse(j['createdAt'] as String).toLocal(),
+        orderNumber: (j['orderNumber'] ?? '').toString(),
       );
 }
 
