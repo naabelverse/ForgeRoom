@@ -154,7 +154,8 @@ class _StylesScreenState extends State<StylesScreen> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       AdminTable<Map<String, dynamic>>(
         columns: [
-          AdminColumn('Style', key: 'name', flex: 3, sortValue: (r) => '${r['name']}', (r) {
+          // flex 5 vs Vibe's 2: at flex 3 "Mediterranean" broke mid-word at 1024 px.
+          AdminColumn('Style', key: 'name', flex: 5, sortValue: (r) => '${r['name']}', (r) {
             final url = styleImageUrl('${r['name']}');
             return dim(
                 r,
