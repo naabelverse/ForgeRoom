@@ -25,6 +25,7 @@ let base, server, email, rows, passes;
 // In-memory Payment collection with just the queries the routes use.
 const match = (r, q) => Object.entries(q).every(([k, v]) =>
   v && typeof v === 'object' && '$ne' in v ? r[k] !== v.$ne
+    : v && typeof v === 'object' && '$nin' in v ? !v.$nin.includes(r[k])
     : v && typeof v === 'object' && '$lte' in v ? r[k] <= v.$lte
       : v && typeof v === 'object' && '$gt' in v ? r[k] > v.$gt
         : String(r[k]) === String(v));
@@ -205,6 +206,20 @@ test('cancelled / abandoned map to cancelled; pending leaves it; none can undo p
   rows[0].status = 'paid';
   await post('/api/billing/callback', cb({ status: '2' }));
   assert.equal(rows[0].status, 'paid');
+});
+
+test('a refund callback refunds a paid payment, ends its pass, and no retried callback undoes it', async () => {
+  pending();
+  await post('/api/billing/callback', cb());
+  rows[0].periodEnd = new Date(Date.now() + 86400000);
+  assert.equal((await post('/api/billing/callback', cb({ status: '8' }))).status, 200);
+  assert.equal(rows[0].status, 'refunded');
+  assert.ok(rows[0].periodEnd <= new Date());
+  await post('/api/billing/callback', cb());
+  await post('/api/billing/callback', cb({ status: '2' }));
+  await post('/api/billing/callback', cb({ amount: '0.10' }));
+  assert.equal(rows[0].status, 'refunded');
+  assert.deepEqual(passes, ['FR1', 'FR1']); // the pass, then the refund; never a second pass
 });
 
 test('success for a deleted account marks it paid without a pass', async () => {

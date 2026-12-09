@@ -16,6 +16,8 @@ const auditActions = {
   'user.grant_pro': 'Granted Pro',
   'user.end_pro': 'Ended Pro',
   'user.bonus': 'Gave an extra design',
+  'payment.recheck': 'Checked a payment with Bayarcash',
+  'payment.refund': 'Marked a payment refunded',
   'support.resolve': 'Resolved a support message',
   'support.reply': 'Replied to a support message',
   'settings.update': 'Changed app settings',
