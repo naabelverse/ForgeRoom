@@ -89,8 +89,20 @@ class AdminTable<T> extends StatelessWidget {
     return c.width != null ? SizedBox(width: c.width, child: aligned) : Expanded(flex: c.flex, child: aligned);
   }
 
+  /// Fixed widths, 90 px per flex column, 16 px gaps and the row padding: below this the flex columns
+  /// would squeeze to nothing (Generations' User at 1024 px), so the table scrolls sideways instead.
+  double get _minWidth =>
+      32 + columns.fold<double>(0, (s, c) => s + (c.width ?? 90) + (c.width == null || c.alignEnd ? 16 : 0));
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final min = _minWidth;
+        if (box.maxWidth >= min) return _table();
+        return SingleChildScrollView(
+            scrollDirection: Axis.horizontal, child: SizedBox(width: min, child: _table()));
+      });
+
+  Widget _table() {
     final head = ForgeType.ui(fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1, color: ForgeColors.inkSoft);
     final first = total == 0 ? 0 : (page - 1) * limit + 1;
     final last = ((page - 1) * limit + rows.length).clamp(0, total);

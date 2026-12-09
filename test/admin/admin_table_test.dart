@@ -42,6 +42,33 @@ void main() {
     expect(tester.getSize(cell).width, 84);
   });
 
+  testWidgets('a table too wide for its space scrolls sideways instead of squeezing its flex column', (tester) async {
+    Widget table(double width) => MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: width,
+              child: AdminTable<String>(
+                columns: [
+                  AdminColumn('When', width: 132, (r) => const Text('7 Dec')),
+                  AdminColumn('User', (r) => Text(r, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                  AdminColumn('Result', width: 300, (r) => const Text('OK')),
+                ],
+                rows: const ['Aina'],
+                idOf: (r) => r,
+                page: 1,
+                total: 1,
+              ),
+            ),
+          ),
+        );
+    // 32 padding + 132 + (90 + 16) + 300 = 570.
+    await tester.pumpWidget(table(400));
+    expect(find.byType(SingleChildScrollView), findsOneWidget);
+    expect(tester.getSize(find.text('Aina')).width, greaterThan(0)); // Generations' User was 0 px at 1024
+    await tester.pumpWidget(table(570));
+    expect(find.byType(SingleChildScrollView), findsNothing);
+  });
+
   testWidgets('confirm dialog keeps Cancel beside the confirm pill, not stacked above it', (tester) async {
     tester.view.physicalSize = const Size(1024, 768);
     tester.view.devicePixelRatio = 1;
