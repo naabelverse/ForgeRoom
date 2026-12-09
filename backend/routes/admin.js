@@ -952,10 +952,41 @@ const settingsBody = async (s) => {
     updatedAt: s.updatedAt || null,
   },
   aiCost,
+  payTesters: {
+    env: bayarcash.config()?.env || null, // null: Bayarcash not configured
+    server: bayarcash.serverTesters(),
+    added: s.payTesters || [],
+  },
   alertRecipients: await alerts.adminEmails(),
   plan: { freeQuota: FREE_QUOTA, proQuota: PRO_QUOTA, price: PRICE, passDays: PASS_MS / 86400000 },
   };
 };
+
+// POST /settings/pay-testers {email} and DELETE /settings/pay-testers/:email
+// edit who may buy a pass in sandbox; both return the settings body.
+const MAX_TESTERS = 100;
+router.post('/settings/pay-testers', wrap(async (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+    return res.status(400).json({ error: 'Enter a valid email address' });
+  }
+  const now = await AppSettings.current();
+  if ((now.payTesters || []).includes(email) || bayarcash.serverTesters().includes(email)) {
+    return res.status(400).json({ error: 'That email is already on the list' });
+  }
+  if ((now.payTesters || []).length >= MAX_TESTERS) return res.status(400).json({ error: `The list holds at most ${MAX_TESTERS} emails` });
+  const saved = await AppSettings.findByIdAndUpdate('app', { $addToSet: { payTesters: email } },
+    { new: true, upsert: true, setDefaultsOnInsert: true }).lean();
+  audit(req, 'settings.pay_tester_add', 'settings', 'app', `Can test payments: ${email}`);
+  res.json(await settingsBody({ ...AppSettings.DEFAULTS, ...saved }));
+}));
+router.delete('/settings/pay-testers/:email', wrap(async (req, res) => {
+  const email = String(req.params.email).trim().toLowerCase();
+  const saved = await AppSettings.findByIdAndUpdate('app', { $pull: { payTesters: email } },
+    { new: true, upsert: true, setDefaultsOnInsert: true }).lean();
+  audit(req, 'settings.pay_tester_remove', 'settings', 'app', `Can no longer test payments: ${email}`);
+  res.json(await settingsBody({ ...AppSettings.DEFAULTS, ...saved }));
+}));
 
 // GET /settings -> { settings, alertRecipients, plan } (plan numbers are fixed in code)
 router.get('/settings', wrap(async (_req, res) => {

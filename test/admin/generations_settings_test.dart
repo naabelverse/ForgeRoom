@@ -3,6 +3,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:forgeroom/admin/screens/generations_screen.dart';
 import 'package:forgeroom/admin/screens/settings_screen.dart';
+import 'package:forgeroom/admin/widgets/admin_widgets.dart';
 import 'package:http/testing.dart';
 
 import 'admin_test_utils.dart';
@@ -76,6 +77,7 @@ void main() {
     expect(calls, contains('PATCH {"aiPaused":true,"pauseMessage":"Back at 9 pm."}'));
     expect(find.text('Paused · new designs are blocked'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Medium'));
     await tester.tap(find.text('Medium'));
     await tester.pumpAndSettle();
     expect(calls, contains('PATCH {"imageQuality":"medium"}'));
@@ -213,5 +215,46 @@ void main() {
     expect(tester.getSemantics(find.byType(Switch).first), isSemantics(label: 'AI designs', hasToggledState: true));
     expect(tester.getSemantics(find.byType(Switch).last), isSemantics(label: 'Alert emails', hasToggledState: true));
     semantics.dispose();
+  });
+
+  testWidgets('settings: payment testers add and remove; server ones have no Remove', (tester) async {
+    final calls = <String>[];
+    var added = <String>['old@x.co'];
+    final backend = MockClient((req) async {
+      calls.add('${req.method} ${req.url.path} ${req.body}');
+      if (req.method == 'POST') added = [...added, 'penilai@uitm.edu.my'];
+      if (req.method == 'DELETE') added = added.where((e) => e != 'old@x.co').toList();
+      return jsonResponse({
+        'settings': {'aiPaused': false, 'pauseMessage': '', 'imageQuality': 'low', 'updatedAt': null},
+        'plan': {'freeQuota': 2, 'proQuota': 25, 'price': '9.90', 'passDays': 30},
+        'payTesters': {
+          'env': 'sandbox',
+          'server': ['server@x.co'],
+          'added': added,
+        },
+      });
+    });
+    await pumpAdmin(tester, backend, const SettingsScreen());
+    expect(find.text('Payment testers'), findsOneWidget);
+    expect(find.text('SANDBOX'), findsOneWidget);
+    expect(find.text('server@x.co'), findsOneWidget);
+    expect(find.bySemanticsLabel('Remove server@x.co'), findsNothing);
+
+    await tester.tap(find.widgetWithText(PillButton, 'Add'));
+    await tester.pumpAndSettle();
+    expect(calls.where((c) => c.startsWith('POST')), isEmpty); // empty field: nothing sent
+
+    await tester.enterText(find.widgetWithText(TextField, 'Email'), ' Penilai@UiTM.edu.my ');
+    await tester.ensureVisible(find.widgetWithText(PillButton, 'Add'));
+    await tester.tap(find.widgetWithText(PillButton, 'Add'));
+    await tester.pumpAndSettle();
+    expect(calls, contains('POST /api/admin/settings/pay-testers {"email":"Penilai@UiTM.edu.my"}'));
+    expect(find.text('penilai@uitm.edu.my'), findsOneWidget);
+
+    await tester.ensureVisible(find.bySemanticsLabel('Remove old@x.co'));
+    await tester.tap(find.bySemanticsLabel('Remove old@x.co'));
+    await tester.pumpAndSettle();
+    expect(calls, contains('DELETE /api/admin/settings/pay-testers/old%40x.co '));
+    expect(find.text('old@x.co'), findsNothing);
   });
 }

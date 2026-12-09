@@ -22,6 +22,8 @@ const auditActions = {
   'support.reply': 'Replied to a support message',
   'settings.update': 'Changed app settings',
   'settings.test_alert': 'Sent a test alert email',
+  'settings.pay_tester_add': 'Added a payment tester',
+  'settings.pay_tester_remove': 'Removed a payment tester',
   'design.delete': 'Deleted a design',
   'ikea.clear': 'Cleared a saved IKEA search',
   'ikea.clear_all': 'Cleared all saved IKEA searches',

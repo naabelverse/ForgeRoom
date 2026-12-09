@@ -10,7 +10,7 @@ import '../widgets/admin_table.dart';
 import '../widgets/admin_widgets.dart';
 
 /// Settings: switches that take effect without a redeploy (AI pause, render
-/// quality, alert emails). Plan numbers and alert rules are shown but stay in
+/// quality, alert emails, sandbox payment testers). Plan numbers and alert rules are shown but stay in
 /// code: the Terms promise the numbers.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -22,6 +22,7 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   final _message = TextEditingController();
   final _budget = TextEditingController();
+  final _testerEmail = TextEditingController();
   Json? _body;
   String? _error;
   bool _busy = false;
@@ -36,6 +37,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void dispose() {
     _message.dispose();
     _budget.dispose();
+    _testerEmail.dispose();
     super.dispose();
   }
 
@@ -92,6 +94,78 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Adds (email given) or removes a sandbox payment tester.
+  Future<void> _editTester({String? add, String? remove}) async {
+    if (add != null && add.trim().isEmpty) {
+      showAdminSnack(context, 'Enter an email address');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final api = context.read<AdminApi>();
+      final body = add != null
+          ? await api.post('/api/admin/settings/pay-testers', {'email': add.trim()})
+          : await api.deleteJson('/api/admin/settings/pay-testers/${Uri.encodeComponent(remove!)}');
+      if (mounted) {
+        _show(body);
+        if (add != null) _testerEmail.clear();
+        showAdminSnack(context, add != null ? '${add.trim().toLowerCase()} can now buy a pass.' : '$remove removed.');
+      }
+    } on AdminApiException catch (e) {
+      if (mounted) showAdminSnack(context, e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _payTestersCard(TextStyle title, TextStyle muted) {
+    final t = (_body!['payTesters'] as Map? ?? const {}).cast<String, dynamic>();
+    final env = t['env'] as String?;
+    final server = (t['server'] as List? ?? const []).cast<String>();
+    final added = (t['added'] as List? ?? const []).cast<String>();
+    Widget line(String email, Widget trailing) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(children: [
+            Expanded(child: Text(email, style: ForgeType.ui(fontSize: 14, color: ForgeColors.ink))),
+            trailing,
+          ]),
+        );
+    return AdminCard(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(child: Text('Payment testers', style: title)),
+          StateChip(env == null ? 'Off' : env.toUpperCase(), env == 'production' ? ChipTone.ok : ChipTone.neutral),
+        ]),
+        const SizedBox(height: 4),
+        Text(
+            env == 'production'
+                ? 'Bayarcash is live, so every account can buy a pass. This list is not used.'
+                : 'Only these accounts can buy a pass while Bayarcash is in sandbox. A sandbox pass is free, '
+                    'and its designs use real AI credit.',
+            style: muted),
+        const SizedBox(height: 12),
+        AdminField(controller: _testerEmail, label: 'Email', hint: 'assessor@example.com'),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: PillButton(
+              label: 'Add',
+              style: PillStyle.outline,
+              onPressed: _busy ? null : () => _editTester(add: _testerEmail.text)),
+        ),
+        const SizedBox(height: 8),
+        for (final e in server) line(e, Text('server', style: muted)),
+        for (final e in added)
+          line(
+              e,
+              TextButton(
+                onPressed: _busy ? null : () => _editTester(remove: e),
+                child: Text('Remove', semanticsLabel: 'Remove $e'),
+              )),
+        if (server.isEmpty && added.isEmpty) Text('No testers yet.', style: muted),
+      ]),
+    );
   }
 
   Future<void> _togglePause(bool pause) async {
@@ -208,6 +282,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     style: muted),
               ]),
             ),
+            const SizedBox(height: 16),
+            _payTestersCard(title, muted),
             const SizedBox(height: 16),
             AdminCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

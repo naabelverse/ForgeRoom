@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Generation = require('../models/Generation');
 const Payment = require('../models/Payment');
 const User = require('../models/User');
+const AppSettings = require('../models/AppSettings');
 const { FREE_QUOTA, PRO_QUOTA, PRICE, PASS_MS, freeWindow, usageFilter } = require('./billing');
 const { withUserLock } = require('./userLock');
 const { canPay } = require('./bayarcash');
@@ -16,7 +17,7 @@ const activePass = (userId, now) =>
   );
 
 async function getBilling(user, now = new Date()) {
-  const paymentsEnabled = canPay(user);
+  const paymentsEnabled = canPay(user, (await AppSettings.current()).payTesters);
   const base = { price: PRICE, paymentsEnabled, canBuy: paymentsEnabled };
   const last = await Payment.findOne({ userId: user._id, source: 'fpx' }, null, { sort: { createdAt: -1 } });
   const lastPayment = last

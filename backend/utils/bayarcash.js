@@ -19,15 +19,18 @@ function config() {
   };
 }
 
-// In sandbox only the BAYARCASH_TEST_EMAILS accounts may check out: a sandbox
-// pass is free, and each one can burn ~$2 of prepaid AI credit.
-function canPay(user) {
+const serverTesters = () => (process.env.BAYARCASH_TEST_EMAILS || '')
+  .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+
+// In sandbox only BAYARCASH_TEST_EMAILS plus the admin's Settings list
+// (testers) may check out: a sandbox pass is free, and each one can burn
+// ~$2 of prepaid AI credit.
+function canPay(user, testers = []) {
   const c = config();
   if (!c) return false;
   if (c.env === 'production') return true;
-  const allowed = (process.env.BAYARCASH_TEST_EMAILS || '')
-    .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
-  return !!user?.email && allowed.includes(String(user.email).toLowerCase());
+  const email = String(user?.email || '').toLowerCase();
+  return !!email && (serverTesters().includes(email) || testers.includes(email));
 }
 
 // HMAC-SHA256 over the values sorted by key, joined with '|' (missing = '').
@@ -106,4 +109,4 @@ async function findTransactions(orderNumber, fetchImpl = fetch) {
   return Array.isArray(body.data) ? body.data : Array.isArray(body) ? body : [];
 }
 
-module.exports = { config, canPay, sign, verifyCallback, verifyReturn, createIntent, findTransactions, CALLBACK_KEYS, RETURN_KEYS, APP_URL };
+module.exports = { config, canPay, serverTesters, sign, verifyCallback, verifyReturn, createIntent, findTransactions, CALLBACK_KEYS, RETURN_KEYS, APP_URL };

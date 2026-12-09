@@ -35,6 +35,9 @@ let server;
 before(async () => {
   User.findById = async (id) => (String(id) === ADMIN_ID ? me : users[String(id)] || null);
   AuditLog.create = async (doc) => audits.push(doc);
+  // No Mongo: settings read as the defaults unless a test swaps them.
+  const AppSettings = require('../models/AppSettings');
+  AppSettings.current = async () => ({ ...AppSettings.DEFAULTS });
   server = app.listen(0);
   await new Promise((r) => server.once('listening', r));
   base = `http://localhost:${server.address().port}`;
@@ -1280,4 +1283,45 @@ test('recheck: a missed success makes the pass; a refund there refunds; mismatch
     s.txs = 'down';
     assert.equal((await call('POST', `/api/admin/payments/${PAY_ID}/recheck`)).status, 502);
   });
+});
+
+test('pay testers: add validates, lowercases and audits; duplicates refused; remove pulls', async () => {
+  const AppSettings = require('../models/AppSettings');
+  const ApiUsage = require('../models/ApiUsage');
+  const orig = [AppSettings.current, AppSettings.findByIdAndUpdate, User.find, ApiUsage.aggregate, process.env.BAYARCASH_TEST_EMAILS];
+  let list = ['old@x.co'];
+  let update = null;
+  process.env.BAYARCASH_TEST_EMAILS = 'Server@x.co';
+  ApiUsage.aggregate = async () => [];
+  User.find = () => chainOf([]);
+  AppSettings.current = async () => ({ ...AppSettings.DEFAULTS, payTesters: list });
+  AppSettings.findByIdAndUpdate = (_id, u) => {
+    update = u;
+    if (u.$addToSet) list = [...list, u.$addToSet.payTesters];
+    if (u.$pull) list = list.filter((e) => e !== u.$pull.payTesters);
+    return { lean: async () => ({ _id, payTesters: list }) };
+  };
+  audits.length = 0;
+  try {
+    const got = await (await call('GET', '/api/admin/settings')).json();
+    assert.deepEqual(got.payTesters.server, ['server@x.co']);
+    assert.deepEqual(got.payTesters.added, ['old@x.co']);
+
+    for (const email of ['', 'nope', 'a b@x.co', 'OLD@x.co', 'server@X.co']) {
+      assert.equal((await call('POST', '/api/admin/settings/pay-testers', { email })).status, 400, email);
+    }
+    assert.equal(update, null);
+
+    const res = await call('POST', '/api/admin/settings/pay-testers', { email: ' Penilai@UiTM.edu.my ' });
+    assert.equal(res.status, 200);
+    assert.deepEqual((await res.json()).payTesters.added, ['old@x.co', 'penilai@uitm.edu.my']);
+    assert.equal(audits.at(-1).action, 'settings.pay_tester_add');
+
+    const del = await call('DELETE', '/api/admin/settings/pay-testers/OLD%40x.co');
+    assert.deepEqual((await del.json()).payTesters.added, ['penilai@uitm.edu.my']);
+    assert.equal(audits.at(-1).action, 'settings.pay_tester_remove');
+  } finally {
+    [AppSettings.current, AppSettings.findByIdAndUpdate, User.find, ApiUsage.aggregate] = orig;
+    if (orig[4] === undefined) delete process.env.BAYARCASH_TEST_EMAILS; else process.env.BAYARCASH_TEST_EMAILS = orig[4];
+  }
 });
