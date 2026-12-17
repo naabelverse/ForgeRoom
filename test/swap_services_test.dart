@@ -84,6 +84,44 @@ void main() {
     expect(sent['prompt'], contains('replace the Old sofa'));
   });
 
+  // 2026-12-17: renders must suit a Malaysian home (no fireplace or radiator).
+  test('generateRoomImage prompt sets a Malaysian home and keeps grilles', () async {
+    late Map sent;
+    final client = MockClient((req) async {
+      sent = jsonDecode(req.body);
+      return http.Response(jsonEncode({'data': []}), 200);
+    });
+    await http.runWithClient(
+        () => ImageGenService(AuthService()).generateRoomImage(
+            style: 'Rustic', roomType: 'Bedroom', description: '',
+            lengthM: 3, widthM: 3, heightM: 2.7,
+            roomPhoto: Uint8List.fromList([1])),
+        () => client);
+    expect(sent['prompt'], contains('This is a home in Malaysia'));
+    expect(sent['prompt'], contains('never add a fireplace, radiator, space heater'));
+    // Permanent parts of the room are kept, not redrawn.
+    final p = sent['prompt'] as String;
+    expect(p, contains('Edit this room; do not build a new one'));
+    expect(p, contains('frames and grilles, doors and door frames'));
+    expect(p, contains('Never add, move, resize or remove any of them'));
+    expect(p, contains('palette is for the furniture, textiles and decor only'));
+    expect(p, isNot(contains('wide-angle')));
+    // No brief: nothing permanent may change.
+    expect(p, isNot(contains('unless the brief')));
+
+    // A brief that asks for a change lets only that part change.
+    await http.runWithClient(
+        () => ImageGenService(AuthService()).generateRoomImage(
+            style: 'Rustic', roomType: 'Bedroom', description: 'Paint the walls sage',
+            lengthM: 3, widthM: 3, heightM: 2.7,
+            roomPhoto: Uint8List.fromList([1])),
+        () => client);
+    final q = sent['prompt'] as String;
+    expect(q, contains('unless the brief explicitly asks to change one: then change only that part'));
+    expect(q, contains('unless the brief asks for new wall or floor colours'));
+    expect(q, contains('Brief: Paint the walls sage.'));
+  });
+
   test('FurnitureProduct round-trips alternatives through JSON', () {
     const p = FurnitureProduct(name: 'A', retailer: 'IKEA Malaysia', alternatives: [
       FurnitureProduct(name: 'B', price: 'RM2', retailer: 'IKEA Malaysia')

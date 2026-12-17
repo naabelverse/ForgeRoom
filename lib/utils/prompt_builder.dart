@@ -4,14 +4,17 @@ class PromptBuilder {
   PromptBuilder._();
 
   static String vlmAnalysisPrompt() => '''
-You are an interior designer surveying a client's room from the photo above.
-A second designer will write the redesign plan using ONLY your notes, without
-seeing the photo, so record what is actually visible in this specific room.
+You are an interior designer surveying a client's room in Malaysia from the
+photo above. A second designer will write the redesign plan using ONLY your
+notes, without seeing the photo, so record what is actually visible in this
+specific room. Malaysian homes are hot and humid and have no radiators, central
+heating or fireplaces; anything that looks like a radiator is really an aircon
+unit, a water heater or a pipe, so name it as that.
 
 Write plain text (no markdown symbols) under these labels, one short line per item:
 
 Room: what kind of room this is, roughly how big it looks, and where the camera is standing.
-Fixed features: each window, door, built-in cabinet, power socket, aircon unit, fan or radiator you can see, with its position (e.g. "window on the left wall, about 1.2m wide").
+Fixed features: each window, door, built-in cabinet, power socket, aircon unit, ceiling or wall fan, window grille or water heater you can see, with its position (e.g. "window on the left wall, about 1.2m wide").
 Furniture and objects: each item you can see, with its colour or material, approximate size and where it sits (e.g. "grey 3-seater fabric sofa against the back wall").
 Surfaces: wall colour and finish, flooring material and colour, ceiling.
 Lighting: natural light direction and strength, the light fittings you can see, warm or cool tone.
@@ -68,7 +71,9 @@ UNLESS the user description explicitly asks to keep it (e.g. "keep my bed",
 not ask to keep anything, keepItems is [] and nothing stays, however good it
 looks; never keep a piece on your own judgement. Fixed features (walls, floor,
 ceiling, windows, doors, built-in wardrobes or cabinets, sockets, aircon, fans,
-radiators) always stay and are not keepItems.
+window grilles) stay exactly as they are unless the user description explicitly
+asks to change one (e.g. "paint the walls sage", "change the floor to wood");
+then change only that part, as asked. Fixed features are never keepItems.
 
 Place the new furniture, and any kept pieces, relative to those fixed features.
 Never tell the user to tidy, sort, move or store items that are being removed.
@@ -95,8 +100,15 @@ CONSTRAINTS
   IKEA sells (furniture, lighting, textiles, storage, mirrors, plants and pots,
   outdoor furniture); never fountains, water features, fixtures or appliances,
   even when the user asks for them.
-- Honor rental restrictions: no drilling, no permanent paint, no structural changes.
+- Honor rental restrictions: no drilling, no permanent paint, no structural
+  changes, unless the user description explicitly asks for that change; then
+  do only what it asks.
 - Be budget-conscious for students and first-time Malaysian homeowners.
+- Write for a Malaysian home: hot, humid, cooled by aircon and fans. Never
+  mention radiators, space heaters, central heating, fireplaces, winter or
+  keeping warm; if the survey names a radiator, it is really an aircon unit,
+  water heater or pipe, so do not call it a radiator. Prefer breathable,
+  humidity-proof materials.
 - All recommendations must fit the stated dimensions.
 - Keep access clear: no piece may block a door, window, wardrobe or cabinet
   door, drawer or socket. Leave about 60cm in front of anything that opens
