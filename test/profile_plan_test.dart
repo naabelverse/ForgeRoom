@@ -1,4 +1,3 @@
-import 'dart:ui' show SemanticsFlag;
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -144,7 +143,7 @@ void main() {
       await http.runWithClient(() async {
         await open(tester, plan);
         final data = tester.getSemantics(find.bySemanticsLabel(RegExp('See plans'))).getSemanticsData();
-        expect(data.hasFlag(SemanticsFlag.isButton), isTrue);
+        expect(data.flagsCollection.isButton, isTrue);
         expect(data.value, isEmpty);
       }, () => mock(plan));
       handle.dispose();
