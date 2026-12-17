@@ -72,6 +72,7 @@ void main() {
   // 2026-12-17: the layout named armchairs that were not in the shopping list.
   test('layout places only pieces the user buys or keeps', () {
     expect(prompt(null), contains('layoutRecommendations place only the pieces in furnitureKeywords and\n  keepItems'));
+    expect(prompt(null), contains('furniture or lamps, such as extra armchairs, side tables or floor lamps'));
   });
 
   // 2026-12-17: fixed features change only when the user asks in About the room.

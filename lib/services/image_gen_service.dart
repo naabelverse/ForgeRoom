@@ -60,7 +60,8 @@ class ImageGenService {
     final noPhoto = products.where((p) => !refs.contains(p)).map((p) => p.name).toList();
     final only = ' The room shows only these pieces'
         '${keep.isEmpty ? '' : ' and the kept pieces'}, plus small decor '
-        '(plants, cushions, art); no other furniture, even if the layout below names it.';
+        '(plants, cushions, art); no other furniture or lamps (floor, table or '
+        'pendant), even if the layout below names them.';
     final items = refs.isNotEmpty
         ? ' Furnish it with the exact products shown in the '
             '${roomPhoto == null ? '' : 'other '}reference images, matching '

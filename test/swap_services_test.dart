@@ -143,7 +143,8 @@ void main() {
     final p = sent['prompt'] as String;
     expect(p, contains('reference images, matching their shape, colour and material: KIVIK sofa.'));
     expect(p, contains('Also add: Side Table.'));
-    expect(p, contains('no other furniture, even if the layout below names it'));
+    // Run C (2026-12-17): an unlisted floor lamp from the layout still showed.
+    expect(p, contains('no other furniture or lamps (floor, table or pendant), even if the layout below names them'));
     expect(sent['refs'], ['https://www.ikea.com/k.jpg']);
   });
 
