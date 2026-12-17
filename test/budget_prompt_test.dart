@@ -61,4 +61,17 @@ void main() {
     expect(prompt(null), contains('Write every text value in English, even when the user description is in'));
     expect(PromptBuilder.vlmAnalysisPrompt(), contains('Write in English.'));
   });
+
+  // 2026-12-17: the plan talked about a radiator; Malaysian homes use aircon.
+  test('both prompts set a Malaysian home with no radiators', () {
+    expect(PromptBuilder.vlmAnalysisPrompt(), contains('anything that looks like a radiator is really an aircon'));
+    expect(prompt(null), contains('Never\n  mention radiators'));
+    expect(PromptBuilder.vlmAnalysisPrompt(), isNot(contains('fan or radiator')));
+  });
+
+  // 2026-12-17: fixed features change only when the user asks in About the room.
+  test('fixed features and rental limits give way only to the user description', () {
+    expect(prompt(null), contains('stay exactly as they are unless the user description explicitly\nasks to change one'));
+    expect(prompt(null), contains('no structural\n  changes, unless the user description explicitly asks for that change'));
+  });
 }
