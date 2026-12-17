@@ -71,8 +71,39 @@ void main() {
 
   // 2026-12-17: the layout named armchairs that were not in the shopping list.
   test('layout places only pieces the user buys or keeps', () {
-    expect(prompt(null), contains('layoutRecommendations place only the pieces in furnitureKeywords and\n  keepItems'));
-    expect(prompt(null), contains('furniture or lamps, such as extra armchairs, side tables or floor lamps'));
+    // Run D: a free-text layout still named a bookcase, so each piece now has
+    // its own placement and the model writes no free layout.
+    expect(prompt(null), contains('"placement": "<1-2 sentences naming this piece'));
+    expect(prompt(null), isNot(contains('"layoutRecommendations"')));
+    expect(prompt(null), contains('bookcases or floor lamps, that the user will not buy or keep'));
+  });
+
+  test('layout comes from kept then bought pieces, first 4 only, old plans still parse', () {
+    final d = LlmDesignDraft.fromJson({
+      'layoutRecommendations': ['Put a tall bookcase by the window.'],
+      'keepItems': [{'item': 'grey sofa', 'placement': 'Keep the sofa on the left wall.'}],
+      'furnitureKeywords': [
+        {'type': 'rug', 'finish': '', 'placement': 'Rug under the sofa.'},
+        {'type': 'coffee table', 'finish': 'oak', 'placement': 'Table in front of the sofa.'},
+        {'type': 'tv bench', 'finish': '', 'placement': ''},
+        {'type': 'floor lamp', 'finish': '', 'placement': 'Lamp by the window.'},
+        {'type': 'bookcase', 'finish': '', 'placement': 'Bookcase in the alcove.'},
+      ],
+    });
+    expect(d.layoutRecommendations, [
+      'Keep the sofa on the left wall.',
+      'Rug under the sofa.',
+      'Table in front of the sofa.',
+      'Lamp by the window.',
+    ]);
+    expect(d.keepItems, ['grey sofa']);
+    final old = LlmDesignDraft.fromJson({
+      'layoutRecommendations': ['Sofa on the long wall.'],
+      'keepItems': ['grey sofa'],
+      'furnitureKeywords': ['rug'],
+    });
+    expect(old.layoutRecommendations, ['Sofa on the long wall.']);
+    expect(old.keepItems, ['grey sofa']);
   });
 
   // 2026-12-17: fixed features change only when the user asks in About the room.
