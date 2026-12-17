@@ -100,6 +100,10 @@ CONSTRAINTS
   IKEA sells (furniture, lighting, textiles, storage, mirrors, plants and pots,
   outdoor furniture); never fountains, water features, fixtures or appliances,
   even when the user asks for them.
+- layoutRecommendations place only the pieces in furnitureKeywords and
+  keepItems, plus small decor (plants, cushions, art). Never name other
+  furniture, such as extra armchairs or side tables, that the user will not
+  buy or keep.
 - Honor rental restrictions: no drilling, no permanent paint, no structural
   changes, unless the user description explicitly asks for that change; then
   do only what it asks.

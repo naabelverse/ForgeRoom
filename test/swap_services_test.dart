@@ -122,6 +122,31 @@ void main() {
     expect(q, contains('Brief: Paint the walls sage.'));
   });
 
+  // 2026-12-17: the render showed armchairs that were not in the shopping list.
+  test('generateRoomImage shows the shopping list only, photo or not', () async {
+    late Map sent;
+    final client = MockClient((req) async {
+      sent = jsonDecode(req.body);
+      return http.Response(jsonEncode({'data': []}), 200);
+    });
+    await http.runWithClient(
+        () => ImageGenService(AuthService()).generateRoomImage(
+            style: 'Rustic', roomType: 'Living room', description: '',
+            lengthM: 6, widthM: 5, heightM: 3,
+            roomPhoto: Uint8List.fromList([1]),
+            products: const [
+              FurnitureProduct(name: 'KIVIK sofa', imageUrl: 'https://www.ikea.com/k.jpg', retailer: 'IKEA Malaysia'),
+              FurnitureProduct(name: 'Side Table', retailer: 'Search on IKEA Malaysia'),
+            ],
+            layout: ['Put two armchairs by the window.']),
+        () => client);
+    final p = sent['prompt'] as String;
+    expect(p, contains('reference images, matching their shape, colour and material: KIVIK sofa.'));
+    expect(p, contains('Also add: Side Table.'));
+    expect(p, contains('no other furniture, even if the layout below names it'));
+    expect(sent['refs'], ['https://www.ikea.com/k.jpg']);
+  });
+
   test('FurnitureProduct round-trips alternatives through JSON', () {
     const p = FurnitureProduct(name: 'A', retailer: 'IKEA Malaysia', alternatives: [
       FurnitureProduct(name: 'B', price: 'RM2', retailer: 'IKEA Malaysia')
