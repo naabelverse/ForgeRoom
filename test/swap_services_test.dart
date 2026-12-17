@@ -106,6 +106,9 @@ void main() {
     expect(p, contains('Never add, move, resize or remove any of them'));
     expect(p, contains('palette is for the furniture, textiles and decor only'));
     expect(p, isNot(contains('wide-angle')));
+    // Run E (2026-12-17): the sofa stood in front of a window and hid a socket.
+    expect(p, contains('No piece stands in front of any part of a window, including its lower half'));
+    expect(p, contains('Every socket and switch stays visible, with no furniture in front of it'));
     // No brief: nothing permanent may change.
     expect(p, isNot(contains('unless the brief')));
 
