@@ -78,7 +78,7 @@ void main() {
   testWidgets('home chips leave out hidden styles', (tester) async {
     dotenv.testLoad();
     SharedPreferences.setMockInitialValues({});
-    tester.view.physicalSize = const Size(2400, 2340);
+    tester.view.physicalSize = const Size(2400, 3600); // tall enough to build the style chips under the Surprise card
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     HiddenStyles.instance.setHidden(['Japandi']);

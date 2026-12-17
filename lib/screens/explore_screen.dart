@@ -25,7 +25,14 @@ class ExploreScreen extends StatefulWidget {
     required this.onStartDesign,
     this.scrollController,
     this.random,
+    this.openSurprise = false,
   });
+
+  /// Home's Surprise card: opens the wheel as soon as Explore shows.
+  final bool openSurprise;
+
+  /// False when every Explore style is hidden, so there is nothing to spin.
+  static bool get canSurprise => _ExploreScreenState._vibes.any((v) => _ExploreScreenState._vibeShown(v.name));
 
   final void Function({
     String? style,
@@ -51,6 +58,16 @@ class _ExploreScreenState extends State<ExploreScreen> {
   String _query = '';
   String? _lastSurprise;
   late final Random _random = widget.random ?? Random();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.openSurprise && ExploreScreen.canSurprise) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _surprise();
+      });
+    }
+  }
 
   @override
   void dispose() {
