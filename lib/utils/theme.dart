@@ -58,6 +58,10 @@ class ForgeType {
 
   static const ui = GoogleFonts.albertSans;
 
+  /// Fraunces SemiBold, for step numerals only (bundled in assets/fonts).
+  static TextStyle numeral({double? fontSize, Color? color}) =>
+      GoogleFonts.fraunces(fontSize: fontSize, fontWeight: FontWeight.w600, height: 1, color: color);
+
   /// Tabular figures for prices, sizes, codes and counts.
   static const List<FontFeature> tabular = [FontFeature.tabularFigures()];
 }

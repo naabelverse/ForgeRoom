@@ -302,7 +302,7 @@ class _HomeFeedState extends State<_HomeFeed> {
         ),
         const SizedBox(height: ForgeSpace.md),
         if (history.isEmpty)
-          const _RecentEmpty()
+          _RecentEmpty(onStart: () => widget.onSwitchTab(2))
         else
           SizedBox(
             height: 236,
@@ -683,28 +683,144 @@ class _SampleCard extends StatelessWidget {
   }
 }
 
+/// No designs yet: a clay-tint band, the three steps, and a start link.
 class _RecentEmpty extends StatelessWidget {
-  const _RecentEmpty();
+  const _RecentEmpty({required this.onStart});
+  final VoidCallback onStart;
+
+  static const _steps = [
+    ('Snap your room', 'Take or upload one photo'),
+    ('Pick a style', 'Choose a look, or let us spin one'),
+    ('Get your design', 'Render, palette and shopping list'),
+  ];
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(ForgeSpace.lg),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
+        color: ForgeColors.paper,
         borderRadius: BorderRadius.circular(ForgeRadius.card),
         border: Border.all(color: ForgeColors.line),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(width: 44, height: 44, child: ChipStrip(colors: [ForgeColors.line, ForgeColors.line.withValues(alpha: 0.6), ForgeColors.line.withValues(alpha: 0.3)], height: 44)),
-          const SizedBox(width: ForgeSpace.md),
-          Expanded(
-            child: Text(
-              'Designs you finish are saved here, with their render and shopping list.',
-              style: ForgeType.ui(fontSize: 14, height: 1.45, color: ForgeColors.inkSoft),
+          Container(
+            color: ForgeColors.clayTint,
+            padding: const EdgeInsets.all(ForgeSpace.lg),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: ForgeColors.paper, borderRadius: BorderRadius.circular(12)),
+                  child: const Icon(Icons.image_outlined, size: 21, color: ForgeColors.clayDeep),
+                ),
+                const SizedBox(width: ForgeSpace.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('No designs yet', style: ForgeType.display(fontSize: 19, height: 1.2, color: ForgeColors.ink)),
+                      const SizedBox(height: 3),
+                      Text('Your designs will show up here.', style: ForgeType.ui(fontSize: 13.5, height: 1.4, color: ForgeColors.clayDeep)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(ForgeSpace.lg, ForgeSpace.lg, ForgeSpace.lg, ForgeSpace.sm),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < _steps.length; i++) ...[
+                  if (i > 0) const _StepDots(),
+                  _Step(number: i + 1, title: _steps[i].$1, subtitle: _steps[i].$2, last: i == _steps.length - 1),
+                ],
+                const SizedBox(height: ForgeSpace.sm),
+                TextButton(
+                  key: const Key('recent-empty-start'),
+                  onPressed: onStart,
+                  style: TextButton.styleFrom(
+                    foregroundColor: ForgeColors.clay,
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(0, 44),
+                    textStyle: ForgeType.ui(fontSize: 14.5, fontWeight: FontWeight.w600),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [Flexible(child: Text('Start your first design')), SizedBox(width: 6), Icon(Icons.arrow_forward_rounded, size: 17)],
+                  ),
+                ),
+              ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _Step extends StatelessWidget {
+  const _Step({required this.number, required this.title, required this.subtitle, required this.last});
+  final int number;
+  final String title;
+  final String subtitle;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    return MergeSemantics(
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: last ? ForgeColors.clay : ForgeColors.clayTint,
+              border: last ? null : Border.all(color: const Color(0xFFE5C7B3), width: 1.5),
+            ),
+            child: Text('$number', style: ForgeType.numeral(fontSize: 21, color: last ? ForgeColors.forgeCream : ForgeColors.clay)),
+          ),
+          const SizedBox(width: ForgeSpace.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: ForgeType.ui(fontSize: 15, fontWeight: FontWeight.w600, color: ForgeColors.ink)),
+                const SizedBox(height: 2),
+                Text(subtitle, style: ForgeType.ui(fontSize: 13, color: ForgeColors.inkSoft)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The dotted line joining one step's circle to the next.
+class _StepDots extends StatelessWidget {
+  const _StepDots();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 21),
+      child: SizedBox(
+        height: 12,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: List.generate(
+            3,
+            (_) => Container(width: 2, height: 2, decoration: const BoxDecoration(color: Color(0xFFC9B8A2), shape: BoxShape.circle)),
+          ),
+        ),
       ),
     );
   }
