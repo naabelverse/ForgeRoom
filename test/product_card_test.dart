@@ -1,5 +1,3 @@
-import 'dart:ui' show SemanticsFlag;
-
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,7 +49,7 @@ void main() {
     expect(find.bySemanticsLabel(RegExp(r'^LISABO coffee table, IKEA')), findsOneWidget);
     final swap = find.bySemanticsLabel('Swap');
     expect(swap, findsOneWidget);
-    expect(tester.getSemantics(swap).getSemanticsData().hasFlag(SemanticsFlag.isButton), isTrue);
+    expect(tester.getSemantics(swap).getSemanticsData().flagsCollection.isButton, isTrue);
     tester.semantics.tap(find.semantics.byLabel('Swap'));
     await tester.pump();
     expect(swapped, 1);
