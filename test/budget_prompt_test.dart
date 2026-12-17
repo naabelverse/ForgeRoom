@@ -69,6 +69,11 @@ void main() {
     expect(PromptBuilder.vlmAnalysisPrompt(), isNot(contains('fan or radiator')));
   });
 
+  // 2026-12-17: the layout named armchairs that were not in the shopping list.
+  test('layout places only pieces the user buys or keeps', () {
+    expect(prompt(null), contains('layoutRecommendations place only the pieces in furnitureKeywords and\n  keepItems'));
+  });
+
   // 2026-12-17: fixed features change only when the user asks in About the room.
   test('fixed features and rental limits give way only to the user description', () {
     expect(prompt(null), contains('stay exactly as they are unless the user description explicitly\nasks to change one'));

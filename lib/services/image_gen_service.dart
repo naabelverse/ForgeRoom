@@ -55,15 +55,23 @@ class ImageGenService {
             'fridge, standing fan), boxes, bags, clothes, papers and clutter. '
             'The colour palette is for the furniture, textiles and decor only'
             '${description.trim().isEmpty ? '' : ', unless the brief asks for new wall or floor colours'}.';
+    // The render shows the shopping list, no more and no less: a piece with no
+    // IKEA photo (search link) is still named, and the layout text may not add others.
+    final noPhoto = products.where((p) => !refs.contains(p)).map((p) => p.name).toList();
+    final only = ' The room shows only these pieces'
+        '${keep.isEmpty ? '' : ' and the kept pieces'}, plus small decor '
+        '(plants, cushions, art); no other furniture, even if the layout below names it.';
     final items = refs.isNotEmpty
         ? ' Furnish it with the exact products shown in the '
             '${roomPhoto == null ? '' : 'other '}reference images, matching '
             'their shape, colour and material: '
-            '${refs.map((p) => p.name).join(', ')}. Add only small decor '
-            '(plants, cushions, art) beyond these, no other new large furniture.'
-        : furniture.isEmpty
-            ? ''
-            : ' Furnish it with: ${furniture.join(', ')}.';
+            '${refs.map((p) => p.name).join(', ')}.'
+            '${noPhoto.isEmpty ? '' : ' Also add: ${noPhoto.join(', ')}.'}$only'
+        : products.isNotEmpty
+            ? ' Furnish it with: ${noPhoto.join(', ')}.$only'
+            : furniture.isEmpty
+                ? ''
+                : ' Furnish it with: ${furniture.join(', ')}.$only';
     final palette =
         paletteNames.isEmpty ? '' : ' Colour palette: ${paletteNames.join(', ')}.';
     final plan = layout.isEmpty ? '' : ' Layout: ${layout.join(' ')}';
