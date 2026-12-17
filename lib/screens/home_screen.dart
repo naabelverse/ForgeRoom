@@ -42,6 +42,7 @@ class _HomeScreenState extends State<HomeScreen> {
   // design keeps going. A banner shows it here until it is opened.
   late final DesignFlowProvider _flow = context.read<DesignFlowProvider>();
   bool _waiting = false;
+  bool _surprise = false; // Home's Surprise card: Explore opens the wheel
   String? _banner; // the banner shown now: 'running', 'done' or 'failed'
 
   @override
@@ -59,10 +60,13 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
-  void _setTab(int i) {
+  void _setTab(int i, {bool surprise = false}) {
     // The form belongs to the design in the banner: open that instead.
     if (i == 2 && _banner != null) return _openPending();
-    setState(() => _tab = i);
+    setState(() {
+      _tab = i;
+      _surprise = surprise;
+    });
   }
 
   void _resultLeft() {
@@ -180,9 +184,14 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      _HomeFeed(onSwitchTab: _setTab, scrollController: _scrollControllers[0]),
+      _HomeFeed(
+        onSwitchTab: _setTab,
+        onSurprise: () => _setTab(1, surprise: true),
+        scrollController: _scrollControllers[0],
+      ),
       ExploreScreen(
         scrollController: _scrollControllers[1],
+        openSurprise: _surprise,
         onStartDesign: ({String? style, String? roomType, String? description, String? mood}) {
           final flow = context.read<DesignFlowProvider>();
           if (style != null) flow.setStyle(style);
@@ -217,8 +226,9 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _HomeFeed extends StatefulWidget {
-  const _HomeFeed({required this.onSwitchTab, this.scrollController});
+  const _HomeFeed({required this.onSwitchTab, required this.onSurprise, this.scrollController});
   final void Function(int) onSwitchTab;
+  final VoidCallback onSurprise;
   final ScrollController? scrollController;
 
   @override
@@ -271,6 +281,15 @@ class _HomeFeedState extends State<_HomeFeed> {
         ),
         const SizedBox(height: ForgeSpace.xl),
         _StartPanel(onStart: () => widget.onSwitchTab(2)),
+        ListenableBuilder(
+          listenable: HiddenStyles.instance,
+          builder: (context, _) => ExploreScreen.canSurprise
+              ? Padding(
+                  padding: const EdgeInsets.only(top: 20),
+                  child: _SurpriseCard(onTap: widget.onSurprise),
+                )
+              : const SizedBox.shrink(),
+        ),
         const SizedBox(height: ForgeSpace.xxl),
         _Header(title: 'Pick a style', action: 'See all', onAction: () => widget.onSwitchTab(1)),
         const SizedBox(height: ForgeSpace.md),
@@ -432,6 +451,114 @@ class _StartPanel extends StatelessWidget {
     );
   }
 }
+/// Tells people about Explore's Surprise wheel: three style photos with a
+/// "?", then a button that opens Explore with the wheel already up.
+class _SurpriseCard extends StatelessWidget {
+  const _SurpriseCard({required this.onTap});
+  final VoidCallback onTap;
+
+  static const _thumbs = [
+    ('assets/images/landing_bg.jpg', 0.0, 12.0, -10.0),
+    ('assets/images/hero_collage_3.jpg', 44.0, 14.0, 9.0),
+    ('assets/images/hero_collage_1.jpg', 22.0, 4.0, 0.0),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(ForgeSpace.lg),
+      decoration: BoxDecoration(
+        color: ForgeColors.paper,
+        borderRadius: BorderRadius.circular(ForgeRadius.card),
+        border: Border.all(color: ForgeColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              ExcludeSemantics(
+                child: SizedBox(
+                  width: 110,
+                  height: 84,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      for (final (image, x, y, deg) in _thumbs)
+                        Positioned(
+                          left: x,
+                          top: y,
+                          child: Transform.rotate(
+                            angle: deg * 3.14159 / 180,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: ForgeColors.forgeCream, width: 3),
+                                boxShadow: [BoxShadow(color: ForgeColors.ink.withValues(alpha: 0.18), blurRadius: 6, offset: const Offset(0, 2))],
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(9),
+                                child: Image.asset(image, width: 54, height: 54, fit: BoxFit.cover),
+                              ),
+                            ),
+                          ),
+                        ),
+                      Positioned(
+                        left: 76,
+                        top: -2,
+                        child: Container(
+                          width: 30,
+                          height: 30,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: ForgeColors.clay,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: ForgeColors.forgeCream, width: 2),
+                          ),
+                          child: Text('?', style: ForgeType.display(fontSize: 17, height: 1, color: ForgeColors.forgeCream)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text("Can't pick a style?", style: ForgeType.display(fontSize: 19, height: 1.2, color: ForgeColors.ink)),
+                    const SizedBox(height: ForgeSpace.xs),
+                    Text(
+                      "We'll spin through the styles and pick one for you.",
+                      style: ForgeType.ui(fontSize: 13.5, height: 1.4, color: ForgeColors.inkSoft),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          OutlinedButton.icon(
+            key: const Key('home-surprise'),
+            onPressed: onTap,
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(48),
+              backgroundColor: ForgeColors.clayTint,
+              foregroundColor: ForgeColors.clayDeep,
+              side: const BorderSide(color: ForgeColors.clay, width: 1.5),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(ForgeRadius.control)),
+              textStyle: ForgeType.ui(fontSize: 15, fontWeight: FontWeight.w600),
+            ),
+            icon: const Icon(Icons.shuffle_rounded, size: 19),
+            label: const Text('Surprise me'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Header extends StatelessWidget {
   const _Header({required this.title, this.action, this.onAction});
   final String title;
