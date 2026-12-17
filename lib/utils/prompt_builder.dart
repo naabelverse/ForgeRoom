@@ -88,11 +88,10 @@ asks for a change. If the survey says there is no photo, or begins with
 Return a STRICT JSON object (no markdown, no commentary) with these fields:
 {
   "title": "<short title for the design, max 60 chars>",
-  "layoutRecommendations": ["<1-2 sentences naming a piece and where it goes relative to this room's windows, doors or walls>", "... 4-6 items"],
   "colorPalette": [{"name": "<color name>", "hex": "#RRGGBB"}],
   "decorationIdeas": ["<rental-friendly, no-drill idea tied to a specific wall, corner or problem in this room>"],
-  "keepItems": ["<existing piece from the survey that the user description explicitly asks to keep, with its colour or material, e.g. \\"grey fabric sofa\\"; [] when the user did not ask to keep anything>"],
-  "furnitureKeywords": [{"type": "<1-3 word product type as IKEA names it, e.g. \\"rug\\", \\"3-seat sofa\\", \\"floor lamp\\"; no colours, sizes or materials>", "finish": "<the one colour or material this piece should have in the plan, as IKEA words it, e.g. \\"oak\\", \\"birch\\", \\"white\\", \\"black\\", \\"beige\\", \\"rattan\\"; \\"\\" if any>"$maxPriceField}]
+  "keepItems": [{"item": "<existing piece from the survey that the user description explicitly asks to keep, with its colour or material, e.g. \\"grey fabric sofa\\">", "placement": "<1-2 sentences: where this kept piece goes relative to this room's windows, doors or walls>"}] or [] when the user did not ask to keep anything,
+  "furnitureKeywords": [{"type": "<1-3 word product type as IKEA names it, e.g. \\"rug\\", \\"3-seat sofa\\", \\"floor lamp\\"; no colours, sizes or materials>", "finish": "<the one colour or material this piece should have in the plan, as IKEA words it, e.g. \\"oak\\", \\"birch\\", \\"white\\", \\"black\\", \\"beige\\", \\"rattan\\"; \\"\\" if any>", "placement": "<1-2 sentences naming this piece and where it goes relative to this room's windows, doors or walls, e.g. \\"Put the sofa against the back wall, facing the window on the left.\\">"$maxPriceField}]
 }
 
 CONSTRAINTS
@@ -100,10 +99,10 @@ CONSTRAINTS
   IKEA sells (furniture, lighting, textiles, storage, mirrors, plants and pots,
   outdoor furniture); never fountains, water features, fixtures or appliances,
   even when the user asks for them.
-- layoutRecommendations place only the pieces in furnitureKeywords and
-  keepItems, plus small decor (plants, cushions, art). Never name other
-  furniture or lamps, such as extra armchairs, side tables or floor lamps,
-  that the user will not buy or keep.
+- Each placement places only its own piece. It may name the other pieces in
+  furnitureKeywords and keepItems, and small decor (plants, cushions, art),
+  but never other furniture or lamps, such as extra armchairs, side tables,
+  bookcases or floor lamps, that the user will not buy or keep.
 - Honor rental restrictions: no drilling, no permanent paint, no structural
   changes, unless the user description explicitly asks for that change; then
   do only what it asks.

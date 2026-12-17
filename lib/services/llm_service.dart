@@ -41,8 +41,7 @@ class LlmDesignDraft {
 
   factory LlmDesignDraft.fromJson(Map<String, dynamic> j) => LlmDesignDraft(
         title: j['title']?.toString() ?? 'Your Design',
-        layoutRecommendations: List<String>.from(
-            (j['layoutRecommendations'] ?? []).map((e) => e.toString())),
+        layoutRecommendations: _layout(j),
         colorPalette: List<Map<String, dynamic>>.from(
                 (j['colorPalette'] ?? []).map((e) => Map<String, dynamic>.from(e)))
             .map((e) => {
@@ -65,9 +64,27 @@ class LlmDesignDraft {
           for (final e in (j['furnitureKeywords'] ?? []) as List)
             _maxPrice(e is Map ? e['maxPrice'] : null)
         ],
-        keepItems: List<String>.from(
-            (j['keepItems'] ?? []).map((e) => e.toString())),
+        // Items are {"item", "placement"}; plain strings (older plans) still parse.
+        keepItems: [
+          for (final e in (j['keepItems'] ?? []) as List)
+            if ('${e is Map ? e['item'] : e}'.trim() case final s when s.isNotEmpty && s != 'null') s
+        ],
       );
+
+  /// The layout is built from each piece's own placement, kept pieces first,
+  /// then the first 4 pieces to buy (the ones the shopping list searches), so
+  /// it can never name furniture the user will not buy or keep. Older plans
+  /// with a free-text layoutRecommendations still parse.
+  static List<String> _layout(Map<String, dynamic> j) {
+    String placement(Object? e) => e is Map ? (e['placement']?.toString() ?? '').trim() : '';
+    final buy = ((j['furnitureKeywords'] ?? []) as List).take(4);
+    final placed = [
+      for (final e in [...(j['keepItems'] ?? []) as List, ...buy])
+        if (placement(e).isNotEmpty) placement(e)
+    ];
+    if (placed.isNotEmpty) return placed;
+    return List<String>.from((j['layoutRecommendations'] ?? []).map((e) => e.toString()));
+  }
 
   static double? _maxPrice(Object? v) =>
       v is num ? v.toDouble() : (v is String ? parsePrice(v) : null);
